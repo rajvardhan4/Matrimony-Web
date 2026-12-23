@@ -14,8 +14,11 @@ export class Person {
   }
   get = (p: string) => this.go('GET', p); post = (p: string, b: unknown = {}) => this.go('POST', p, b); put = (p: string, b: unknown) => this.go('PUT', p, b); patch = (p: string, b: unknown) => this.go('PATCH', p, b); del = (p: string) => this.go('DELETE', p);
 }
-export const otpOf = async (phone: string) => /code is (\d{6})/.exec((await one<{ text: string }>(sql`SELECT text FROM test_outbox WHERE target = ${phone} ORDER BY id DESC LIMIT 1`))!.text)![1];
-export const linkOf = async (phone: string) => /join\/([\w-]+)/.exec((await one<{ text: string }>(sql`SELECT text FROM test_outbox WHERE target = ${phone} AND text LIKE '%/join/%' ORDER BY id DESC LIMIT 1`))!.text)![1];
+/** The SMS is sent after the answer (server/later.ts), so on a fast computer it can arrive a moment later. */
+const sms = async (phone: string, like: string) => { for (let i = 0; ; i++) { const r = await one<{ id: number; text: string }>(sql`SELECT id, text FROM test_outbox WHERE target = ${phone} AND text LIKE ${like} AND id > ${seen.get(phone + like) || 0} ORDER BY id DESC LIMIT 1`); if (r) { seen.set(phone + like, r.id); return r.text; } if (i > 100) throw new Error('No SMS for ' + phone); await new Promise(x => setTimeout(x, 30)); } };
+const seen = new Map<string, number>();
+export const otpOf = async (phone: string) => /code is (\d{6})/.exec(await sms(phone, '%code is%'))![1];
+export const linkOf = async (phone: string) => /join\/([\w-]+)/.exec(await sms(phone, '%/join/%'))![1];
 let ph = 9000000000; export const newPhone = () => String(++ph);
 export const PASS = 'Correct-horse-7';
 export const REG = { for: 'Daughter', rel: 'mother', me: 'Sunita Rathi', name: 'Ananya Rathi', gender: 'F', dob: '1999-03-14', height: 64, marital: 'Unmarried', city: 'Jaipur', state: 'Rajasthan', country: 'India', edu: 'CA', edu_cat: 'CA', job: 'Analyst', job_cat: 'Private Service', income: 18, gotra: 'Kashyap', solo: false, password: PASS, agree: true };

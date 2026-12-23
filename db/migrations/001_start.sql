@@ -68,7 +68,7 @@ CREATE TABLE otp (
   KEY t (target, created), KEY e (expires)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE rate (k VARCHAR(120) NOT NULL PRIMARY KEY, n INT UNSIGNED NOT NULL, until BIGINT UNSIGNED NOT NULL, KEY u (until)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE rate (k VARCHAR(120) NOT NULL PRIMARY KEY, n INT UNSIGNED NOT NULL, `until` BIGINT UNSIGNED NOT NULL, KEY u (`until`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE invite (
   hash CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY, profile_id INT UNSIGNED NOT NULL, rel ENUM('self','parent','mother','father','brother','sister','other') NOT NULL, name VARCHAR(120) NOT NULL DEFAULT '', phone VARCHAR(16) NOT NULL,
@@ -129,7 +129,7 @@ CREATE TABLE message (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE read_mark (chat_id INT UNSIGNED NOT NULL, room ENUM('all','us','elders') NOT NULL, member_id INT UNSIGNED NOT NULL, last_id BIGINT UNSIGNED NOT NULL, at BIGINT UNSIGNED NOT NULL, PRIMARY KEY (chat_id, room, member_id), KEY m (member_id),
   CONSTRAINT rm_c FOREIGN KEY (chat_id) REFERENCES chat (id) ON DELETE CASCADE, CONSTRAINT rm_m FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE typing (chat_id INT UNSIGNED NOT NULL, member_id INT UNSIGNED NOT NULL, room ENUM('all','us','elders') NOT NULL, until BIGINT UNSIGNED NOT NULL, PRIMARY KEY (chat_id, member_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE typing (chat_id INT UNSIGNED NOT NULL, member_id INT UNSIGNED NOT NULL, room ENUM('all','us','elders') NOT NULL, `until` BIGINT UNSIGNED NOT NULL, PRIMARY KEY (chat_id, member_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE meeting (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, chat_id INT UNSIGNED NOT NULL, room ENUM('all','us','elders') NOT NULL, from_id INT UNSIGNED NOT NULL, to_id INT UNSIGNED NOT NULL, by_member INT UNSIGNED NOT NULL,
   type ENUM('Phone call','Video call','Meeting at home','Meeting outside') NOT NULL, day DATE NOT NULL, time CHAR(5) NOT NULL, status ENUM('wait','ok','change','off') NOT NULL DEFAULT 'wait', answer_by INT UNSIGNED NULL, created BIGINT UNSIGNED NOT NULL,

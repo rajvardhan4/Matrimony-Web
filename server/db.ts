@@ -72,6 +72,17 @@ export async function tx<T>(f: () => Promise<T>): Promise<T> {
 export function afterSave(f: () => void) { const t = als.getStore(); if (t) t.after.push(f); else f(); }
 export const isDup = (e: unknown) => (e as { errno?: number })?.errno === 1062;
 
+/** Only one computer at a time runs `f` for this database. The lock is taken and given back on one connection, because it belongs to that connection. */
+export async function alone<T>(name: string, f: () => Promise<T>): Promise<T> {
+  const c = await pool().getConnection(), k = `${name}:${DB.database}`.slice(0, 64), end = Date.now() + 30000;
+  try {
+    for (; ;) {
+      let got = 0; try { got = Number((await c.query('SELECT GET_LOCK(?, 5) x', [k]) as { x: number }[])[0]?.x); } catch (e) { if ((e as { errno?: number }).errno !== 1105) throw e; } // 1105: TiDB when several ask in the same moment
+      if (got === 1) break; if (Date.now() > end) throw new Error('Another update is running'); await new Promise(r => setTimeout(r, 200));
+    }
+    try { return await f(); } finally { await c.query('SELECT RELEASE_LOCK(?) x', [k]).catch(() => { }); }
+  } finally { c.release(); }
+}
 /* Migrations: only text from db/migrations, never from a person. */
 export async function rawFile(text: string) {
   const c = await pool().getConnection();

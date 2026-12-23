@@ -70,7 +70,7 @@ export async function daily(v: Viewer, m: Me) {
   const s = (await one(sql`SELECT set_sugg s, set_freq f FROM profile WHERE id = ${v.pid}`))!, d = day(); v.day = s.f === 'month' ? d.slice(0, 8) + '01' : s.f === 'week' ? day(Date.parse(d) - ((new Date(d).getUTCDay() + 6) % 7) * DAY) : d;
   if (s.s === 'none') { v.day = '1970-01-01'; return 0; }
   const has = (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM daily_match WHERE profile_id = ${v.pid} AND day = ${v.day}`))!.n; if (has) return 0;
-  const l = await all<{ id: number }>(sql`SELECT p.id FROM profile p WHERE ${visible(v, m)} AND ${opp(v)} AND ${noIgnore(v)} AND NOT ${hasInt(v)} AND ${fitsMe(m)} ${s.s === 'selected' ? sql`AND ${missMe(m)} = 0` : none} ORDER BY EXISTS (SELECT 1 FROM daily_match d WHERE d.profile_id = ${v.pid} AND d.other_id = p.id), ${pctSql(m)} DESC, p.last_active DESC LIMIT 5`);
+  const l = await all<{ id: number }>(sql`SELECT p.id, EXISTS (SELECT 1 FROM daily_match d WHERE d.profile_id = ${v.pid} AND d.other_id = p.id) seen, ${pctSql(m)} fit FROM profile p WHERE ${visible(v, m)} AND ${opp(v)} AND ${noIgnore(v)} AND NOT ${hasInt(v)} AND ${fitsMe(m)} ${s.s === 'selected' ? sql`AND ${missMe(m)} = 0` : none} ORDER BY seen, fit DESC, p.last_active DESC LIMIT 5`);
   if (l.length) await exec(sql`INSERT IGNORE INTO daily_match (profile_id, day, other_id) VALUES ${join(l.map(x => sql`(${v.pid}, ${v.day}, ${x.id})`), ', ')}`); return l.length;
 }
 export const PAGE = 20;

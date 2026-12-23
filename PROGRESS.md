@@ -3,17 +3,31 @@
 Read this first when somebody writes "continue".
 
 ## Done
-- Tools: Next.js 16, MariaDB 10.6 (local, port 3307, only this computer), places list, kundali maths.
-- Database: `db/migrations/001_start.sql` (all tables), `scripts/migrate.ts`.
-- Permission layer: `server/data/access.ts`. All server code: `server/data/*`, all routes in `server/api.ts`.
-- Tests: `npm test` (static check, 13 rules, payment, live mode, tools).
+All 8 parts of `docs/PROMPT-website.md`: setup and permission layer; register, login, forgot, invites, photos; admin approvals; home, lists, search, profile, criteria; interests, consent, chat rooms, voice notes, notifications; kundali, compare, meetings, opinion, notes, block, report, privacy, delete; Premium, stories, help, admin; Hindi, sizes, keyboard, speed, security, Hostinger guide.
 
-## In progress
-- Website pages (`app/`, `ui/`).
+- Start on this computer: `npm run site` (http://localhost:3100). New sample families: `npm run db:seed -- --reset`. Stop the database: `npm run db:stop`.
+- Tests: `npm test`. Upload ZIP: `git archive --format=zip -o sambandh-site.zip HEAD`.
+- Going live: `DEPLOY-HOSTINGER.md`.
+
+## Not tested, because it needs the owner's accounts
+Real SMS (MSG91), real email, real payment and refund (Razorpay), browser push, the Hostinger server itself, real phones, a screen reader program.
 
 ## Left
-- Sample families, admin pages, Hindi check, sizes 1600/1366/900/390, keyboard check, production build, Hostinger guide.
+Nothing from the prompt. The phone app is a separate project and can use `/api/v1` with a token.
 
 ## Decisions
-- One API door: `app/api/v1/[...path]/route.ts` -> `server/api.ts`. The website uses the same API as the later phone app (cookie on the web, token in the app).
-- Rules live in the server only. The browser only hides what the server refuses anyway.
+- One API door: `app/api/v1/[...path]/route.ts` -> `server/api.ts`. Cookie on the web, token in the app. Rules live on the server only.
+- Interests, chats and contact numbers work only between a bride's and a groom's family. Two brides or two grooms may only look.
+- Profile code is `SB` + number. One phone on several profiles: choose the profile after the password.
+- Relations at login: Self, Parents, Brother, Sister, Other relative.
+- Free members: main photo only, shortened name, replies only. Everything opens after acceptance or with Premium.
+- Two people alone have one simple chat, stored as private, so a family that joins later cannot read it.
+- The candidate has not joined yet: the parents' yes counts and there is no private room. A profile made for a candidate who never joins is deleted after 21 days.
+- A new profile can look around before approval, but cannot write. Approving a profile also approves its waiting photos.
+- Deleting a profile deletes chats, photos and files. Payment records stay for the accounts.
+- Share links last 30 days and never show phone numbers. One reminder a day, at most five.
+- A 100% complete profile gets 30 days of Premium, once.
+- Kundali: Ashtakoot (36 guna), Lahiri ayanamsa, positions from astronomy-engine (MIT licence). Dosha cancellation is left to the pandit.
+- Biodata: PDFs with text fill the form. Scans are kept and the person fills the form.
+- Terms, privacy and refund texts are drafts: a lawyer should read them.
+- OTP: 5 tries, 10 minutes. The admin password needs 10 characters or more.

@@ -148,6 +148,7 @@ Ab **Deploy** dabayein. 2 se 5 minute lagte hain. Baad mein koi variable badlein
 4. Ab Hostinger mein `ADMIN_SETUP_KEY` hata dein.
 5. Admin login ka pata: `https://aapkisite.com/admin`
 6. Admin → **Settings** mein "Before going live" ka peela box dekhein. Jo kami hogi wahan likhi hogi. Box khaali ho jaaye to sab theek hai. Yahin helpline number bhi daalein.
+7. Purana data ho to Admin → **Import** kholein. **Download sample file** lein, bharein, CSV UTF-8 mein save karein aur wahin upload karein. Profiles **Approvals** mein aayengi.
 
 ---
 

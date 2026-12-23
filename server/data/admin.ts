@@ -12,6 +12,8 @@ import { config, setConfig, type Config } from './config.ts';
 import { clearLimit, limit } from './limits.ts';
 import { migrate, waiting as waitingUpdates } from './migrate.ts';
 import { tell, tellMembers } from './notify.ts';
+import { IMPORTED } from './import.ts';
+import { staffPhoto } from './photos.ts';
 import { people, group, type Who } from './people.ts';
 import { till } from './premium.ts';
 import { bumpProfiles, endProfile, startSession, type Staff } from './session.ts';
@@ -45,7 +47,7 @@ export const staffLog = async (n = 100) => (await all(sql`SELECT l.text, l.creat
 
 /* ---------- approvals ---------- */
 export async function queue() {
-  return (await all(sql`SELECT p.*, ${PIC} pic, (SELECT COUNT(*) FROM profile q WHERE q.id <> p.id AND q.dob = p.dob AND q.last = p.last AND q.first = p.first) twin FROM profile p WHERE p.status = 'review' ORDER BY p.created LIMIT 100`)).map(p => ({ id: code(p.id), name: `${p.first} ${p.last}`, age: ageOn(p.dob), h: p.height as number, city: p.city as string, job: p.job as string, by: p.created_by as string, t: p.created as number, pic: apic(p.pic), flag: [p.twin ? 'Another profile has the same name and birth date' : '', !p.pic ? 'No photo yet' : '', /\d{8,}|@|https?:/i.test(p.about || '') ? 'Phone number, email or link in “About”' : ''].filter(Boolean).join('. ') }));
+  return (await all(sql`SELECT p.*, ${PIC} pic, (SELECT COUNT(*) FROM profile q WHERE q.id <> p.id AND q.dob = p.dob AND q.last = p.last AND q.first = p.first) twin FROM profile p WHERE p.status = 'review' ORDER BY p.created LIMIT 100`)).map(p => ({ id: code(p.id), name: `${p.first} ${p.last}`, age: ageOn(p.dob), h: p.height as number, city: p.city as string, job: p.job as string, by: p.created_by as string, t: p.created as number, pic: apic(p.pic), flag: [p.flag === IMPORTED ? 'Imported, the mobile number is not verified yet' : '', p.twin ? 'Another profile has the same name and birth date' : '', !p.pic ? 'No photo yet' : '', /\d{8,}|@|https?:/i.test(p.about || '') ? 'Phone number, email or link in “About”' : ''].filter(Boolean).join('. ') }));
 }
 /** Approving a profile also approves the photos that came with it, because staff sees them together. */
 export async function decide(s: Staff, id: string, ok: boolean, note: string) {
@@ -59,6 +61,9 @@ export async function decide(s: Staff, id: string, ok: boolean, note: string) {
 export async function photoQueue() {
   const l = await all(sql`SELECT f.id, f.member_id mem, f.by_member b, f.created t, p.id pid, p.first, p.last, m.name mname FROM photo f JOIN profile p ON p.id = f.profile_id LEFT JOIN member m ON m.id = f.member_id WHERE f.status = 'new' AND p.status <> 'review' ORDER BY f.created LIMIT 100`), w = await people(0, l.map(x => x.b));
   return l.map(x => ({ id: x.id as string, pic: apic(x.id, 'card')!, full: apic(x.id, 'full')!, name: (x.mname || `${x.first} ${x.last}`) as string, face: !!x.mem, pid: code(x.pid), by: w.get(x.b) || null, t: x.t as number }));
+}
+export async function addPhoto(s: Staff, id: string, data: Buffer) {
+  const p = await one(sql`SELECT id, first, last FROM profile WHERE id = ${idOf(id)}`); if (!p) return gone('Profile not found'); await staffPhoto(p.id, data); await tell(p.id, 'all', null, 'photo_team', {}, 'photos'); await log(s.id, `Added a photo of ${p.first} ${p.last} (${code(p.id)})`);
 }
 export async function decidePhoto(s: Staff, id: string, ok: boolean, note: string) {
   await tx(async () => { const f = await one(sql`SELECT f.*, p.first, p.last, m.rel mrel FROM photo f JOIN profile p ON p.id = f.profile_id LEFT JOIN member m ON m.id = f.member_id WHERE f.id = ${id} FOR UPDATE`); if (!f) return gone('This photo was removed by the family'); const t = now(); await exec(sql`UPDATE photo SET status = ${ok ? 'ok' : 'no'}, note = ${ok ? '' : note}, checked = ${t} WHERE id = ${id}`); if (ok && !f.member_id) await exec(sql`UPDATE profile SET photo_at = ${t} WHERE id = ${f.profile_id}`); if (f.member_id) await tellMembers([f.member_id], null, ok ? 'photo_ok' : 'photo_no', {}, 'family'); else await tell(f.profile_id, 'all', null, ok ? 'photo_ok' : 'photo_no', {}, 'photos'); await log(s.id, `${ok ? 'Approved' : 'Declined'} a photo of ${f.first} ${f.last} (${code(f.profile_id)})`); await bumpProfiles([f.profile_id]); });

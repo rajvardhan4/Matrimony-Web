@@ -27,7 +27,7 @@ export async function cards(v: Viewer, m: Me, a: Ask): Promise<Card[]> {
   const ids = r.map(x => x.id as number), int = await interestsWith(v, ids), votes = await votesOn(v, ids), blurOn = await addon('blur');
   return r.map(x => {
     const i = int.get(x.id) || null, n = shownName(x as never, v.prem, !!i), mk = String(x.marks || '').split(','), con = i?.st === 'accepted', blur = blurOn && !!x.set_photo_priv && !con;
-    return { id: code(x.id), name: n.name, first: n.first, g: x.gender, age: ageOn(x.dob), h: x.height, marital: x.marital, city: x.city, state: x.state, country: x.country, job: x.job, inc: x.income, edu: x.edu, ver: !!x.verified, solo: !!x.solo, alone: !!x.solo, seen: x.set_hide_login ? null : x.last_active, made: x.approved_at || x.created,
+    return { id: code(x.id), name: n.name, first: n.first, g: x.gender, age: ageOn(x.dob), h: x.height, marital: x.marital, city: x.city, state: x.state, country: x.country, job: x.job, inc: x.income, edu: x.edu, ver: !!x.verified, solo: !!x.solo, alone: !!x.solo, seen: x.set_hide_login || !x.last_active ? null : x.last_active, made: x.approved_at || x.created,
       pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, gotra: x.gotra, manglik: x.manglik, fam: [x.f_type, x.f_value].filter(Boolean).join(', '), fjob: x.father_job };
   });
 }
@@ -135,7 +135,7 @@ export async function profile(v: Viewer, id: string) {
   const d = Object.fromEntries(DETAILS.map(k => [k, p[k] ?? ''])) as Record<typeof DETAILS[number], string>;
   const crit = !own && p.set_show_crit ? await one(sql`SELECT * FROM criteria WHERE profile_id = ${p.id}`) : null, contact = o ? await contactState(v, o.id) : null;
   return {
-    own, card: c, code: code(p.id), name: n.name, first: n.first, age: ageOn(p.dob), h: p.height as number, city: p.city as string, marital: p.marital as string, inc: p.income as number, ver: !!p.verified, solo: !!p.solo, joined: o ? o.joinedSelf : true, by: p.created_by as string, seen: own ? now() : p.set_hide_login ? null : p.last_active as number, status: own ? p.status as string : 'active', note: own ? p.review_note as string : '',
+    own, card: c, code: code(p.id), name: n.name, first: n.first, age: ageOn(p.dob), h: p.height as number, city: p.city as string, marital: p.marital as string, inc: p.income as number, ver: !!p.verified, solo: !!p.solo, joined: o ? o.joinedSelf : true, by: p.created_by as string, seen: own ? now() : p.set_hide_login || !p.last_active ? null : p.last_active as number, status: own ? p.status as string : 'active', note: own ? p.review_note as string : '',
     photos: show.map(x => ({ id: x.id, full: pic(x.id, 'full', blur)!, face: pic(x.id, 'card', blur)!, wait: x.status === 'new' })), nphotos: ph.length, blur, connected: con,
     d, father: p.father ? p.father + (/\s/.test(p.father) ? '' : sur) : '', mother: p.mother ? p.mother + (/\s/.test(p.mother) ? '' : sur) : '', hobbies: String(p.hobbies || '').split(',').map((s: string) => s.trim()).filter(Boolean), born: { dob: p.dob as string, tob: horo ? p.tob as string : null, pob: horo ? p.pob as string : '' },
     social: { any: !!(p.linkedin || p.instagram), linkedin: full ? p.linkedin as string : '', instagram: full ? p.instagram as string : '', locked: !full && !!(p.linkedin || p.instagram) },

@@ -6,6 +6,7 @@ Read this first when somebody writes "continue".
 All 8 parts of `docs/PROMPT-website.md`: setup and permission layer; register, login, forgot, invites, photos; admin approvals; home, lists, search, profile, criteria; interests, consent, chat rooms, voice notes, notifications; kundali, compare, meetings, opinion, notes, block, report, privacy, delete; Premium, stories, help, admin; Hindi, sizes, keyboard, speed, security, Hostinger guide.
 
 - Start on this computer: `npm run site` (http://localhost:3100). New sample families: `npm run db:seed -- --reset`. Stop the database: `npm run db:stop`.
+- Admin → Import: profiles from a CSV file (sample file, every row checked first, then saved in steps of 100). Admin → a member → Add photo.
 - Tests: `npm test`. Upload ZIP: `git archive --format=zip -o sambandh-site.zip HEAD`.
 - Going live: `DEPLOY-HOSTINGER.md`.
 
@@ -16,6 +17,7 @@ Real SMS (MSG91), real email, real payment and refund (Razorpay), browser push, 
 Nothing from the prompt. The phone app is a separate project and can use `/api/v1` with a token.
 
 ## Decisions
+- Import: rows wait in Approvals, no SMS is sent, the owner of the mobile number logs in with a code. Name, bride or groom, birth date, height, marital status and mobile are needed. An unclear needed cell stops the row, an unclear extra cell is left empty and told. The same person (name and birth date) is never added twice. No button removes a whole import.
 - One API door: `app/api/v1/[...path]/route.ts` -> `server/api.ts`. Cookie on the web, token in the app. Rules live on the server only.
 - Interests, chats and contact numbers work only between a bride's and a groom's family. Two brides or two grooms may only look.
 - Profile code is `SB` + number. One phone on several profiles: choose the profile after the password.

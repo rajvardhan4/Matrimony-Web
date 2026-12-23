@@ -81,10 +81,15 @@ export interface Reg {
 }
 export function ageOk(dob: string, g: string) { const a = ageOn(dob); if (a < (g === 'F' ? 18 : 21)) bad('Women must be 18 and men 21 or older to have a profile', 'प्रोफ़ाइल के लिए लड़की की उम्र 18 और लड़के की 21 साल होनी चाहिए', 'too_young'); if (a > 80) bad('Please check the date of birth', 'कृपया जन्म तिथि जाँचें'); return a; }
 export const split = (n: string) => { const w = cap(n).split(' '); return { first: w.slice(0, Math.max(1, w.length - 1)).join(' ').slice(0, 60), last: w.length > 1 ? w.at(-1)!.slice(0, 60) : '' }; };
+/** The first partner criteria, from the usual difference in age and height. The family can change them. */
+export async function partnerWish(pid: number, g: string, dob: string, h: number, marital: string) {
+  const a = ageOn(dob), c = g === 'F' ? { a1: Math.max(21, a), a2: Math.min(80, a + 7), h1: Math.min(84, h + 1), h2: Math.min(84, h + 12) } : { a1: Math.max(18, a - 7), a2: Math.max(18, a + 1), h1: Math.max(48, h - 12), h2: Math.max(48, h) };
+  await exec(sql`INSERT INTO criteria (profile_id, a1, a2, h1, h2, marital, diet) VALUES (${pid}, ${c.a1}, ${c.a2}, ${c.h1}, ${c.h2}, ${marital === 'Unmarried' ? 'Unmarried' : 'Unmarried,Divorcee,Widower,Annulled'}, 'Any')`);
+}
 const EXTRA = ['mt', 'diet', 'father', 'father_job', 'mother', 'mother_job', 'sibs', 'native', 'about', 'tob', 'address', 'complexion', 'college'] as const;
 export async function register(r: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string }> {
   await limit('reg:' + net.ip, 20, DAY); const o = await verified(r.otp, 'register'), n = split(r.name), my = r.for === 'Myself';
-  if (!n.last) bad('Please write the full name with surname', 'कृपया सरनेम के साथ पूरा नाम लिखें'); const g = { Son: 'M', Brother: 'M', Daughter: 'F', Sister: 'F' }[r.for as string] || r.gender, a = ageOk(r.dob, g);
+  if (!n.last) bad('Please write the full name with surname', 'कृपया सरनेम के साथ पूरा नाम लिखें'); const g = { Son: 'M', Brother: 'M', Daughter: 'F', Sister: 'F' }[r.for as string] || r.gender; ageOk(r.dob, g);
   const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['parent', 'mother', 'father'], Daughter: ['parent', 'mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['parent', 'mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');
   goodPass(r.password); const kidPh = r.solo && !my ? phone(r.kid_phone) : ''; if (r.solo && !my && !kidPh) bad(`Please write the mobile number of ${n.first}`, `कृपया ${n.first} का मोबाइल नंबर लिखें`);
   if ((await byPhone(o.target)).length >= 5) bad('This number already has five profiles', 'इस नंबर पर पहले से पाँच प्रोफ़ाइल हैं');
@@ -95,8 +100,7 @@ export async function register(r: Reg, net: Net): Promise<LoginAnswer | { invite
     const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, gotra, contact_phone, contact_name, created, last_active)
       VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.gotra}, ${kidPh || o.target}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
     const ex = Object.fromEntries(EXTRA.filter(k => typeof r.extra[k] === 'string' && r.extra[k]).map(k => [k, r.extra[k]])); if (Object.keys(ex).length) await exec(sql`UPDATE profile SET ${setAll(ex, EXTRA)} WHERE id = ${p.id}`);
-    const c = g === 'F' ? { a1: Math.max(21, a), a2: Math.min(80, a + 7), h1: Math.min(84, r.height + 1), h2: Math.min(84, r.height + 12) } : { a1: Math.max(18, a - 7), a2: Math.max(18, a + 1), h1: Math.max(48, r.height - 12), h2: Math.max(48, r.height) };
-    await exec(sql`INSERT INTO criteria (profile_id, a1, a2, h1, h2, marital, diet) VALUES (${p.id}, ${c.a1}, ${c.a2}, ${c.h1}, ${c.h2}, ${r.marital === 'Unmarried' ? 'Unmarried' : 'Unmarried,Divorcee,Widower,Annulled'}, 'Any')`);
+    await partnerWish(p.id, g, r.dob, r.height, r.marital);
     if (r.biodata) await exec(sql`UPDATE biodata SET profile_id = ${p.id} WHERE id = ${r.biodata} AND profile_id IS NULL`);
     if (kidPh) { await invite(p.id, null, 'self', `${n.first} ${n.last}`, kidPh, me.first); return { invited: n.first, code: code(p.id) }; }
     const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${p.id}, ${rel}, ${me.first}, ${me.name}, ${o.target}, ${h}, ${r.lang}, ${t}, ${t})`);

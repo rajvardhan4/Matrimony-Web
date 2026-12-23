@@ -22,3 +22,5 @@ button.qph{border:0;padding:0;background:none;width:100%}.adm .kv>div{display:co
 h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0;padding-top:0}@media (max-width:759px){.tbox td .tag{justify-self:start}}
 @media (min-width:760px){.lhero .whos{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.lhero .who{padding-inline:2px}}
 @media (max-width:759px){.ltop{gap:6px}.ltop .btn{padding-inline:12px;white-space:nowrap;font-size:14px}.ltop .lg b,.ltop b{font-size:18px}}
+.adm .tbox td.imp{text-align:left}.imp small{display:block;margin-top:4px;max-width:46ch;overflow-wrap:anywhere}.imr{display:block}@media (max-width:759px){.adm td.imn:first-child:before{display:inline}}
+.adm .box.stat{flex-direction:row;flex-wrap:wrap}.adm .box.stat>span{flex:1 1 240px}

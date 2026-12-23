@@ -31,6 +31,17 @@ export async function upload(v: Viewer, data: Buffer, face: boolean) {
   } catch (e) { await drop('photo', f); throw e; }
   await drop('photo', old.flatMap(photoFiles)); if (!own) { await home(v, 'all', 'photo_add', {}, 'photos'); await bonus(v.pid); } await bumpProfiles([v.pid]); return { id, url: pic(id, own ? 'face' : 'card') };
 }
+/** Staff adds a photo, for example after an import. It is approved at once, and never replaces a main photo that the family chose. */
+export async function staffPhoto(pid: number, data: Buffer) {
+  const s = await squares(data), id = rid(), f = photoFiles(id), t = now(); await put('photo', f[0], s.full); await put('photo', f[1], s.card); await put('photo', f[2], s.face); await put('photo', f[3], s.blur);
+  try {
+    await tx(async () => {
+      if (!await one(sql`SELECT id FROM profile WHERE id = ${pid} FOR UPDATE`)) gone('Profile not found'); const l = await all<{ st: string }>(sql`SELECT status st FROM photo WHERE profile_id = ${pid} AND member_id IS NULL`); if (l.length >= 10) bad('This profile already has ten photos');
+      await exec(sql`INSERT INTO photo (id, profile_id, status, is_main, created, checked) VALUES (${id}, ${pid}, 'ok', ${l.some(x => x.st !== 'no') ? 0 : 2}, ${t}, ${t})`); await exec(sql`UPDATE profile SET photo_at = ${t} WHERE id = ${pid}`); await exec(sql`DELETE FROM photo_ask WHERE to_id = ${pid}`);
+    });
+  } catch (e) { await drop('photo', f); throw e; }
+  await bonus(pid); await bumpProfiles([pid]);
+}
 /** 2 = the family's choice, 1 = the last approved main photo. Others keep seeing 1 until 2 is approved. */
 async function demote(pid: number) { if (await one(sql`SELECT 1 x FROM photo WHERE profile_id = ${pid} AND is_main = 2 AND status = 'ok'`)) { await exec(sql`UPDATE photo SET is_main = 0 WHERE profile_id = ${pid} AND is_main = 1`); await exec(sql`UPDATE photo SET is_main = 1 WHERE profile_id = ${pid} AND is_main = 2`); } else await exec(sql`UPDATE photo SET is_main = 0 WHERE profile_id = ${pid} AND is_main = 2`); }
 export async function makeMain(v: Viewer, id: string) { await tx(async () => { if (!await one(sql`SELECT 1 x FROM photo WHERE id = ${id} AND profile_id = ${v.pid} AND member_id IS NULL AND status <> 'no' FOR UPDATE`)) gone('This photo was not found', 'यह फ़ोटो नहीं मिली'); await demote(v.pid); await exec(sql`UPDATE photo SET is_main = 2 WHERE id = ${id}`); }); await bumpProfiles([v.pid]); }

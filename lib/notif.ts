@@ -35,6 +35,7 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'edit': return t('updated the profile', 'ने प्रोफ़ाइल बदला');
     case 'crit': return t('changed the partner criteria', 'ने पसंद बदली');
     case 'photo_add': return t('added a photo', 'ने फ़ोटो जोड़ी');
+    case 'photo_team': return t('added a photo to your profile. You can remove it any time.', 'ने आपके प्रोफ़ाइल में फ़ोटो जोड़ी। आप इसे कभी भी हटा सकते हैं।');
     case 'photo_ok': return t('approved your new photo', 'ने आपकी नई फ़ोटो मंज़ूर की');
     case 'photo_no': return t('could not approve your new photo. Please upload one with only your face.', 'आपकी नई फ़ोटो मंज़ूर नहीं कर सकी। सिर्फ़ अपने चेहरे वाली फ़ोटो डालें।');
     case 'live': return t('approved your profile. Other families can see it now.', 'ने आपका प्रोफ़ाइल मंज़ूर किया। अब दूसरे परिवार देख सकते हैं।');

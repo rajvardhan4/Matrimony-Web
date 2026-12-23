@@ -7,7 +7,8 @@ export const DEFAULTS: Config = { brand: 'Sambandh', community: 'Maheshwari', pr
 let mem: { t: number; v: Config } | null = null;
 export async function config(): Promise<Config> {
   if (mem && Date.now() - mem.t < 5000) return mem.v;
-  const r = Object.fromEntries((await all<{ k: string; v: string }>(sql`SELECT k, v FROM config`)).map(x => [x.k, parse<unknown>(x.v, null)]));
+  const l = await all<{ k: string; v: string }>(sql`SELECT k, v FROM config`).catch(e => { if ((e as { errno?: number }).errno === 1146) return []; throw e; }); // before the first setup there are no tables
+  const r = Object.fromEntries(l.map(x => [x.k, parse<unknown>(x.v, null)]));
   const v = { ...DEFAULTS, ...r } as Config; v.addons = { ...DEFAULTS.addons, ...v.addons }; mem = { t: Date.now(), v }; return v;
 }
 export async function setConfig(k: keyof Config, v: unknown) { const s = JSON.stringify(v); await exec(sql`INSERT INTO config (k, v) VALUES (${k}, ${s}) ON DUPLICATE KEY UPDATE v = ${s}`); mem = null; }

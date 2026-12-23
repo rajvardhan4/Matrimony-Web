@@ -1,0 +1,3 @@
+import { Logo } from '../ui/icons.tsx';
+import { lang } from '../server/pages.ts';
+export default async function NotFound() { const hi = await lang() === 'hi'; return <div className="host"><div className="dv"><div className="scr"><main id="main" className="pg"><div className="empty"><Logo s={56} /><h1>{hi ? 'यह पेज नहीं मिला' : 'This page was not found'}</h1><p>{hi ? 'लिंक पुराना हो सकता है, या परिवार ने प्रोफ़ाइल हटा दिया है।' : 'The link may be old, or the family may have removed the profile.'}</p><a className="btn pri big" href="/">{hi ? 'होम पर जाएँ' : 'Go to Home'}</a></div></main></div></div></div>; }

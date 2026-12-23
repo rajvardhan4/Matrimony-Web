@@ -1,0 +1,2 @@
+'use client';
+export default function Oops() { return <html lang="en"><body style={{ font: '18px/1.6 system-ui,sans-serif', textAlign: 'center', padding: '20vh 20px' }}><h1>Something went wrong</h1><p>Please try again in a minute.<br /><span lang="hi">कुछ गड़बड़ हो गई। कृपया एक मिनट बाद फिर कोशिश करें।</span></p><button type="button" onClick={() => location.reload()} style={{ font: 'inherit', padding: '10px 20px' }}>Try again</button></body></html>; }

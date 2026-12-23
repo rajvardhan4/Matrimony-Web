@@ -15,7 +15,7 @@ import { bumpProfiles, endMember, endOthers, endProfile, type Viewer } from './s
 import type { Rel } from '../../lib/lists.ts';
 
 export async function family(v: Viewer) {
-  const m = await all(sql`SELECT id, rel, name, last_active la FROM member WHERE profile_id = ${v.pid} AND status = 'active' ${v.solo ? sql`AND rel = 'self'` : sql``} ORDER BY FIELD(rel, 'self', 'mother', 'father', 'brother', 'sister', 'other'), id`), w = await people(v.pid, m.map(x => x.id));
+  const m = await all(sql`SELECT id, rel, name, last_active la FROM member WHERE profile_id = ${v.pid} AND status = 'active' ${v.solo ? sql`AND rel = 'self'` : sql``} ORDER BY FIELD(rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other'), id`), w = await people(v.pid, m.map(x => x.id));
   const r = await one(sql`SELECT fam_send send, fam_answer answer, fam_ask ask, fam_contact contact FROM profile WHERE id = ${v.pid}`);
   const inv = v.solo && !v.self ? [] : await all(sql`SELECT LEFT(hash, 16) id, rel, name, phone, created t FROM invite WHERE profile_id = ${v.pid} AND status = 'sent' AND expires > ${now()} ORDER BY created`);
   return { solo: v.solo, joined: await candidateJoined(v.pid), members: m.map(x => ({ ...w.get(x.id)!, name: x.name, rel: x.rel as Rel, active: x.la })), rules: { send: !!r!.send, answer: !!r!.answer, ask: !!r!.ask, contact: !!r!.contact }, invites: inv.map(x => ({ id: x.id, rel: x.rel as Rel, r: group(x.rel), name: x.name, phone: '••••••' + String(x.phone).slice(-4), t: x.t })) };

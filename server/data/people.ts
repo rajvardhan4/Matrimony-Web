@@ -5,7 +5,7 @@ import { addon } from './access.ts';
 import type { Rel } from '../../lib/lists.ts';
 /** i = login, n = first name, r = relation as others see it (mother and father are both "parents"), p = profile, k = the candidate's first name, f = face photo */
 export interface Who { i: number; n: string; r: 'self' | 'parents' | 'brother' | 'sister' | 'other'; p: string; k: string; f: string | null }
-export const group = (r: Rel): Who['r'] => r === 'mother' || r === 'father' ? 'parents' : r;
+export const group = (r: Rel): Who['r'] => r === 'parent' || r === 'mother' || r === 'father' ? 'parents' : r;
 export type Size = 'full' | 'card' | 'face';
 export const pic = (id: string | null, size: Size, blur = false) => id ? `/api/v1/photos/${id}/${size}${blur ? '?v=b' : ''}` : null;
 /** pid = the profile that is looking. Faces follow the same rules as photos: approved only, blurred when the family wants that. */

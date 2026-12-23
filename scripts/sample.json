@@ -1,0 +1,2533 @@
+{
+ "people": [
+  {
+   "id": "SB2087",
+   "name": "Aarav Somani",
+   "first": "Aarav",
+   "sur": "Somani",
+   "g": "M",
+   "age": 30,
+   "h": 70,
+   "city": "Jaipur",
+   "state": "Rajasthan",
+   "country": "India",
+   "edu": "B.Tech, MBA (Finance)",
+   "eduCat": "MBA",
+   "job": "Product Manager",
+   "jobCat": "Private Service",
+   "inc": 28,
+   "gotra": "Kashyap",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "I build payment products in Jaipur. Early riser, slow traveller, close to my grandparents. Looking for someone who speaks her mind.",
+   "father": "Mahesh",
+   "mother": "Kavita",
+   "fJob": "Business",
+   "mJob": "Homemaker",
+   "sibs": "1 younger brother",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bikaner",
+   "dob": "10 Jan 1996",
+   "tob": "05:10",
+   "pob": "Jaipur",
+   "seen": 2,
+   "joined": 3,
+   "photos": 2,
+   "newPhoto": true,
+   "ver": true,
+   "hobbies": [
+    "Painting",
+    "Cycling",
+    "Podcasts"
+   ],
+   "crit": {
+    "a1": 23,
+    "a2": 31,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2114",
+   "name": "Vivaan Lahoti",
+   "first": "Vivaan",
+   "sur": "Lahoti",
+   "g": "M",
+   "age": 27,
+   "h": 69,
+   "city": "Pune",
+   "state": "Maharashtra",
+   "country": "India",
+   "edu": "B.Com, CA",
+   "eduCat": "CA",
+   "job": "Chartered Accountant",
+   "jobCat": "Private Service",
+   "inc": 18,
+   "gotra": "Bhardwaj",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "Quiet at first, talkative after chai. I run every morning and I am the family’s unofficial tax helpline.",
+   "father": "Dinesh",
+   "mother": "Rekha",
+   "fJob": "Retired bank officer",
+   "mJob": "Teacher",
+   "sibs": "1 elder sister, married",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Nagaur",
+   "dob": "11 Mar 1999",
+   "tob": "06:45",
+   "pob": "Pune",
+   "seen": 40,
+   "joined": 40,
+   "photos": 3,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Running",
+    "Filter coffee",
+    "Chess"
+   ],
+   "crit": {
+    "a1": 20,
+    "a2": 28,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2156",
+   "name": "Kunal Bajaj",
+   "first": "Kunal",
+   "sur": "Bajaj",
+   "g": "M",
+   "age": 29,
+   "h": 71,
+   "city": "Surat",
+   "state": "Gujarat",
+   "country": "India",
+   "edu": "BBA, MBA",
+   "eduCat": "MBA",
+   "job": "Family textile business",
+   "jobCat": "Large Business",
+   "inc": 45,
+   "gotra": "Gautam",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "Third generation in our textile business. I travel to Varanasi and Bhagalpur every month to meet weavers.",
+   "father": "Ashok",
+   "mother": "Manju",
+   "fJob": "Textile trader",
+   "mJob": "Homemaker",
+   "sibs": "1 brother, 1 sister",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Rajasthani",
+   "native": "Jodhpur",
+   "dob": "12 Jun 1997",
+   "tob": "07:10",
+   "pob": "Surat",
+   "seen": 180,
+   "joined": 12,
+   "photos": 4,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Travel",
+    "Cricket",
+    "Old films"
+   ],
+   "crit": {
+    "a1": 22,
+    "a2": 30,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2203",
+   "name": "Dev Daga",
+   "first": "Dev",
+   "sur": "Daga",
+   "g": "M",
+   "age": 28,
+   "h": 68,
+   "city": "Bengaluru",
+   "state": "Karnataka",
+   "country": "India",
+   "edu": "B.E. Computer Science",
+   "eduCat": "B.E./B.Tech",
+   "job": "Software Engineer",
+   "jobCat": "Private Service",
+   "inc": 32,
+   "gotra": "Vashishtha",
+   "manglik": "Yes",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "Backend engineer, tabla player, terrible at small talk but good at listening.",
+   "father": "Suresh",
+   "mother": "Usha",
+   "fJob": "Chartered accountant",
+   "mJob": "Runs a boutique",
+   "sibs": "Only child",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bhilwara",
+   "dob": "13 Aug 1998",
+   "tob": "08:45",
+   "pob": "Bengaluru",
+   "seen": 1200,
+   "joined": 90,
+   "photos": 5,
+   "newPhoto": true,
+   "ver": false,
+   "hobbies": [
+    "Tabla",
+    "Trekking",
+    "Cooking"
+   ],
+   "crit": {
+    "a1": 21,
+    "a2": 29,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2241",
+   "name": "Nikhil Toshniwal",
+   "first": "Nikhil",
+   "sur": "Toshniwal",
+   "g": "M",
+   "age": 31,
+   "h": 70,
+   "city": "Nagpur",
+   "state": "Maharashtra",
+   "country": "India",
+   "edu": "MBBS, MD (Medicine)",
+   "eduCat": "Doctor",
+   "job": "Doctor, private hospital",
+   "jobCat": "Private Service",
+   "inc": 30,
+   "gotra": "Kaushik",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "I work long hospital shifts, so weekends are for family, badminton and old Hindi films.",
+   "father": "Prakash",
+   "mother": "Sarita",
+   "fJob": "Business",
+   "mJob": "Homemaker",
+   "sibs": "1 younger brother",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Didwana",
+   "dob": "14 Nov 1995",
+   "tob": "09:10",
+   "pob": "Nagpur",
+   "seen": 15,
+   "joined": 6,
+   "photos": 2,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Painting",
+    "Cycling",
+    "Podcasts"
+   ],
+   "crit": {
+    "a1": 24,
+    "a2": 32,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2278",
+   "name": "Harsh Malpani",
+   "first": "Harsh",
+   "sur": "Malpani",
+   "g": "M",
+   "age": 26,
+   "h": 72,
+   "city": "Mumbai",
+   "state": "Maharashtra",
+   "country": "India",
+   "edu": "B.Des",
+   "eduCat": "Graduate",
+   "job": "Startup founder",
+   "jobCat": "Self Employed",
+   "inc": 24,
+   "gotra": "Atri",
+   "manglik": "No",
+   "diet": "Eggetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "I left a design job to start a furniture studio. We are eleven people now. I like honest conversations.",
+   "father": "Anil",
+   "mother": "Neeta",
+   "fJob": "Business",
+   "mJob": "Teacher",
+   "sibs": "1 elder sister, married",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "Occasionally",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bikaner",
+   "dob": "15 Jan 2000",
+   "tob": "10:45",
+   "pob": "Mumbai",
+   "seen": 5,
+   "joined": 1,
+   "photos": 3,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Running",
+    "Filter coffee",
+    "Chess"
+   ],
+   "crit": {
+    "a1": 19,
+    "a2": 27,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2310",
+   "name": "Siddharth Inani",
+   "first": "Siddharth",
+   "sur": "Inani",
+   "g": "M",
+   "age": 33,
+   "h": 69,
+   "city": "Delhi",
+   "state": "Delhi",
+   "country": "India",
+   "edu": "B.Arch, M.Arch",
+   "eduCat": "Graduate",
+   "job": "Architect, own practice",
+   "jobCat": "Self Employed",
+   "inc": 26,
+   "gotra": "Bhardwaj",
+   "manglik": "Yes",
+   "diet": "Vegetarian",
+   "marital": "Divorcee",
+   "createdBy": "Self",
+   "about": "I restore old havelis. My first marriage ended in 2022 and I am open about it.",
+   "father": "Girish",
+   "mother": "Asha",
+   "fJob": "Retired bank officer",
+   "mJob": "Homemaker",
+   "sibs": "1 brother, 1 sister",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Rajasthani",
+   "native": "Nagaur",
+   "dob": "16 Mar 1993",
+   "tob": "11:10",
+   "pob": "Delhi",
+   "seen": 3000,
+   "joined": 150,
+   "photos": 0,
+   "newPhoto": true,
+   "ver": true,
+   "hobbies": [
+    "Travel",
+    "Cricket",
+    "Old films"
+   ],
+   "crit": {
+    "a1": 26,
+    "a2": 34,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried",
+     "Divorcee"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2345",
+   "name": "Yash Chandak",
+   "first": "Yash",
+   "sur": "Chandak",
+   "g": "M",
+   "age": 28,
+   "h": 71,
+   "city": "London",
+   "state": "England",
+   "country": "UK",
+   "edu": "M.S. Data Science",
+   "eduCat": "Post Graduate",
+   "job": "Data Scientist",
+   "jobCat": "Private Service",
+   "inc": 70,
+   "gotra": "Kashyap",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "In London for four years, home every Diwali. Happy to settle in either country.",
+   "father": "Manoj",
+   "mother": "Pooja",
+   "fJob": "Textile trader",
+   "mJob": "Runs a boutique",
+   "sibs": "Only child",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Jodhpur",
+   "dob": "17 Jun 1998",
+   "tob": "12:45",
+   "pob": "Jaipur",
+   "seen": 90,
+   "joined": 20,
+   "photos": 5,
+   "newPhoto": false,
+   "ver": false,
+   "hobbies": [
+    "Tabla",
+    "Trekking",
+    "Cooking"
+   ],
+   "crit": {
+    "a1": 21,
+    "a2": 29,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2377",
+   "name": "Pranav Jaju",
+   "first": "Pranav",
+   "sur": "Jaju",
+   "g": "M",
+   "age": 30,
+   "h": 67,
+   "city": "Bhopal",
+   "state": "Madhya Pradesh",
+   "country": "India",
+   "edu": "M.A. Public Policy",
+   "eduCat": "Post Graduate",
+   "job": "State civil services",
+   "jobCat": "Civil Service",
+   "inc": 14,
+   "gotra": "Gautam",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "My work takes me to small towns and I enjoy it. I read more than I watch.",
+   "father": "Ramesh",
+   "mother": "Kiran",
+   "fJob": "Chartered accountant",
+   "mJob": "Homemaker",
+   "sibs": "1 younger brother",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bhilwara",
+   "dob": "18 Aug 1996",
+   "tob": "13:10",
+   "pob": "Bhopal",
+   "seen": 1800,
+   "joined": 60,
+   "photos": 2,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Painting",
+    "Cycling",
+    "Podcasts"
+   ],
+   "crit": {
+    "a1": 23,
+    "a2": 31,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1042",
+   "name": "Ananya Kabra",
+   "first": "Ananya",
+   "sur": "Kabra",
+   "g": "F",
+   "age": 25,
+   "h": 64,
+   "city": "Indore",
+   "state": "Madhya Pradesh",
+   "country": "India",
+   "edu": "B.Des, Interaction Design",
+   "eduCat": "Graduate",
+   "job": "Product Designer",
+   "jobCat": "Private Service",
+   "inc": 16,
+   "gotra": "Vatsa",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "I design apps for a living and paint on Sundays. I want a home where both of us work, both of us cook, and nobody keeps score.",
+   "father": "Rajesh",
+   "mother": "Sunita",
+   "fJob": "Business",
+   "mJob": "Teacher",
+   "sibs": "1 elder sister, married",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Didwana",
+   "dob": "19 Nov 2001",
+   "tob": "14:45",
+   "pob": "Indore",
+   "seen": 2,
+   "joined": 3,
+   "photos": 3,
+   "newPhoto": true,
+   "ver": true,
+   "hobbies": [
+    "Running",
+    "Filter coffee",
+    "Chess"
+   ],
+   "crit": {
+    "a1": 25,
+    "a2": 32,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1105",
+   "name": "Ishita Baheti",
+   "first": "Ishita",
+   "sur": "Baheti",
+   "g": "F",
+   "age": 26,
+   "h": 63,
+   "city": "Jaipur",
+   "state": "Rajasthan",
+   "country": "India",
+   "edu": "B.Com, CA",
+   "eduCat": "CA",
+   "job": "Chartered Accountant",
+   "jobCat": "Private Service",
+   "inc": 15,
+   "gotra": "Kaushik",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "Audit season has made me very patient. I sing, I drive, and I will always want dessert.",
+   "father": null,
+   "mother": null,
+   "fJob": "Business",
+   "mJob": "Homemaker",
+   "sibs": "1 brother, 1 sister",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Rajasthani",
+   "native": "Bikaner",
+   "dob": "20 Jan 2000",
+   "tob": "15:10",
+   "pob": "Jaipur",
+   "seen": 40,
+   "joined": 40,
+   "photos": 4,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Travel",
+    "Cricket",
+    "Old films"
+   ],
+   "crit": {
+    "a1": 26,
+    "a2": 33,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1138",
+   "name": "Meera Laddha",
+   "first": "Meera",
+   "sur": "Laddha",
+   "g": "F",
+   "age": 28,
+   "h": 65,
+   "city": "Ahmedabad",
+   "state": "Gujarat",
+   "country": "India",
+   "edu": "MBBS",
+   "eduCat": "Doctor",
+   "job": "Doctor, paediatrics",
+   "jobCat": "Private Service",
+   "inc": 20,
+   "gotra": "Atri",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "Children’s doctor. I would like a partner who understands odd hours and long phone calls.",
+   "father": "Kamal",
+   "mother": "Hema",
+   "fJob": "Retired bank officer",
+   "mJob": "Runs a boutique",
+   "sibs": "Only child",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "Occasionally",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Nagaur",
+   "dob": "21 Mar 1998",
+   "tob": "16:45",
+   "pob": "Ahmedabad",
+   "seen": 180,
+   "joined": 12,
+   "photos": 5,
+   "newPhoto": false,
+   "ver": false,
+   "hobbies": [
+    "Tabla",
+    "Trekking",
+    "Cooking"
+   ],
+   "crit": {
+    "a1": 28,
+    "a2": 35,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1172",
+   "name": "Riddhi Mantri",
+   "first": "Riddhi",
+   "sur": "Mantri",
+   "g": "F",
+   "age": 27,
+   "h": 66,
+   "city": "Delhi",
+   "state": "Delhi",
+   "country": "India",
+   "edu": "B.A. LL.B.",
+   "eduCat": "Graduate",
+   "job": "Corporate lawyer",
+   "jobCat": "Private Service",
+   "inc": 22,
+   "gotra": "Bhardwaj",
+   "manglik": "Yes",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "I argue for a living, never at home. Trekker, cat person, first-row theatre person.",
+   "father": "Sanjay",
+   "mother": "Seema",
+   "fJob": "Textile trader",
+   "mJob": "Homemaker",
+   "sibs": "1 younger brother",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Jodhpur",
+   "dob": "22 Jun 1999",
+   "tob": "05:10",
+   "pob": "Delhi",
+   "seen": 1200,
+   "joined": 90,
+   "photos": 2,
+   "newPhoto": true,
+   "ver": true,
+   "hobbies": [
+    "Painting",
+    "Cycling",
+    "Podcasts"
+   ],
+   "crit": {
+    "a1": 27,
+    "a2": 34,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1209",
+   "name": "Kavya Gaggar",
+   "first": "Kavya",
+   "sur": "Gaggar",
+   "g": "F",
+   "age": 24,
+   "h": 62,
+   "city": "Kolkata",
+   "state": "West Bengal",
+   "country": "India",
+   "edu": "MBA (Marketing)",
+   "eduCat": "MBA",
+   "job": "Brand analyst",
+   "jobCat": "Private Service",
+   "inc": 11,
+   "gotra": "Gautam",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "First job, first salary, first solo trip, all this year. Close to my parents.",
+   "father": "Pawan",
+   "mother": "Anita",
+   "fJob": "Chartered accountant",
+   "mJob": "Teacher",
+   "sibs": "1 elder sister, married",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bhilwara",
+   "dob": "23 Aug 2002",
+   "tob": "06:45",
+   "pob": "Kolkata",
+   "seen": 15,
+   "joined": 6,
+   "photos": 0,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Running",
+    "Filter coffee",
+    "Chess"
+   ],
+   "crit": {
+    "a1": 24,
+    "a2": 31,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1246",
+   "name": "Tanvi Sarda",
+   "first": "Tanvi",
+   "sur": "Sarda",
+   "g": "F",
+   "age": 29,
+   "h": 64,
+   "city": "Toronto",
+   "state": "Ontario",
+   "country": "Canada",
+   "edu": "M.S. Computer Science",
+   "eduCat": "Post Graduate",
+   "job": "Software Engineer",
+   "jobCat": "Private Service",
+   "inc": 80,
+   "gotra": "Vashishtha",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "In Toronto since my master’s. I cook gatte ki sabzi better than any restaurant here.",
+   "father": "Deepak",
+   "mother": "Rashmi",
+   "fJob": "Business",
+   "mJob": "Homemaker",
+   "sibs": "1 brother, 1 sister",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Rajasthani",
+   "native": "Didwana",
+   "dob": "24 Nov 1997",
+   "tob": "07:10",
+   "pob": "Jaipur",
+   "seen": 5,
+   "joined": 1,
+   "photos": 4,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Travel",
+    "Cricket",
+    "Old films"
+   ],
+   "crit": {
+    "a1": 29,
+    "a2": 36,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1283",
+   "name": "Shruti Mundra",
+   "first": "Shruti",
+   "sur": "Mundra",
+   "g": "F",
+   "age": 30,
+   "h": 63,
+   "city": "Kota",
+   "state": "Rajasthan",
+   "country": "India",
+   "edu": "M.Sc., B.Ed.",
+   "eduCat": "Post Graduate",
+   "job": "School teacher",
+   "jobCat": "Academic",
+   "inc": 7,
+   "gotra": "Atri",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Divorcee",
+   "createdBy": "Siblings",
+   "about": "I teach physics to teenagers and I love it. I was married briefly and am ready to begin again.",
+   "father": "Gopal",
+   "mother": "Pushpa",
+   "fJob": "Business",
+   "mJob": "Runs a boutique",
+   "sibs": "Only child",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bikaner",
+   "dob": "25 Jan 1996",
+   "tob": "08:45",
+   "pob": "Kota",
+   "seen": 3000,
+   "joined": 150,
+   "photos": 5,
+   "newPhoto": true,
+   "ver": false,
+   "hobbies": [
+    "Tabla",
+    "Trekking",
+    "Cooking"
+   ],
+   "crit": {
+    "a1": 30,
+    "a2": 37,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried",
+     "Divorcee"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1317",
+   "name": "Nandini Loya",
+   "first": "Nandini",
+   "sur": "Loya",
+   "g": "F",
+   "age": 26,
+   "h": 65,
+   "city": "Mumbai",
+   "state": "Maharashtra",
+   "country": "India",
+   "edu": "BBA, Gemology",
+   "eduCat": "Graduate",
+   "job": "Family jewellery business",
+   "jobCat": "Medium Business",
+   "inc": 35,
+   "gotra": "Kaushik",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "I learned jewellery design from my dada. I want to take the family shop online.",
+   "father": "Kishore",
+   "mother": "Jyoti",
+   "fJob": "Retired bank officer",
+   "mJob": "Homemaker",
+   "sibs": "1 younger brother",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Nagaur",
+   "dob": "26 Mar 2000",
+   "tob": "09:10",
+   "pob": "Mumbai",
+   "seen": 90,
+   "joined": 20,
+   "photos": 2,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Painting",
+    "Cycling",
+    "Podcasts"
+   ],
+   "crit": {
+    "a1": 26,
+    "a2": 33,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2402",
+   "name": "Raghav Kalani",
+   "first": "Raghav",
+   "sur": "Kalani",
+   "g": "M",
+   "age": 27,
+   "h": 71,
+   "city": "Ahmedabad",
+   "state": "Gujarat",
+   "country": "India",
+   "edu": "B.Tech Civil",
+   "eduCat": "B.E./B.Tech",
+   "job": "Builds homes with his father",
+   "jobCat": "Medium Business",
+   "inc": 26,
+   "gotra": "Kaushik",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Parents",
+   "about": "I spend my days on building sites and my evenings on the terrace with a telescope.",
+   "father": "Naresh",
+   "mother": "Madhu",
+   "fJob": "Textile trader",
+   "mJob": "Teacher",
+   "sibs": "1 elder sister, married",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "Occasionally",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Jodhpur",
+   "dob": "27 Jun 1999",
+   "tob": "10:45",
+   "pob": "Ahmedabad",
+   "seen": 1800,
+   "joined": 60,
+   "photos": 3,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Running",
+    "Filter coffee",
+    "Chess"
+   ],
+   "crit": {
+    "a1": 20,
+    "a2": 28,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2438",
+   "name": "Arjun Mandhana",
+   "first": "Arjun",
+   "sur": "Mandhana",
+   "g": "M",
+   "age": 28,
+   "h": 70,
+   "city": "Hyderabad",
+   "state": "Telangana",
+   "country": "India",
+   "edu": "MBBS, MS (Ortho)",
+   "eduCat": "Doctor",
+   "job": "Orthopaedic surgeon",
+   "jobCat": "Private Service",
+   "inc": 34,
+   "gotra": "Atri",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "I fix bones and I cook on Sundays. Looking for a calm, curious partner.",
+   "father": "Satish",
+   "mother": "Vandana",
+   "fJob": "Chartered accountant",
+   "mJob": "Homemaker",
+   "sibs": "1 brother, 1 sister",
+   "fType": "Joint Family",
+   "fStatus": "Middle Class",
+   "fValue": "Moderate",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Rajasthani",
+   "native": "Bhilwara",
+   "dob": "28 Aug 1998",
+   "tob": "11:10",
+   "pob": "Hyderabad",
+   "seen": 2,
+   "joined": 3,
+   "photos": 4,
+   "newPhoto": true,
+   "ver": true,
+   "hobbies": [
+    "Travel",
+    "Cricket",
+    "Old films"
+   ],
+   "crit": {
+    "a1": 21,
+    "a2": 29,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB2466",
+   "name": "Tanmay Bhutada",
+   "first": "Tanmay",
+   "sur": "Bhutada",
+   "g": "M",
+   "age": 26,
+   "h": 69,
+   "city": "Pune",
+   "state": "Maharashtra",
+   "country": "India",
+   "edu": "B.Com, CA",
+   "eduCat": "CA",
+   "job": "Chartered Accountant",
+   "jobCat": "Private Service",
+   "inc": 17,
+   "gotra": "Gautam",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Siblings",
+   "about": "Numbers by day, stand-up open mics by night. My sister made this profile and she is watching.",
+   "father": "Hemant",
+   "mother": "Shobha",
+   "fJob": "Business",
+   "mJob": "Runs a boutique",
+   "sibs": "Only child",
+   "fType": "Nuclear Family",
+   "fStatus": "Above Middle Class",
+   "fValue": "Traditional",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Didwana",
+   "dob": "29 Nov 2000",
+   "tob": "12:45",
+   "pob": "Pune",
+   "seen": 40,
+   "joined": 40,
+   "photos": 5,
+   "newPhoto": false,
+   "ver": false,
+   "hobbies": [
+    "Tabla",
+    "Trekking",
+    "Cooking"
+   ],
+   "crit": {
+    "a1": 19,
+    "a2": 27,
+    "h1": 60,
+    "h2": 68,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  },
+  {
+   "id": "SB1354",
+   "name": "Aditi Kalantri",
+   "first": "Aditi",
+   "sur": "Kalantri",
+   "g": "F",
+   "age": 27,
+   "h": 65,
+   "city": "Udaipur",
+   "state": "Rajasthan",
+   "country": "India",
+   "edu": "B.Arch",
+   "eduCat": "Graduate",
+   "job": "Architect",
+   "jobCat": "Self Employed",
+   "inc": 13,
+   "gotra": "Vashishtha",
+   "manglik": "No",
+   "diet": "Vegetarian",
+   "marital": "Unmarried",
+   "createdBy": "Self",
+   "about": "I design small homes with big courtyards. I would love to stay close to the lakes.",
+   "father": "Bharat",
+   "mother": "Nirmala",
+   "fJob": "Business",
+   "mJob": "Homemaker",
+   "sibs": "1 younger brother",
+   "fType": "Nuclear Family",
+   "fStatus": "Higher Class",
+   "fValue": "Liberal",
+   "drink": "No",
+   "smoke": "No",
+   "mt": "Hindi",
+   "native": "Bikaner",
+   "dob": "30 Jan 1999",
+   "tob": "13:10",
+   "pob": "Udaipur",
+   "seen": 180,
+   "joined": 12,
+   "photos": 0,
+   "newPhoto": false,
+   "ver": true,
+   "hobbies": [
+    "Painting",
+    "Cycling",
+    "Podcasts"
+   ],
+   "crit": {
+    "a1": 27,
+    "a2": 34,
+    "h1": 66,
+    "h2": 76,
+    "marital": [
+     "Unmarried"
+    ],
+    "gotra": true,
+    "strict": false,
+    "ex": [],
+    "diet": "Vegetarian",
+    "nri": true,
+    "inc": 0
+   }
+  }
+ ],
+ "members": [
+  {
+   "id": "SB2087:self",
+   "pid": "SB2087",
+   "rel": "self",
+   "name": "Aarav Somani",
+   "first": "Aarav"
+  },
+  {
+   "id": "SB2087:mother",
+   "pid": "SB2087",
+   "rel": "mother",
+   "name": "Kavita Somani",
+   "first": "Kavita"
+  },
+  {
+   "id": "SB2087:father",
+   "pid": "SB2087",
+   "rel": "father",
+   "name": "Mahesh Somani",
+   "first": "Mahesh"
+  },
+  {
+   "id": "SB2114:self",
+   "pid": "SB2114",
+   "rel": "self",
+   "name": "Vivaan Lahoti",
+   "first": "Vivaan"
+  },
+  {
+   "id": "SB2114:mother",
+   "pid": "SB2114",
+   "rel": "mother",
+   "name": "Rekha Lahoti",
+   "first": "Rekha"
+  },
+  {
+   "id": "SB2114:father",
+   "pid": "SB2114",
+   "rel": "father",
+   "name": "Dinesh Lahoti",
+   "first": "Dinesh"
+  },
+  {
+   "id": "SB2156:self",
+   "pid": "SB2156",
+   "rel": "self",
+   "name": "Kunal Bajaj",
+   "first": "Kunal"
+  },
+  {
+   "id": "SB2156:mother",
+   "pid": "SB2156",
+   "rel": "mother",
+   "name": "Manju Bajaj",
+   "first": "Manju"
+  },
+  {
+   "id": "SB2156:father",
+   "pid": "SB2156",
+   "rel": "father",
+   "name": "Ashok Bajaj",
+   "first": "Ashok"
+  },
+  {
+   "id": "SB2203:self",
+   "pid": "SB2203",
+   "rel": "self",
+   "name": "Dev Daga",
+   "first": "Dev"
+  },
+  {
+   "id": "SB2203:mother",
+   "pid": "SB2203",
+   "rel": "mother",
+   "name": "Usha Daga",
+   "first": "Usha"
+  },
+  {
+   "id": "SB2203:father",
+   "pid": "SB2203",
+   "rel": "father",
+   "name": "Suresh Daga",
+   "first": "Suresh"
+  },
+  {
+   "id": "SB2241:self",
+   "pid": "SB2241",
+   "rel": "self",
+   "name": "Nikhil Toshniwal",
+   "first": "Nikhil"
+  },
+  {
+   "id": "SB2241:mother",
+   "pid": "SB2241",
+   "rel": "mother",
+   "name": "Sarita Toshniwal",
+   "first": "Sarita"
+  },
+  {
+   "id": "SB2241:father",
+   "pid": "SB2241",
+   "rel": "father",
+   "name": "Prakash Toshniwal",
+   "first": "Prakash"
+  },
+  {
+   "id": "SB2278:self",
+   "pid": "SB2278",
+   "rel": "self",
+   "name": "Harsh Malpani",
+   "first": "Harsh"
+  },
+  {
+   "id": "SB2278:mother",
+   "pid": "SB2278",
+   "rel": "mother",
+   "name": "Neeta Malpani",
+   "first": "Neeta"
+  },
+  {
+   "id": "SB2278:father",
+   "pid": "SB2278",
+   "rel": "father",
+   "name": "Anil Malpani",
+   "first": "Anil"
+  },
+  {
+   "id": "SB2310:self",
+   "pid": "SB2310",
+   "rel": "self",
+   "name": "Siddharth Inani",
+   "first": "Siddharth"
+  },
+  {
+   "id": "SB2310:mother",
+   "pid": "SB2310",
+   "rel": "mother",
+   "name": "Asha Inani",
+   "first": "Asha"
+  },
+  {
+   "id": "SB2310:father",
+   "pid": "SB2310",
+   "rel": "father",
+   "name": "Girish Inani",
+   "first": "Girish"
+  },
+  {
+   "id": "SB2345:self",
+   "pid": "SB2345",
+   "rel": "self",
+   "name": "Yash Chandak",
+   "first": "Yash"
+  },
+  {
+   "id": "SB2345:mother",
+   "pid": "SB2345",
+   "rel": "mother",
+   "name": "Pooja Chandak",
+   "first": "Pooja"
+  },
+  {
+   "id": "SB2345:father",
+   "pid": "SB2345",
+   "rel": "father",
+   "name": "Manoj Chandak",
+   "first": "Manoj"
+  },
+  {
+   "id": "SB2377:self",
+   "pid": "SB2377",
+   "rel": "self",
+   "name": "Pranav Jaju",
+   "first": "Pranav"
+  },
+  {
+   "id": "SB2377:mother",
+   "pid": "SB2377",
+   "rel": "mother",
+   "name": "Kiran Jaju",
+   "first": "Kiran"
+  },
+  {
+   "id": "SB2377:father",
+   "pid": "SB2377",
+   "rel": "father",
+   "name": "Ramesh Jaju",
+   "first": "Ramesh"
+  },
+  {
+   "id": "SB1042:self",
+   "pid": "SB1042",
+   "rel": "self",
+   "name": "Ananya Kabra",
+   "first": "Ananya"
+  },
+  {
+   "id": "SB1042:mother",
+   "pid": "SB1042",
+   "rel": "mother",
+   "name": "Sunita Kabra",
+   "first": "Sunita"
+  },
+  {
+   "id": "SB1042:father",
+   "pid": "SB1042",
+   "rel": "father",
+   "name": "Rajesh Kabra",
+   "first": "Rajesh"
+  },
+  {
+   "id": "SB1105:self",
+   "pid": "SB1105",
+   "rel": "self",
+   "name": "Ishita Baheti",
+   "first": "Ishita"
+  },
+  {
+   "id": "SB1105:mother",
+   "pid": "SB1105",
+   "rel": "mother",
+   "name": "Lata Baheti",
+   "first": "Lata"
+  },
+  {
+   "id": "SB1105:father",
+   "pid": "SB1105",
+   "rel": "father",
+   "name": "Vinod Baheti",
+   "first": "Vinod"
+  },
+  {
+   "id": "SB1138:self",
+   "pid": "SB1138",
+   "rel": "self",
+   "name": "Meera Laddha",
+   "first": "Meera"
+  },
+  {
+   "id": "SB1138:mother",
+   "pid": "SB1138",
+   "rel": "mother",
+   "name": "Hema Laddha",
+   "first": "Hema"
+  },
+  {
+   "id": "SB1138:father",
+   "pid": "SB1138",
+   "rel": "father",
+   "name": "Kamal Laddha",
+   "first": "Kamal"
+  },
+  {
+   "id": "SB1172:self",
+   "pid": "SB1172",
+   "rel": "self",
+   "name": "Riddhi Mantri",
+   "first": "Riddhi"
+  },
+  {
+   "id": "SB1172:mother",
+   "pid": "SB1172",
+   "rel": "mother",
+   "name": "Seema Mantri",
+   "first": "Seema"
+  },
+  {
+   "id": "SB1172:father",
+   "pid": "SB1172",
+   "rel": "father",
+   "name": "Sanjay Mantri",
+   "first": "Sanjay"
+  },
+  {
+   "id": "SB1209:self",
+   "pid": "SB1209",
+   "rel": "self",
+   "name": "Kavya Gaggar",
+   "first": "Kavya"
+  },
+  {
+   "id": "SB1209:mother",
+   "pid": "SB1209",
+   "rel": "mother",
+   "name": "Anita Gaggar",
+   "first": "Anita"
+  },
+  {
+   "id": "SB1209:father",
+   "pid": "SB1209",
+   "rel": "father",
+   "name": "Pawan Gaggar",
+   "first": "Pawan"
+  },
+  {
+   "id": "SB1246:self",
+   "pid": "SB1246",
+   "rel": "self",
+   "name": "Tanvi Sarda",
+   "first": "Tanvi"
+  },
+  {
+   "id": "SB1246:mother",
+   "pid": "SB1246",
+   "rel": "mother",
+   "name": "Rashmi Sarda",
+   "first": "Rashmi"
+  },
+  {
+   "id": "SB1246:father",
+   "pid": "SB1246",
+   "rel": "father",
+   "name": "Deepak Sarda",
+   "first": "Deepak"
+  },
+  {
+   "id": "SB1283:self",
+   "pid": "SB1283",
+   "rel": "self",
+   "name": "Shruti Mundra",
+   "first": "Shruti"
+  },
+  {
+   "id": "SB1283:mother",
+   "pid": "SB1283",
+   "rel": "mother",
+   "name": "Pushpa Mundra",
+   "first": "Pushpa"
+  },
+  {
+   "id": "SB1283:father",
+   "pid": "SB1283",
+   "rel": "father",
+   "name": "Gopal Mundra",
+   "first": "Gopal"
+  },
+  {
+   "id": "SB1317:self",
+   "pid": "SB1317",
+   "rel": "self",
+   "name": "Nandini Loya",
+   "first": "Nandini"
+  },
+  {
+   "id": "SB1317:mother",
+   "pid": "SB1317",
+   "rel": "mother",
+   "name": "Jyoti Loya",
+   "first": "Jyoti"
+  },
+  {
+   "id": "SB1317:father",
+   "pid": "SB1317",
+   "rel": "father",
+   "name": "Kishore Loya",
+   "first": "Kishore"
+  },
+  {
+   "id": "SB2402:self",
+   "pid": "SB2402",
+   "rel": "self",
+   "name": "Raghav Kalani",
+   "first": "Raghav"
+  },
+  {
+   "id": "SB2402:mother",
+   "pid": "SB2402",
+   "rel": "mother",
+   "name": "Madhu Kalani",
+   "first": "Madhu"
+  },
+  {
+   "id": "SB2402:father",
+   "pid": "SB2402",
+   "rel": "father",
+   "name": "Naresh Kalani",
+   "first": "Naresh"
+  },
+  {
+   "id": "SB2438:self",
+   "pid": "SB2438",
+   "rel": "self",
+   "name": "Arjun Mandhana",
+   "first": "Arjun"
+  },
+  {
+   "id": "SB2438:mother",
+   "pid": "SB2438",
+   "rel": "mother",
+   "name": "Vandana Mandhana",
+   "first": "Vandana"
+  },
+  {
+   "id": "SB2438:father",
+   "pid": "SB2438",
+   "rel": "father",
+   "name": "Satish Mandhana",
+   "first": "Satish"
+  },
+  {
+   "id": "SB2466:self",
+   "pid": "SB2466",
+   "rel": "self",
+   "name": "Tanmay Bhutada",
+   "first": "Tanmay"
+  },
+  {
+   "id": "SB2466:mother",
+   "pid": "SB2466",
+   "rel": "mother",
+   "name": "Shobha Bhutada",
+   "first": "Shobha"
+  },
+  {
+   "id": "SB2466:father",
+   "pid": "SB2466",
+   "rel": "father",
+   "name": "Hemant Bhutada",
+   "first": "Hemant"
+  },
+  {
+   "id": "SB1354:self",
+   "pid": "SB1354",
+   "rel": "self",
+   "name": "Aditi Kalantri",
+   "first": "Aditi"
+  },
+  {
+   "id": "SB1354:mother",
+   "pid": "SB1354",
+   "rel": "mother",
+   "name": "Nirmala Kalantri",
+   "first": "Nirmala"
+  },
+  {
+   "id": "SB1354:father",
+   "pid": "SB1354",
+   "rel": "father",
+   "name": "Bharat Kalantri",
+   "first": "Bharat"
+  },
+  {
+   "id": "SB1042:brother",
+   "pid": "SB1042",
+   "rel": "brother",
+   "name": "Rohan Kabra",
+   "first": "Rohan"
+  },
+  {
+   "id": "team:admin",
+   "pid": "team",
+   "rel": "team",
+   "name": "Sambandh team",
+   "first": "Sambandh team"
+  }
+ ],
+ "stories": [
+  [
+   "Prachi and Mohit",
+   "Bhilwara, married February 2026",
+   "His mother wrote first, then mine, and we joined the chat a week later. By then the mothers had already agreed on the menu."
+  ],
+  [
+   "Sneha and Abhishek",
+   "Pune, married November 2025",
+   "We used the couple’s room for a month before anyone booked a train ticket. That made the first meeting easy."
+  ],
+  [
+   "Garima and Rahul",
+   "Jodhpur and Dubai, married June 2025",
+   "Papa sent the interest. I said yes on my phone from the office. That was the whole beginning."
+  ]
+ ],
+ "newStories": [
+  [
+   "Palak and Sumit",
+   "Ajmer, married November 2026",
+   "Our mothers spoke for a month before we did. When we finally met, there was nothing left to be nervous about.",
+   "new"
+  ]
+ ],
+ "interests": [
+  {
+   "id": "i1mfgk",
+   "from": "SB2087",
+   "by": "SB2087:father",
+   "to": "SB1042",
+   "status": "accepted",
+   "t": 525600000,
+   "msg": "Namaste. We liked Ananya’s profile. Our son Aarav works in Jaipur. Please see his biodata.",
+   "rby": "SB1042:mother",
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i120wzc",
+   "from": "SB2156",
+   "by": "SB2156:mother",
+   "to": "SB1042",
+   "status": "pending",
+   "t": 25200000,
+   "msg": "Namaste. Kunal is our younger son. He looks after the business with his father. We felt both families would match well.",
+   "rby": null,
+   "wait": {
+    "by": "SB1042:mother",
+    "t": 14400000
+   },
+   "rem": []
+  },
+  {
+   "id": "i130p9r",
+   "from": "SB2203",
+   "by": "SB2203:self",
+   "to": "SB1042",
+   "status": "pending",
+   "t": 100800000,
+   "msg": "Hi Ananya, I liked that you wrote about sharing work at home. Same here.",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i14yoz5",
+   "from": "SB2377",
+   "by": "SB2377:father",
+   "to": "SB1042",
+   "status": "pending",
+   "t": 266400000,
+   "msg": "",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i151gkr",
+   "from": "SB2241",
+   "by": "SB2241:father",
+   "to": "SB1042",
+   "status": "declined",
+   "t": 1044000000,
+   "msg": "",
+   "rby": "SB1042:self",
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i162jqo",
+   "from": "SB1042",
+   "by": "SB1042:father",
+   "to": "SB2114",
+   "status": "pending",
+   "t": 180000000,
+   "msg": "Namaste. Please have a look at our daughter’s profile.",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i17wfsh",
+   "from": "SB1042",
+   "by": "SB1042:self",
+   "to": "SB2345",
+   "status": "accepted",
+   "t": 784800000,
+   "msg": "Hi Yash, would love to know how London is treating you.",
+   "rby": "SB2345:self",
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i21ow34",
+   "from": "SB1105",
+   "by": "SB1105:self",
+   "to": "SB2087",
+   "status": "pending",
+   "t": 36000000,
+   "msg": "Hello Aarav, we are both in Jaipur. Shall our families talk?",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i22nn8z",
+   "from": "SB1209",
+   "by": "SB1209:mother",
+   "to": "SB2087",
+   "status": "pending",
+   "t": 115200000,
+   "msg": "Namaste. Kavya is our only daughter. Please see her profile.",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i234qfx",
+   "from": "SB2087",
+   "by": "SB2087:mother",
+   "to": "SB1138",
+   "status": "pending",
+   "t": 352800000,
+   "msg": "",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i24zhy6",
+   "from": "SB2402",
+   "by": "SB2402:father",
+   "to": "SB1105",
+   "status": "pending",
+   "t": 32400000,
+   "msg": "Namaste. We saw your profile and liked it. Please see Raghav’s profile.",
+   "rby": null,
+   "wait": null,
+   "rem": []
+  },
+  {
+   "id": "i25hah3",
+   "from": "SB2278",
+   "by": "SB2278:self",
+   "to": "SB1105",
+   "status": "accepted",
+   "t": 525600000,
+   "msg": "Hi Ishita, I run a small startup in Mumbai. Would love to talk.",
+   "rby": "SB1105:self",
+   "wait": null,
+   "rem": []
+  }
+ ],
+ "msgs": [
+  {
+   "id": "i2lzst",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:father",
+   "to": "SB1042",
+   "room": "all",
+   "kind": "text",
+   "text": "Namaste ji. Thank you for accepting. We are from Bikaner, settled in Jaipur for thirty years.",
+   "t": 439200000,
+   "read": [
+    "SB1042:self",
+    "SB1042:mother",
+    "SB1042:father",
+    "SB1042:brother",
+    "SB2087:father"
+   ]
+  },
+  {
+   "id": "i3yqww",
+   "k": "SB1042|SB2087",
+   "from": "SB1042",
+   "by": "SB1042:mother",
+   "to": "SB2087",
+   "room": "all",
+   "kind": "text",
+   "text": "Namaste. We are happy to connect. Ananya is in Indore with us, she works from home three days a week.",
+   "t": 432000000,
+   "read": [
+    "SB2087:self",
+    "SB2087:mother",
+    "SB2087:father",
+    "SB1042:mother"
+   ]
+  },
+  {
+   "id": "i4dwvy",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:self",
+   "to": "SB1042",
+   "room": "all",
+   "kind": "text",
+   "text": "Hello aunty, hello Ananya. I saw your illustration work on your profile. The Indore street series is lovely.",
+   "t": 352800000,
+   "read": [
+    "SB1042:self",
+    "SB1042:mother",
+    "SB1042:father",
+    "SB1042:brother",
+    "SB2087:self"
+   ]
+  },
+  {
+   "id": "i5biz3",
+   "k": "SB1042|SB2087",
+   "from": "SB1042",
+   "by": "SB1042:self",
+   "to": "SB2087",
+   "room": "all",
+   "kind": "text",
+   "text": "Thank you! That one took me a whole monsoon.",
+   "t": 349200000,
+   "read": [
+    "SB2087:self",
+    "SB2087:mother",
+    "SB2087:father",
+    "SB1042:self"
+   ]
+  },
+  {
+   "id": "i6zoeu",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:mother",
+   "to": "SB1042",
+   "room": "elders",
+   "kind": "text",
+   "text": "Sunita ji, can we speak on Sunday after lunch? I would like to know more about your family.",
+   "t": 180000000,
+   "read": [
+    "SB1042:mother",
+    "SB1042:father",
+    "SB1042:brother",
+    "SB2087:mother"
+   ]
+  },
+  {
+   "id": "i7y2az",
+   "k": "SB1042|SB2087",
+   "from": "SB1042",
+   "by": "SB1042:mother",
+   "to": "SB2087",
+   "room": "elders",
+   "kind": "text",
+   "text": "Yes, of course. After three is good for us.",
+   "t": 176400000,
+   "read": [
+    "SB2087:mother",
+    "SB2087:father",
+    "SB1042:mother"
+   ]
+  },
+  {
+   "id": "i8mtnq",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:self",
+   "to": "SB1042",
+   "room": "us",
+   "kind": "text",
+   "text": "Okay, honest question. Tea or coffee?",
+   "t": 79200000,
+   "read": [
+    "SB1042:self",
+    "SB2087:self"
+   ]
+  },
+  {
+   "id": "i9li52",
+   "k": "SB1042|SB2087",
+   "from": "SB1042",
+   "by": "SB1042:self",
+   "to": "SB2087",
+   "room": "us",
+   "kind": "text",
+   "text": "Tea. This was a test, wasn’t it?",
+   "t": 75600000,
+   "read": [
+    "SB2087:self",
+    "SB1042:self"
+   ]
+  },
+  {
+   "id": "i10fbi4",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:self",
+   "to": "SB1042",
+   "room": "us",
+   "kind": "text",
+   "text": "It was. You passed.",
+   "t": 72000000,
+   "read": [
+    "SB2087:self"
+   ]
+  },
+  {
+   "id": "i11fex9",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:father",
+   "to": "SB1042",
+   "room": "all",
+   "kind": "text",
+   "text": "We will be in Indore on the 10th for a wedding. It would be good to meet your family.",
+   "t": 18000000,
+   "read": [
+    "SB2087:father"
+   ]
+  },
+  {
+   "id": "i185a59",
+   "k": "SB1042|SB2345",
+   "from": "SB2345",
+   "by": "SB2345:self",
+   "to": "SB1042",
+   "room": "all",
+   "kind": "text",
+   "text": "Hi Ananya! London is grey, but the work is good. I am home for Holi, and my parents are in Jaipur.",
+   "t": 612000000,
+   "read": [
+    "SB1042:self",
+    "SB1042:mother",
+    "SB1042:father",
+    "SB1042:brother",
+    "SB2345:self"
+   ]
+  },
+  {
+   "id": "i192ca0",
+   "k": "SB1042|SB2345",
+   "from": "SB1042",
+   "by": "SB1042:father",
+   "to": "SB2345",
+   "room": "all",
+   "kind": "text",
+   "text": "Hello Yash. Would you consider moving back to India?",
+   "t": 525600000,
+   "read": [
+    "SB2345:self",
+    "SB2345:mother",
+    "SB2345:father",
+    "SB1042:father"
+   ]
+  },
+  {
+   "id": "i200y3h",
+   "k": "SB1042|SB2345",
+   "from": "SB2345",
+   "by": "SB2345:mother",
+   "to": "SB1042",
+   "room": "all",
+   "kind": "text",
+   "text": "Namaste. We have been asking him the same question!",
+   "t": 522000000,
+   "read": [
+    "SB1042:self",
+    "SB1042:mother",
+    "SB1042:father",
+    "SB1042:brother",
+    "SB2345:mother"
+   ]
+  },
+  {
+   "id": "i26lie3",
+   "k": "SB1105|SB2278",
+   "from": "SB2278",
+   "by": "SB2278:self",
+   "to": "SB1105",
+   "room": "all",
+   "kind": "text",
+   "text": "Thanks for accepting. I handle this profile on my own, by the way.",
+   "t": 439200000,
+   "read": [
+    "SB1105:self",
+    "SB2278:self"
+   ]
+  },
+  {
+   "id": "i27mdji",
+   "k": "SB1105|SB2278",
+   "from": "SB1105",
+   "by": "SB1105:self",
+   "to": "SB2278",
+   "room": "all",
+   "kind": "text",
+   "text": "Same here. That makes it simple.",
+   "t": 435600000,
+   "read": [
+    "SB2278:self",
+    "SB1105:self"
+   ]
+  },
+  {
+   "id": "i28wxwy",
+   "k": "SB1105|SB2278",
+   "from": "SB2278",
+   "by": "SB2278:self",
+   "to": "SB1105",
+   "room": "all",
+   "kind": "text",
+   "text": "Are you in Jaipur this weekend?",
+   "t": 21600000,
+   "read": [
+    "SB2278:self"
+   ]
+  }
+ ],
+ "marks": {
+  "SB1042": {
+   "fav": {
+    "SB2345": "SB1042:self"
+   },
+   "short": {
+    "SB2087": "SB1042:mother",
+    "SB2114": "SB1042:father",
+    "SB2345": "SB1042:self"
+   },
+   "ignore": {},
+   "block": {}
+  },
+  "SB2087": {
+   "fav": {
+    "SB1042": "SB2087:self"
+   },
+   "short": {
+    "SB1042": "SB2087:father",
+    "SB1105": "SB2087:mother"
+   },
+   "ignore": {},
+   "block": {}
+  }
+ },
+ "votes": {
+  "SB1042": {
+   "SB2087": {
+    "SB1042:mother": "yes",
+    "SB1042:father": "yes",
+    "SB1042:self": "maybe"
+   },
+   "SB2114": {
+    "SB1042:father": "yes"
+   },
+   "SB2156": {
+    "SB1042:mother": "yes"
+   }
+  },
+  "SB2087": {
+   "SB1042": {
+    "SB2087:father": "yes",
+    "SB2087:self": "yes"
+   }
+  }
+ },
+ "notes": {
+  "SB1042": {
+   "SB2087": [
+    {
+     "by": "SB1042:father",
+     "text": "Spoke to Joshi ji in Jaipur. He knows the family well.",
+     "t": 266400000
+    }
+   ]
+  },
+  "SB2087": {}
+ },
+ "visits": [
+  {
+   "by": "SB2087:father",
+   "to": "SB1042",
+   "t": 32400000
+  },
+  {
+   "by": "SB2114:self",
+   "to": "SB1042",
+   "t": 57600000
+  },
+  {
+   "by": "SB2278:self",
+   "to": "SB1042",
+   "t": 82800000
+  },
+  {
+   "by": "SB2156:mother",
+   "to": "SB1042",
+   "t": 108000000
+  },
+  {
+   "by": "SB2310:self",
+   "to": "SB1042",
+   "t": 133200000
+  },
+  {
+   "by": "SB1042:mother",
+   "to": "SB2087",
+   "t": 39600000
+  },
+  {
+   "by": "SB1172:self",
+   "to": "SB2087",
+   "t": 72000000
+  },
+  {
+   "by": "SB1317:father",
+   "to": "SB2087",
+   "t": 104400000
+  },
+  {
+   "by": "SB1105:self",
+   "to": "SB2087",
+   "t": 136800000
+  }
+ ],
+ "meets": [
+  {
+   "id": "i32pe8a",
+   "k": "SB1042|SB2087",
+   "from": "SB2087",
+   "by": "SB2087:mother",
+   "to": "SB1042",
+   "type": "Phone call",
+   "day": "Sunday",
+   "time": "3:30 pm",
+   "who": "Parents",
+   "status": "ok",
+   "rby": "SB1042:mother",
+   "t": 180000000
+  }
+ ],
+ "queue": {
+  "SB2466": {
+   "t": 14400000,
+   "flag": ""
+  },
+  "SB1354": {
+   "t": 25200000,
+   "flag": ""
+  },
+  "SB1283": {
+   "t": 82800000,
+   "flag": "Name on the ID card is spelled “Shrutee”"
+  }
+ },
+ "photos": [
+  {
+   "id": "i36g7aa",
+   "pid": "SB2278",
+   "n": 2,
+   "by": "SB2278:self",
+   "t": 18000000,
+   "status": "new",
+   "flag": ""
+  },
+  {
+   "id": "i37mvhm",
+   "pid": "SB1317",
+   "n": 1,
+   "by": "SB1317:mother",
+   "t": 39600000,
+   "status": "new",
+   "flag": "Other people in the background"
+  }
+ ],
+ "reports": [
+  {
+   "id": "i38tktp",
+   "about": "SB2310",
+   "by": "SB1172:self",
+   "reason": "Asked for money",
+   "t": 21600000,
+   "status": "open",
+   "note": "He asked for ₹20,000 for a “visa problem” in the third message."
+  },
+  {
+   "id": "i395kk1",
+   "about": "SB2377",
+   "by": "SB1209:mother",
+   "reason": "Fake profile or photo",
+   "t": 100800000,
+   "status": "open",
+   "note": "The photo looks different from the video call."
+  },
+  {
+   "id": "i40d4c1",
+   "about": "SB2203",
+   "by": "SB1246:self",
+   "reason": "Rude or improper messages",
+   "t": 439200000,
+   "status": "closed",
+   "act": "Warned",
+   "note": ""
+  }
+ ],
+ "tickets": [
+  {
+   "id": "i41gtug",
+   "by": "SB1042:father",
+   "kind": "Service issue",
+   "text": "I changed my phone. How do I log in with the new number?",
+   "t": 28800000,
+   "status": "open",
+   "reply": ""
+  },
+  {
+   "id": "i42u9w4",
+   "by": "SB1105:self",
+   "kind": "Feedback",
+   "text": "Please add a filter for people who want to stay in the same city.",
+   "t": 180000000,
+   "status": "open",
+   "reply": ""
+  }
+ ],
+ "pays": [
+  {
+   "id": "i43cj1c",
+   "pid": "SB1317",
+   "by": "SB1317:father",
+   "how": "UPI",
+   "t": 25200000,
+   "status": "paid",
+   "amt": 3000
+  },
+  {
+   "id": "i44220g",
+   "pid": "SB2114",
+   "by": "SB2114:mother",
+   "how": "Card",
+   "t": 86400000,
+   "status": "paid",
+   "amt": 3000
+  },
+  {
+   "id": "i458yy2",
+   "pid": "SB1246",
+   "by": "SB1246:self",
+   "how": "Card",
+   "t": 180000000,
+   "status": "paid",
+   "amt": 3000
+  },
+  {
+   "id": "i46bnde",
+   "pid": "SB2241",
+   "by": "SB2241:father",
+   "how": "UPI",
+   "t": 266400000,
+   "status": "failed",
+   "amt": 3000
+  },
+  {
+   "id": "i47k3wp",
+   "pid": "SB2087",
+   "by": "SB2087:father",
+   "how": "UPI",
+   "t": 525600000,
+   "status": "paid",
+   "amt": 3000
+  },
+  {
+   "id": "i48jf4m",
+   "pid": "SB1042",
+   "by": "SB1042:mother",
+   "how": "Net banking",
+   "t": 784800000,
+   "status": "paid",
+   "amt": 3000
+  }
+ ],
+ "news": [
+  {
+   "id": "i49r2vl",
+   "title": "Holiday helpline hours",
+   "text": "The helpline is open 10 am to 4 pm on 25 December.",
+   "to": "Everyone",
+   "t": 266400000
+  }
+ ],
+ "status": {
+  "SB2466": "review",
+  "SB1354": "review",
+  "SB1283": "review"
+ },
+ "solo": {
+  "SB1105": true,
+  "SB2278": true
+ },
+ "saved": {
+  "SB1042": [
+   {
+    "id": "i29ru1s",
+    "name": "CA or MBA, within 5 years",
+    "q": {
+     "edu": [
+      "CA",
+      "MBA"
+     ]
+    }
+   }
+  ],
+  "SB2087": [
+   {
+    "id": "i30uklt",
+    "name": "Rajasthan, vegetarian",
+    "q": {
+     "diet": "Vegetarian",
+     "state": "Rajasthan"
+    }
+   }
+  ],
+  "SB1105": [
+   {
+    "id": "i31uapl",
+    "name": "Rajasthan, vegetarian",
+    "q": {
+     "diet": "Vegetarian",
+     "state": "Rajasthan"
+    }
+   }
+  ]
+ }
+}

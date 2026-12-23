@@ -41,7 +41,7 @@ export async function interestsWith(v: Viewer, ids: number[]): Promise<Map<numbe
 }
 async function votesOn(v: Viewer, ids: number[]) {
   const o = new Map<number, { w: Who; v: string }[]>(); if (v.solo || !ids.length || !await addon('vote')) return o;
-  const r = await all(sql`SELECT t.other_id o, t.member_id m, t.v FROM vote t JOIN member m ON m.id = t.member_id AND m.status = 'active' WHERE t.profile_id = ${v.pid} AND t.other_id IN (${ids}) ORDER BY FIELD(m.rel, 'self', 'mother', 'father', 'brother', 'sister', 'other')`), w = await people(v.pid, r.map(x => x.m));
+  const r = await all(sql`SELECT t.other_id o, t.member_id m, t.v FROM vote t JOIN member m ON m.id = t.member_id AND m.status = 'active' WHERE t.profile_id = ${v.pid} AND t.other_id IN (${ids}) ORDER BY FIELD(m.rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other')`), w = await people(v.pid, r.map(x => x.m));
   for (const x of r) (o.get(x.o) || o.set(x.o, []).get(x.o)!).push({ w: w.get(x.m)!, v: x.v }); return o;
 }
 
@@ -140,7 +140,7 @@ export async function profile(v: Viewer, id: string) {
     d, father: p.father ? p.father + (/\s/.test(p.father) ? '' : sur) : '', mother: p.mother ? p.mother + (/\s/.test(p.mother) ? '' : sur) : '', hobbies: String(p.hobbies || '').split(',').map((s: string) => s.trim()).filter(Boolean), born: { dob: p.dob as string, tob: horo ? p.tob as string : null, pob: horo ? p.pob as string : '' },
     social: { any: !!(p.linkedin || p.instagram), linkedin: full ? p.linkedin as string : '', instagram: full ? p.instagram as string : '', locked: !full && !!(p.linkedin || p.instagram) },
     why: c ? why(m.crit, m.who, p, c.guna, c.age) : [], crit: crit && { a1: crit.a1, a2: crit.a2, h1: crit.h1, h2: crit.h2, marital: crit.marital, diet: crit.diet, inc: crit.inc, nri: !!crit.nri }, contact,
-    family: v.solo ? [] : [...(await people(v.pid, (await all<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${v.pid} AND status = 'active' ORDER BY FIELD(rel, 'self', 'mother', 'father', 'brother', 'sister', 'other'), id`)).map(x => x.id))).values()], notes: o ? (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM note WHERE profile_id = ${v.pid} AND other_id = ${o.id}`))!.n : 0
+    family: v.solo ? [] : [...(await people(v.pid, (await all<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${v.pid} AND status = 'active' ORDER BY FIELD(rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other'), id`)).map(x => x.id))).values()], notes: o ? (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM note WHERE profile_id = ${v.pid} AND other_id = ${o.id}`))!.n : 0
   };
 }
 export type Profile = Awaited<ReturnType<typeof profile>>;

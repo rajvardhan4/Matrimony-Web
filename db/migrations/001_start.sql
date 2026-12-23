@@ -37,7 +37,7 @@ CREATE TABLE profile (
 
 CREATE TABLE member (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, profile_id INT UNSIGNED NOT NULL,
-  rel ENUM('self','mother','father','brother','sister','other') NOT NULL,
+  rel ENUM('self','parent','mother','father','brother','sister','other') NOT NULL,
   first VARCHAR(60) NOT NULL, name VARCHAR(120) NOT NULL,
   phone VARCHAR(16) NULL, email VARCHAR(160) NOT NULL DEFAULT '', pass VARCHAR(200) NOT NULL DEFAULT '',
   status ENUM('active','closed','removed') NOT NULL DEFAULT 'active' COMMENT 'closed = the candidate uses the profile alone',
@@ -71,7 +71,7 @@ CREATE TABLE otp (
 CREATE TABLE rate (k VARCHAR(120) NOT NULL PRIMARY KEY, n INT UNSIGNED NOT NULL, until BIGINT UNSIGNED NOT NULL, KEY u (until)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE invite (
-  hash CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY, profile_id INT UNSIGNED NOT NULL, rel ENUM('self','mother','father','brother','sister','other') NOT NULL, name VARCHAR(120) NOT NULL DEFAULT '', phone VARCHAR(16) NOT NULL,
+  hash CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY, profile_id INT UNSIGNED NOT NULL, rel ENUM('self','parent','mother','father','brother','sister','other') NOT NULL, name VARCHAR(120) NOT NULL DEFAULT '', phone VARCHAR(16) NOT NULL,
   by_member INT UNSIGNED NULL, status ENUM('sent','done','cancelled') NOT NULL DEFAULT 'sent', expires BIGINT UNSIGNED NOT NULL, created BIGINT UNSIGNED NOT NULL, KEY p (profile_id, status),
   CONSTRAINT invite_profile FOREIGN KEY (profile_id) REFERENCES profile (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -28,3 +28,6 @@ export const otp6 = () => String(crypto.randomInt(0, 1e6)).padStart(6, '0');
 export const pair = (a: number, b: number) => a < b ? { lo: a, hi: b } : { lo: b, hi: a };
 export const cap = (s: string) => s.trim().replace(/\s+/g, ' ');
 export const parse = <T>(s: unknown, d: T): T => { if (s && typeof s === 'object') return s as T; try { return JSON.parse(String(s)) ?? d; } catch { return d; } };
+
+/** The visitor's address. Each proxy adds one entry at the end of X-Forwarded-For; earlier entries can be made up by the visitor. PROXY_HOPS says how many proxies of ours stand in front (1 on Hostinger, 2 with its CDN). */
+export const ipOf = (h: Headers) => { const l = (h.get('x-forwarded-for') || '').split(',').map(x => x.trim()).filter(Boolean); return (l.at(-Math.min(l.length || 1, Math.max(1, +(process.env.PROXY_HOPS || 1)))) || 'local').slice(0, 45); };

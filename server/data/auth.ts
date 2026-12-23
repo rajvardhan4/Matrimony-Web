@@ -57,7 +57,7 @@ export async function login(who: string, rel: 'self' | 'parents' | 'brother' | '
   const pid = idOf(who), ph = pid ? '' : phone(who), key = pid ? 'SB' + pid + ':' + (rel || '') : ph || who.toLowerCase().slice(0, 60);
   await limit('login:' + key, 8, 15 * MIN, 'Too many wrong tries. Please wait 15 minutes, or log in with a code by SMS.', 'बहुत बार ग़लत कोशिश हुई। 15 मिनट रुकें, या SMS कोड से लॉगिन करें।'); await limit('loginip:' + net.ip, 60, 15 * MIN);
   if (pid && !rel) bad('Please choose who you are', 'कृपया चुनें कि आप कौन हैं');
-  const l = pid ? await all(sql`${MEMBERS} AND m.profile_id = ${pid} AND m.rel IN (${rel === 'parents' ? ['mother', 'father'] : [rel]}) ORDER BY m.id LIMIT 3`) : ph ? await byPhone(ph) : [];
+  const l = pid ? await all(sql`${MEMBERS} AND m.profile_id = ${pid} AND m.rel IN (${rel === 'parents' ? ['parent', 'mother', 'father'] : [rel]}) ORDER BY m.id LIMIT 3`) : ph ? await byPhone(ph) : [];
   const ok: Record<string, any>[] = []; for (let i = 0; i < Math.max(rel === 'self' ? 1 : 2, l.length); i++) if (await checkPass(pass, l[i]?.pass || '') && l[i]) ok.push(l[i]); // the same work for unknown people
   if (!ok.length) throw wrong(); await clearLimit('login:' + key); return enter(pid ? ok.slice(0, 1) : ok, net);
 }
@@ -85,11 +85,11 @@ const EXTRA = ['mt', 'diet', 'father', 'father_job', 'mother', 'mother_job', 'si
 export async function register(r: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string }> {
   await limit('reg:' + net.ip, 20, DAY); const o = await verified(r.otp, 'register'), n = split(r.name), my = r.for === 'Myself';
   if (!n.last) bad('Please write the full name with surname', 'कृपया सरनेम के साथ पूरा नाम लिखें'); const g = { Son: 'M', Brother: 'M', Daughter: 'F', Sister: 'F' }[r.for as string] || r.gender, a = ageOk(r.dob, g);
-  const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['mother', 'father'], Daughter: ['mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');
+  const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['parent', 'mother', 'father'], Daughter: ['parent', 'mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['parent', 'mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');
   goodPass(r.password); const kidPh = r.solo && !my ? phone(r.kid_phone) : ''; if (r.solo && !my && !kidPh) bad(`Please write the mobile number of ${n.first}`, `कृपया ${n.first} का मोबाइल नंबर लिखें`);
   if ((await byPhone(o.target)).length >= 5) bad('This number already has five profiles', 'इस नंबर पर पहले से पाँच प्रोफ़ाइल हैं');
   const me = my ? { first: n.first, name: `${n.first} ${n.last}` } : (() => { const x = split(r.me); if (!x.first) bad('Please write your own name', 'कृपया अपना नाम लिखें'); return { first: x.first, name: `${x.first} ${x.last || n.last}`.trim() }; })();
-  const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || rel === 'mother' || rel === 'father' ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
+  const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
   return tx(async () => {
     await useCode(r.otp);
     const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, gotra, contact_phone, contact_name, created, last_active)

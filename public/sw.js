@@ -1,0 +1,5 @@
+/* Shows notifications when the site is closed. It keeps no pages and no private data. */
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch { /* empty message */ } e.waitUntil((async () => { const open = await self.clients.matchAll({ type: 'window' }); if (open.some(c => c.focused)) return; await self.registration.showNotification(d.title || 'New message', { body: d.body || '', tag: d.tag, icon: '/icons/icon-192.png', badge: '/icons/badge.png', data: { url: d.url || '/' } }); })()); });
+self.addEventListener('notificationclick', e => { e.notification.close(); const u = new URL(e.notification.data?.url || '/', self.location.origin); if (u.origin !== self.location.origin) return; e.waitUntil((async () => { const w = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))[0]; if (w) { await w.focus(); try { await w.navigate(u.href); return; } catch { /* opens a new window below */ } } await self.clients.openWindow(u.href); })()); });

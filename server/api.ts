@@ -3,7 +3,7 @@
 import { shape, str, int, bool, oneOf, list, date, time, opt, sent, EMAIL, type Out, type Check } from './check.ts';
 import { AppError, bad, deny } from './errors.ts';
 import { CRON_KEY, HTTPS, SITE_URL, TEST_MODE } from './env.ts';
-import { same, sha } from './util.ts';
+import { same, sha, ipOf } from './util.ts';
 import * as L from '../lib/lists.ts';
 import { places } from './places.ts';
 import { endOthers, endSession, staffOf, viewer, type Staff, type Viewer } from './data/session.ts';
@@ -245,7 +245,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     const url = new URL(req.url), { r, p } = match(req.method === 'HEAD' ? 'GET' : req.method, path.map(s => { try { return decodeURIComponent(s); } catch { return s; } })), write = !['GET', 'HEAD'].includes(req.method), tok = bearer(req);
     /* Forged requests: another website can make a browser send our cookie, but it cannot add this header or fake the Origin. */
     if (write && r.who !== 'hook' && !tok) { const o = req.headers.get('origin'); if (req.headers.get('x-app') !== '1' || (o && new URL(o).host !== (req.headers.get('x-forwarded-host') || req.headers.get('host') || url.host) && o !== SITE_URL)) deny('This request did not come from our website', 'यह अनुरोध हमारी वेबसाइट से नहीं आया', 'forged'); }
-    const c = { req, p, q: url.searchParams, body: null, raw: Buffer.alloc(0), form: null, ip: (req.headers.get('x-forwarded-for') || '').split(',')[0].trim().slice(0, 45) || 'local', ua: (req.headers.get('user-agent') || '').slice(0, 200), app: req.headers.get('x-client') === 'app', out } as unknown as Ctx;
+    const c = { req, p, q: url.searchParams, body: null, raw: Buffer.alloc(0), form: null, ip: ipOf(req.headers), ua: (req.headers.get('user-agent') || '').slice(0, 200), app: req.headers.get('x-client') === 'app', out } as unknown as Ctx;
     if (r.who === 'member' || r.who === 'candidate') { const v = await member(req); if (!v) throw new AppError(401, 'login', 'Please log in again', 'कृपया फिर से लॉगिन करें'); c.v = v; if (r.who === 'candidate') access.onlyCandidate(v); }
     if (r.who === 'staff') { const s = await staff(req); if (!s) throw new AppError(401, 'login', 'Please log in as staff'); c.s = s; }
     if (r.who === 'cron') { const k = req.headers.get('x-cron-key') || url.searchParams.get('key') || ''; if (CRON_KEY.length < 16 || !same(k, CRON_KEY)) deny('Wrong key'); }

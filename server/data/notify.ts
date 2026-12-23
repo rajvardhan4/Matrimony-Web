@@ -1,4 +1,5 @@
 /* Notifications. One row per person who is allowed to see it, so a private room can never leak through a notification. */
+import { later } from '../later.ts';
 import { afterSave, all, exec, one, sql } from '../db.ts';
 import { now, parse } from '../util.ts';
 import { sendPush, pushOn } from '../services/push.ts';
@@ -22,7 +23,7 @@ export async function tellMembers(ids: number[], by: number | null, kind: string
     }
     await exec(sql`INSERT INTO notif (member_id, by_member, kind, data, route, created) VALUES (${m}, ${by}, ${kind}, ${JSON.stringify(data).slice(0, 1500)}, ${route}, ${t})`);
   }
-  await bump(ids); afterSave(() => void push(ids, by, kind, data, route).catch(e => console.error('push', (e as Error).message)));
+  await bump(ids); afterSave(() => later(push(ids, by, kind, data, route), 'push'));
 }
 export async function tell(pid: number, aud: Aud, by: number | null, kind: string, data: NData = {}, route = '', merge = false) { await tellMembers(await listeners(pid, aud, by), by, kind, data, route, merge); }
 /** Something a family member did: goes into "At home" and to the others in the family. */

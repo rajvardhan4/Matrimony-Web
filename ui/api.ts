@@ -12,7 +12,7 @@ export async function api<R = { ok: true }>(method: string, path: string, body?:
   try { r = await fetch('/api/v1/' + path, { method, headers: h, body: body === undefined ? undefined : raw ? body as BodyInit : JSON.stringify(body), credentials: 'same-origin', cache: 'no-store' }); }
   catch { throw new ApiError(0, 'offline', 'No internet connection. Please check and try again.', 'इंटरनेट नहीं है। जाँचकर फिर कोशिश करें।'); }
   const j = await r.json().catch(() => null) as (R & { error?: { code: string; en: string; hi: string; data: unknown } }) | null;
-  if (r.ok && j !== null) return j; const e = new ApiError(r.status, j?.error?.code || 'error', j?.error?.en || 'The site is busy. Please try again in a moment.', j?.error?.hi || 'साइट अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।', j?.error?.data);
+  if (r.ok && j !== null) return j; const e = new ApiError(r.status, j?.error?.code || 'error', j?.error?.en || r.status === 413 && 'This file is too big. Please choose one below 4 MB.' || 'The site is busy. Please try again in a moment.', j?.error?.hi || r.status === 413 && 'फ़ाइल बहुत बड़ी है। 4 MB से छोटी चुनें।' || 'साइट अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।', j?.error?.data);
   if (r.status === 401 && e.code === 'login') onOut(e); throw e;
 }
 interface Entry { data?: unknown; err?: unknown; t: number; busy?: Promise<void>; again?: boolean; subs: Set<() => void>; snap: Got<unknown>; run: () => Promise<unknown> }

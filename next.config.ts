@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-const https = (process.env.SITE_URL || '').startsWith('https://');
+const https = process.env.VERCEL === '1' || (process.env.SITE_URL || '').startsWith('https://');
 const secure = [
   { key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'X-Frame-Options', value: 'DENY' }, { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(self), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com"), browsing-topics=()' },

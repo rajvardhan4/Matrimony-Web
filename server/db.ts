@@ -2,7 +2,7 @@
    Every value goes in through sql`...`, which turns ${x} into a bound value, so no SQL is ever built from text. */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import mariadb, { type Pool, type PoolConnection } from 'mariadb';
-import { DB, POOL } from './env.ts';
+import { DB, POOL, TIDB, VERCEL } from './env.ts';
 
 export interface Sql { readonly t: string; readonly v: readonly unknown[] }
 const made = new WeakSet<object>();
@@ -22,6 +22,7 @@ export function sql(s: TemplateStringsArray, ...vals: unknown[]): Sql {
 function plain(x: unknown) {
   if (x === undefined || x === null) return null;
   if (typeof x === 'boolean') return x ? 1 : 0;
+  if (Buffer.isBuffer(x)) return x;
   if (typeof x === 'string' || typeof x === 'number' || typeof x === 'bigint') return x;
   throw new Error('Only simple values can go into a query');
 }
@@ -36,8 +37,10 @@ type Conn = PoolConnection;
 const G = globalThis as unknown as { __pool?: Pool };
 /* One small shared pool for the whole app: the Hostinger plans allow 25 to 75 connections per user. */
 const pool = () => G.__pool ||= mariadb.createPool({
-  ...DB, connectionLimit: POOL, minimumIdle: 1, idleTimeout: 60, acquireTimeout: 15000, connectTimeout: 10000, charset: 'utf8mb4', collation: 'UTF8MB4_UNICODE_CI',
-  dateStrings: true, bigIntAsNumber: true, insertIdAsNumber: true, decimalAsNumber: true, multipleStatements: false, allowPublicKeyRetrieval: true
+  ...DB, connectionLimit: POOL, minimumIdle: VERCEL ? 0 : 1, idleTimeout: 60, acquireTimeout: 15000, connectTimeout: 10000, charset: 'utf8mb4', collation: 'UTF8MB4_UNICODE_CI',
+  dateStrings: true, bigIntAsNumber: true, insertIdAsNumber: true, decimalAsNumber: true, multipleStatements: false, allowPublicKeyRetrieval: true,
+  // TiDB freezes what a transaction can read at BEGIN, MySQL and MariaDB at the first read. With this setting a waiting request sees what the first one saved.
+  ...(TIDB ? { initSql: ["SET SESSION transaction_isolation = 'READ-COMMITTED'", "SET SESSION sql_mode = 'STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'"] } : {})
 });
 const als = new AsyncLocalStorage<{ c: Conn; after: (() => void)[] }>();
 

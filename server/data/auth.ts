@@ -4,6 +4,7 @@ import { AppError, bad } from '../errors.ts';
 import { ageOn, cap, checkPass, code, DAY, hashPass, HR, idOf, mac, MIN, now, otp6, phone, rid, same, sha, token } from '../util.ts';
 import { sendSms } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
+import { later } from '../later.ts';
 import { clearLimit, limit } from './limits.ts';
 import { config } from './config.ts';
 import { home, tell } from './notify.ts';
@@ -31,7 +32,7 @@ export async function askCode(purpose: 'register' | 'login' | 'reset', raw: stri
   await limit('otp:' + ph, 4, HR, 'You asked for too many codes. Please try again after an hour.', 'बहुत बार कोड माँगा गया। एक घंटे बाद फिर कोशिश करें।'); await limit('otpip:' + net.ip, 30, HR);
   const o = await makeCode(ph, purpose);
   if (purpose === 'register') await sendSms(ph, 'otp', { OTP: o.code }); // here the person must know if the SMS failed
-  else if ((await byPhone(ph)).length) void sendSms(ph, 'otp', { OTP: o.code }).catch(e => console.error('otp sms', (e as Error).message)); // not awaited: the same speed for unknown numbers
+  else if ((await byPhone(ph)).length) later(sendSms(ph, 'otp', { OTP: o.code }), 'otp sms'); // not awaited: the same speed for unknown numbers
   return { id: o.id };
 }
 /** Checks a code. Five tries, ten minutes. */
@@ -112,7 +113,7 @@ export async function register(r: Reg, net: Net): Promise<LoginAnswer | { invite
 export async function invite(pid: number, by: number | null, rel: Rel, name: string, ph: string, from: string) {
   const t = token(), n = now(); await exec(sql`UPDATE invite SET status = 'cancelled' WHERE profile_id = ${pid} AND phone = ${ph} AND status = 'sent'`);
   await exec(sql`INSERT INTO invite (hash, profile_id, rel, name, phone, by_member, expires, created) VALUES (${sha(t)}, ${pid}, ${rel}, ${name}, ${ph}, ${by}, ${n + 14 * DAY}, ${n})`);
-  const link = `${SITE_URL}/join/${t}`; afterSave(() => void sendSms(ph, 'invite', { NAME: from, LINK: link }).catch(e => console.error('invite sms', (e as Error).message))); return link;
+  const link = `${SITE_URL}/join/${t}`; afterSave(() => later(sendSms(ph, 'invite', { NAME: from, LINK: link }), 'invite sms')); return link;
 }
 async function openInvite(t: string) {
   const i = await one(sql`SELECT i.*, p.first kid, p.last, p.solo, p.status ps, m.first bf FROM invite i JOIN profile p ON p.id = i.profile_id LEFT JOIN member m ON m.id = i.by_member WHERE i.hash = ${sha(t)} AND i.status = 'sent' AND i.expires > ${now()}`);

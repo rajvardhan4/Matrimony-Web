@@ -1,0 +1,37 @@
+# Runs all tests on the three databases the site may meet: MariaDB (Hostinger), MySQL and TiDB (Vercel).
+name: Tests
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: MariaDB, image: "mariadb:10.6", port: 3306, files: folder }
+          - { name: MySQL, image: "mysql:8.4", port: 3306, files: database }
+          - { name: TiDB, image: "pingcap/tidb:v8.5.3", port: 4000, files: database }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Start the database
+        run: |
+          docker run -d --name db -p ${{ matrix.port }}:${{ matrix.port }} -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 -e MYSQL_ALLOW_EMPTY_PASSWORD=1 ${{ matrix.image }}
+          for i in $(seq 60); do mysql -h127.0.0.1 -P${{ matrix.port }} -uroot -e 'CREATE DATABASE IF NOT EXISTS sambandh CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci' && exit 0; sleep 2; done; docker logs db | tail -40; exit 1
+      - name: Tests
+        env:
+          DATABASE_URL: mysql://root@127.0.0.1:${{ matrix.port }}/sambandh
+          DB_KIND: ${{ matrix.name == 'TiDB' && 'tidb' || '' }}
+          TEST_FILES: ${{ matrix.files }}
+        run: npm test
+      - run: npm run typecheck
+      - run: npm run build

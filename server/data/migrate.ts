@@ -1,12 +1,13 @@
 /* Makes and updates the tables. Every file in db/migrations runs once, in order. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../env.ts';
+import { ROOT, TIDB } from '../env.ts';
 import { all, exec, join, one, rawFile, sql } from '../db.ts';
 import { total } from '../../lib/koot.ts';
 const DIR = () => path.join(/* turbopackIgnore: true */ ROOT, 'db', 'migrations');
 export const files = () => fs.readdirSync(DIR()).filter(f => /^\d{3}_[a-z0-9_]+\.sql$/.test(f)).sort();
-export const text = (f: string) => fs.readFileSync(path.join(DIR(), f), 'utf8');
+/** TiDB hands out numbers in blocks of 30000 unless told otherwise. Profile IDs must simply count up. */
+export const text = (f: string) => { const s = fs.readFileSync(path.join(DIR(), f), 'utf8'); return TIDB ? s.replace(/CREATE TABLE[^;]*?\) ENGINE=InnoDB/g, m => /AUTO_INCREMENT/.test(m) ? m + ' AUTO_ID_CACHE=1' : m) : s; };
 export const MIG = 'CREATE TABLE IF NOT EXISTS migration (name VARCHAR(80) NOT NULL PRIMARY KEY, at BIGINT UNSIGNED NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
 export async function waiting(): Promise<string[]> {
   if (!await one(sql`SELECT 1 x FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'migration'`)) return files();

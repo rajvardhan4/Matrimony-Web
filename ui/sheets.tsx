@@ -28,8 +28,8 @@ export const MoreSheet = ({ c }: { c: Card }) => <div className="menu">
   <Row icon="star" act={() => mark(c, 'fav', !c.fav)}>{c.fav ? T('Remove from favourites', 'मनपसंद से हटाएँ') : T('Add to favourites', 'मनपसंद में रखें')}</Row>
   <Row icon="bookmark" act={() => mark(c, 'short', !c.short)}>{c.short ? T('Remove from shortlist', 'सूची से हटाएँ') : T('Shortlist', 'सूची में रखें')}</Row>
   <Row icon="note" act={() => openNotes(c)}>{solo() ? T('Add a note', 'नोट लिखें') : T('Add a family note', 'घर का नोट लिखें')}</Row>
-  <Row icon="chat" act={() => go('/chat/' + c.id)}>{T('Message', 'संदेश')}</Row>
-  <Row icon="phone" act={() => openContact(c)}>{T('Contact number', 'नंबर')}</Row>
+  {c.g !== S.me!.profile.gender && <><Row icon="chat" act={() => go('/chat/' + c.id)}>{T('Message', 'संदेश')}</Row>
+  <Row icon="phone" act={() => openContact(c)}>{T('Contact number', 'नंबर')}</Row></>}
   <Row icon="clock" act={() => openSheet(T('What has happened so far', 'अब तक क्या हुआ'), <HistSheet id={c.id} />)}>{T('History', 'अब तक क्या हुआ')}</Row>
   <Row icon="share" act={() => openShare(c)}>{T('Share profile', 'प्रोफ़ाइल भेजें')}</Row>
   <Row icon="x" act={() => mark(c, 'ignore', !c.ignore)}>{c.ignore ? T('Stop ignoring', 'वापस लाएँ') : T('Ignore', 'छोड़ें')}</Row>

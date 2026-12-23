@@ -12,7 +12,7 @@ import { pic, type Size } from './people.ts';
 import { bumpProfiles, type Viewer } from './session.ts';
 
 export async function photos(v: Viewer) {
-  const l = await all(sql`SELECT id, status, is_main, note FROM photo WHERE profile_id = ${v.pid} AND member_id IS NULL ORDER BY created`), main = l.filter(x => x.status !== 'no').sort((a, b) => b.is_main - a.is_main)[0]?.id, p = (await one(sql`SELECT set_photo_priv b FROM profile WHERE id = ${v.pid}`))!;
+  const l = await all(sql`SELECT id, status, is_main, note FROM photo WHERE profile_id = ${v.pid} AND member_id IS NULL ORDER BY is_main DESC, created`), main = l.filter(x => x.status !== 'no').sort((a, b) => b.is_main - a.is_main)[0]?.id, p = (await one(sql`SELECT set_photo_priv b FROM profile WHERE id = ${v.pid}`))!;
   const asked = (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM photo_ask WHERE to_id = ${v.pid}`))!.n; return { list: l.map(x => ({ id: x.id as string, url: pic(x.id, 'card')!, full: pic(x.id, 'full')!, st: x.status as 'new' | 'ok' | 'no', main: x.id === main, note: x.note as string })), priv: !!p.b, asked: l.length ? 0 : asked, max: 10 };
 }
 /** face = the login's own face, shown beside their messages. The candidate's face is the main photo of the profile. */

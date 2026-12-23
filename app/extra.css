@@ -16,3 +16,7 @@ main:focus{outline:0}.skip{position:absolute;left:12px;top:-60px;z-index:20;back
 .ci textarea{resize:none;border:1px solid var(--ln);border-radius:14px;padding:.55em .8em;flex:1;min-height:46px;max-height:140px;background:#faf8fc}
 button.qph{border:0;padding:0;background:none;width:100%}.adm .kv>div{display:contents}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.seg.vb{flex-wrap:nowrap;align-self:stretch;gap:2px}.seg .vbt{padding:.35em .5em;border:0;background:none;white-space:nowrap}.seg .vbt.on{background:var(--sf)}
+.fmem li>span:last-child{display:grid;justify-items:end;gap:2px}.fmem .rm{color:#a3123c}
+@media (max-width:759px){.dv h3 a.lk,.dv h3 button.lk{display:inline-block;padding:4px 0;margin:-4px 0}}
+h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0;padding-top:0}@media (max-width:759px){.tbox td .tag{justify-self:start}}

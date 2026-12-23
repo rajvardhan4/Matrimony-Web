@@ -9,7 +9,7 @@ const config: NextConfig = {
   poweredByHeader: false, experimental: { agentUpgrade: false }, reactStrictMode: true, compress: true, agentRules: false,
   serverExternalPackages: ['mariadb', 'sharp', 'pdfkit', 'web-push', 'nodemailer', 'unpdf'],
   outputFileTracingRoot: import.meta.dirname,
-  outputFileTracingIncludes: { '/api/v1/[...path]': ['./data/**/*', './db/migrations/**/*'] },
+  outputFileTracingIncludes: { '/**': ['./data/**/*', './db/migrations/**/*'] },
   outputFileTracingExcludes: { '*': ['./.local/**/*', './tests/**/*', './docs/**/*'] },
   turbopack: { root: import.meta.dirname },
   allowedDevOrigins: ['127.0.0.1'],

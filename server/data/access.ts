@@ -1,7 +1,7 @@
 /* THE PERMISSION LAYER. MariaDB has no row level security, so every rule about who may see or do what lives here,
    and every other file in server/data asks this one. */
 import { and, exec, one, sql, type Sql } from '../db.ts';
-import { deny, gone } from '../errors.ts';
+import { bad, deny, gone } from '../errors.ts';
 import { code, day, idOf, now, pair } from '../util.ts';
 import { config } from './config.ts';
 import type { Viewer } from './session.ts';
@@ -72,3 +72,5 @@ export function shownName(p: { id: number; first: string; last: string; set_name
 }
 export async function log(staff: number, text: string) { await exec(sql`INSERT INTO staff_log (staff_id, text, created) VALUES (${staff}, ${text.slice(0, 400)}, ${now()})`); }
 export { and };
+/** Chats, contact numbers and interests are only for a bride's and a groom's family. Two brides (or two grooms) may only look. */
+export const pairOnly = (v: Viewer, o: Other) => o.gender === v.gender && !o.connected ? bad(`This profile is also looking for a ${v.gender === 'F' ? 'groom' : 'bride'}`, `यह प्रोफ़ाइल भी ${v.gender === 'F' ? 'वर' : 'वधू'} ढूँढ रहा है`, 'pair') : undefined;

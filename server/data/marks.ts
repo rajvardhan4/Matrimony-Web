@@ -3,7 +3,7 @@ import { all, exec, one, sql, tx } from '../db.ts';
 import { bad, deny, gone } from '../errors.ts';
 import { ageOn, code, DAY, idOf, monthStart, now, sha, token } from '../util.ts';
 import { SITE_URL } from '../env.ts';
-import { addon, familyMay, mustBeLive, needAddon, other, shownName } from './access.ts';
+import { addon, familyMay, mustBeLive, needAddon, other, pairOnly, shownName } from './access.ts';
 import { config } from './config.ts';
 import { limit } from './limits.ts';
 import { home, tell } from './notify.ts';
@@ -38,7 +38,7 @@ export async function contactInfo(v: Viewer, id: string) { const o = await other
 const details = (p: Record<string, any>, solo: boolean) => ({ solo, name: p.contact_name || `${p.first} ${p.last}`, phone: p.contact_phone as string, email: p.contact_email as string, address: p.address || [p.city, p.state].filter(Boolean).join(', ') });
 /** Counts first, answers after. Two family members tapping at the same moment use one view, and the 51st is refused. */
 export async function viewContact(v: Viewer, id: string) {
-  mustBeLive(v); familyMay(v, 'contact'); const o = await other(v, id), max = (await config()).limit;
+  mustBeLive(v); familyMay(v, 'contact'); const o = await other(v, id), max = (await config()).limit; pairOnly(v, o);
   await tx(async () => {
     const p = await one(sql`SELECT premium_until pu FROM profile WHERE id = ${v.pid} FOR UPDATE`); // one family at a time
     if (await one(sql`SELECT 1 x FROM contact_view WHERE profile_id = ${v.pid} AND other_id = ${o.id}`)) return;

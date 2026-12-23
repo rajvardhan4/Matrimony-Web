@@ -4,7 +4,7 @@ import { bad, deny, gone } from '../errors.ts';
 import { code, day, DAY, MIN, now, pair, rid } from '../util.ts';
 import { drop, put, read as readFile } from '../files.ts';
 import type { Room } from '../../lib/lists.ts';
-import { addon, mine, mustBeLive, needAddon, other, readable, shownName, visible, type Other } from './access.ts';
+import { addon, mine, mustBeLive, needAddon, other, pairOnly, readable, shownName, visible, type Other } from './access.ts';
 import { limit } from './limits.ts';
 import { listeners, readRoute, tell } from './notify.ts';
 import { people, pic, type Who } from './people.ts';
@@ -23,10 +23,10 @@ async function rooms(v: Viewer, o: Other, chat: number): Promise<RoomInfo[]> {
   const theirs = o.solo ? 0 : (await listeners(o.id, 'elders')).length; if (theirs) return [r('all'), r('elders')];
   return await one(sql`SELECT 1 x FROM message WHERE chat_id = ${chat} AND room = 'elders' LIMIT 1`) ? [r('all'), r('elders', true)] : [r('all')]; // old messages stay readable, nobody can write
 }
-async function mayWrite(v: Viewer, o: Other, chat: number) { return o.connected || v.prem || !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${chat} AND from_id = ${o.id} AND room IN (${readable(v)}) LIMIT 1`); }
+async function mayWrite(v: Viewer, o: Other, chat: number) { return o.connected || o.gender !== v.gender && v.prem || !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${chat} AND from_id = ${o.id} AND room IN (${readable(v)}) LIMIT 1`); }
 /** Every write to a chat passes here: may this login write to this family, in this room? */
 async function writer(v: Viewer, id: string, room: Room) {
-  mustBeLive(v); const o = await other(v, id), c = await chatId(v.pid, o.id), rs = await rooms(v, o, c), r = rs.find(x => x.k === room); if (!r) return deny('You are not in this room', 'आप इस कमरे में नहीं हैं', 'room');
+  mustBeLive(v); const o = await other(v, id); pairOnly(v, o); const c = await chatId(v.pid, o.id), rs = await rooms(v, o, c), r = rs.find(x => x.k === room); if (!r) return deny('You are not in this room', 'आप इस कमरे में नहीं हैं', 'room');
   if (r.closed) deny(o.solo ? `${o.first} now uses this profile alone. Please write under Person.` : 'Please write under Person.', o.solo ? `${o.first} अब यह प्रोफ़ाइल अकेले चलाते हैं। कृपया “व्यक्ति” में लिखें।` : 'कृपया “व्यक्ति” में लिखें।', 'closed');
   if (!await mayWrite(v, o, c)) deny('Free members can reply once the other family writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।', 'premium');
   return { o, chat: c, to: both(v, o) ? 'us' as Room : room, shown: room };

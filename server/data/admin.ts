@@ -7,7 +7,7 @@ import { read as readFile, folderOk } from '../files.ts';
 import { refund as payRefund } from '../services/pay.ts';
 import { MARITAL } from '../../lib/lists.ts';
 import { log } from './access.ts';
-import { goodPass } from './auth.ts';
+import { goodPass, invite } from './auth.ts';
 import { config, setConfig, type Config } from './config.ts';
 import { clearLimit, limit } from './limits.ts';
 import { migrate, waiting as waitingUpdates } from './migrate.ts';
@@ -78,10 +78,20 @@ export async function members(q: string, f: string, page: number) {
   const total = await n1(sql`SELECT COUNT(*) n FROM profile p WHERE ${and(w)}`), l = await all(sql`SELECT p.*, ${PIC} pic, (SELECT COUNT(*) FROM member m WHERE m.profile_id = p.id AND m.status = 'active') logins FROM profile p WHERE ${and(w)} ORDER BY p.created DESC, p.id DESC LIMIT 30 OFFSET ${page * 30}`);
   return { total, page, list: l.map(p => ({ id: code(p.id), name: `${p.first} ${p.last}`, age: ageOn(p.dob), job: p.job as string, city: p.city as string, st: p.status as string, prem: p.premium_until > now(), logins: p.logins as number, solo: !!p.solo, pic: apic(p.pic, 'face') })) };
 }
+/** Nobody in the family has ever logged in. Only then may the team hand out a login: afterwards the profile and its chats belong to the family alone. */
+const unused = (m: Record<string, any>[]) => m.length === 1 && m[0].status === 'active' && !!m[0].phone && !m[0].pass && !m[0].la;
+/** For profiles from a CSV file: a link with which the family chooses its own password, without an SMS. It works once, for 14 days, and a new one ends the old one. */
+export async function loginLink(s: Staff, id: string) {
+  return tx(async () => {
+    const p = await one(sql`SELECT id, first, last, status FROM profile WHERE id = ${idOf(id)} FOR UPDATE`); if (!p) return gone('Profile not found'); if (p.status === 'suspended') bad('This profile is suspended. Restore it first.');
+    const m = await all(sql`SELECT rel, name, phone, status, pass, last_active la FROM member WHERE profile_id = ${p.id} AND status <> 'removed' FOR UPDATE`); if (!unused(m)) bad('This family has already logged in. They can use “Forgot password” if they need a new one.', undefined, 'already');
+    const link = await invite(p.id, null, m[0].rel, m[0].name, m[0].phone, '', false); await log(s.id, `Made a login link for ${p.first} ${p.last} (${code(p.id)})`); return { link, who: m[0].name as string, phone: m[0].phone as string };
+  });
+}
 export async function member(id: string) {
   const p = await one(sql`SELECT p.*, ${PIC} pic FROM profile p WHERE p.id = ${idOf(id)}`); if (!p) return gone('Profile not found');
-  const m = await all(sql`SELECT id, rel, name, phone, status, last_active la FROM member WHERE profile_id = ${p.id} AND status <> 'removed' ORDER BY FIELD(rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other'), id`), i = (await one(sql`SELECT COUNT(*) n, IFNULL(SUM(status = 'accepted'), 0) ok FROM interest WHERE lo = ${p.id} OR hi = ${p.id}`))!, r = await all(sql`SELECT reason, status st, act FROM report WHERE about_id = ${p.id} ORDER BY id DESC`), ph = await all(sql`SELECT id, status st, member_id mem FROM photo WHERE profile_id = ${p.id} ORDER BY created`);
-  return { id: code(p.id), name: `${p.first} ${p.last}`, first: p.first as string, last: p.last as string, gender: p.gender as string, by: p.created_by as string, st: p.status as string, note: p.review_note as string, pic: apic(p.pic), prem: p.premium_until > now(), until: p.premium_until as number, solo: !!p.solo, ver: !!p.verified, created: p.created as number, dob: p.dob as string, age: ageOn(p.dob), pob: p.pob as string, edu: p.edu as string, job: p.job as string, inc: p.income as number, city: p.city as string, state: p.state as string, marital: p.marital as string, about: String(p.about || ''), father: p.father as string, mother: p.mother as string, gotra: p.gotra as string, phone: p.contact_phone as string,
+  const m = await all(sql`SELECT id, rel, name, phone, status, pass, last_active la FROM member WHERE profile_id = ${p.id} AND status <> 'removed' ORDER BY FIELD(rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other'), id`), i = (await one(sql`SELECT COUNT(*) n, IFNULL(SUM(status = 'accepted'), 0) ok FROM interest WHERE lo = ${p.id} OR hi = ${p.id}`))!, r = await all(sql`SELECT reason, status st, act FROM report WHERE about_id = ${p.id} ORDER BY id DESC`), ph = await all(sql`SELECT id, status st, member_id mem FROM photo WHERE profile_id = ${p.id} ORDER BY created`);
+  return { id: code(p.id), name: `${p.first} ${p.last}`, first: p.first as string, last: p.last as string, gender: p.gender as string, by: p.created_by as string, st: p.status as string, note: p.review_note as string, pic: apic(p.pic), prem: p.premium_until > now(), until: p.premium_until as number, solo: !!p.solo, canLink: p.status !== 'suspended' && unused(m), ver: !!p.verified, created: p.created as number, dob: p.dob as string, age: ageOn(p.dob), pob: p.pob as string, edu: p.edu as string, job: p.job as string, inc: p.income as number, city: p.city as string, state: p.state as string, marital: p.marital as string, about: String(p.about || ''), father: p.father as string, mother: p.mother as string, gotra: p.gotra as string, phone: p.contact_phone as string,
     logins: m.map(x => ({ id: x.id as number, name: x.name as string, r: group(x.rel as Rel), phone: x.phone as string, closed: x.status === 'closed', active: x.la as number })), interests: Number(i.n), accepted: Number(i.ok), reports: r as { reason: string; st: string; act: string }[], photos: ph.map(x => ({ id: x.id as string, url: apic(x.id)!, st: x.st as string, face: !!x.mem })) };
 }
 export async function suspend(s: Staff, id: string, on: boolean) {

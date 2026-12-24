@@ -210,6 +210,7 @@ R('GET', 'admin/members/:id', 'staff', async c => admin.member(id(c)));
 R('POST', 'admin/members/:id/suspend', 'staff', async c => { await admin.suspend(c.s, id(c), B(c, { on: bool }).on); return OK; });
 R('POST', 'admin/members/:id/premium', 'staff', async c => { await admin.givePremium(c.s, id(c), B(c, { days: int(0, 1100) }).days); return OK; });
 R('POST', 'admin/members/:id/correct', 'staff', async c => { await admin.correct(c.s, id(c), B(c, { first: str(60, 1), last: str(60, 1), gender: oneOf(['M', 'F'] as const), marital: oneOf(L.MARITAL), ver: bool })); return OK; });
+R('POST', 'admin/members/:id/login-link', 'staff', async c => admin.loginLink(c.s, id(c)));
 R('POST', 'admin/members/:id/photo', 'staff', async c => { await admin.addPhoto(c.s, id(c), c.raw); return OK; }, 15 * MB);
 const OWNER = { owner: oneOf(['parent', 'self'] as const, 'parent') };
 R('GET', 'admin/import', 'staff', async () => ({ columns: COLUMNS }));

@@ -97,6 +97,7 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
   if ((await byPhone(o.target)).length >= 5) bad('This number already has five profiles', 'इस नंबर पर पहले से पाँच प्रोफ़ाइल हैं');
   const me = my ? { first: n.first, name: `${n.first} ${n.last}` } : (() => { const x = split(r.me); if (!x.first) bad('Please write your own name', 'कृपया अपना नाम लिखें'); return { first: x.first, name: `${x.first} ${x.last || n.last}`.trim() }; })();
   const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
+  if (kidPh) needSms('invite');
   return tx(async () => {
     await useCode(r.otp);
     const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, gotra, contact_phone, contact_name, created, last_active)
@@ -111,10 +112,10 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
 }
 
 /* ---------- invites: every family member gets a login of their own ---------- */
-export async function invite(pid: number, by: number | null, rel: Rel, name: string, ph: string, from: string) {
+export async function invite(pid: number, by: number | null, rel: Rel, name: string, ph: string, from: string, text = true) {
   const t = token(), n = now(); await exec(sql`UPDATE invite SET status = 'cancelled' WHERE profile_id = ${pid} AND phone = ${ph} AND status = 'sent'`);
   await exec(sql`INSERT INTO invite (hash, profile_id, rel, name, phone, by_member, expires, created) VALUES (${sha(t)}, ${pid}, ${rel}, ${name}, ${ph}, ${by}, ${n + 14 * DAY}, ${n})`);
-  const link = `${SITE_URL}/join/${t}`; afterSave(() => later(sendSms(ph, 'invite', { NAME: from, LINK: link }), 'invite sms')); return link;
+  const link = `${SITE_URL}/join/${t}`; if (text) afterSave(() => later(sendSms(ph, 'invite', { NAME: from, LINK: link }), 'invite sms')); return link;
 }
 async function openInvite(t: string) {
   const i = await one(sql`SELECT i.*, p.first kid, p.last, p.solo, p.status ps, m.first bf FROM invite i JOIN profile p ON p.id = i.profile_id LEFT JOIN member m ON m.id = i.by_member WHERE i.hash = ${sha(t)} AND i.status = 'sent' AND i.expires > ${now()}`);
@@ -128,7 +129,10 @@ export async function acceptInvite(t: string, name: string, pass: string, lang: 
     return await tx(async () => {
       const i = await openInvite(t), self = i.rel === 'self', n = self ? { first: i.kid, last: i.last } : split(name); if (!n.first) bad('Please write your name', 'कृपया अपना नाम लिखें'); const full = `${n.first} ${n.last || i.last}`.trim(), at = now();
       if (!(await exec(sql`UPDATE invite SET status = 'done' WHERE hash = ${sha(t)} AND status = 'sent'`)).n) throw wrong();
-      const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${i.profile_id}, ${i.rel}, ${n.first}, ${full}, ${i.phone}, ${h}, ${lang}, ${at}, ${at})`);
+      // A login that the team brought in from a file and that nobody has used yet is taken over, not made a second time.
+      const w = await one<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${i.profile_id} AND phone = ${i.phone} AND rel = ${i.rel} AND status = 'active' AND pass = '' AND last_active = 0 FOR UPDATE`);
+      if (w) await exec(sql`UPDATE member SET first = ${n.first}, name = ${full}, pass = ${h}, lang = ${lang}, last_active = ${at} WHERE id = ${w.id}`);
+      const m = w || await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${i.profile_id}, ${i.rel}, ${n.first}, ${full}, ${i.phone}, ${h}, ${lang}, ${at}, ${at})`);
       const v = { pid: i.profile_id, mid: m.id } as Viewer; await home(v, 'all', 'joined', {}, 'family');
       if (self) for (const c of await all(sql`SELECT IF(lo = ${i.profile_id}, hi, lo) o FROM chat WHERE lo = ${i.profile_id} OR hi = ${i.profile_id}`)) await tell(c.o, 'all', m.id, 'joined', {}, `chat/${code(i.profile_id)}`);
       return { ...await startSession({ member: m.id }, net.client, net.ip, net.ua), code: code(i.profile_id) };

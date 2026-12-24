@@ -51,6 +51,10 @@ Variable badalne ke baad **Deployments** → upar wali line ka `...` → **Redep
 3. Vercel mein `ADMIN_SETUP_KEY` hata kar Redeploy karein.
 4. Admin → **Settings** mein "Before going live" ka box dekhein. Jo kami hogi wahan likhi hogi.
 
+## SMS se pehle member login
+
+MSG91 judne se pehle bhi member login kar sakta hai: Admin → **Import** se CSV save karein → **Approvals** mein approve karein → **Members** mein member kholein → **Login link**. Link se parivaar apna password khud rakhta hai. Link ek hi baar aur 14 din chalta hai, aur sirf us profile ke liye banta hai jisme kabhi kisi ne login nahi kiya. Link sirf usi parivaar ko bhejein.
+
 ## 5. Update
 
 GitHub ki `main` branch mein naya code jaate hi Vercel khud nayi site bana deta hai. Agar update mein `db/migrations` ki koi nayi file ho to tables bhi badalni hoti hain. Yeh Vercel khud nahi karta: `npm run db:migrate` us computer se chalana hoga jisme TiDB ki settings bhari hon.

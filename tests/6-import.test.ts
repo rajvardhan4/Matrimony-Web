@@ -1,7 +1,7 @@
 /* Staff brings profiles in from a CSV file. */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { all, closePool, one, sql } from '../server/db.ts';
+import { all, closePool, exec, one, sql } from '../server/db.ts';
 import { migrate } from '../server/data/migrate.ts';
 import { csvRows, csvText } from '../server/csv.ts';
 import { dateIn, readSheet, sample } from '../server/importrows.ts';
@@ -45,6 +45,17 @@ test('an imported family: hidden until approved, no empty password, login by cod
   for (const password of ['', ' ', 's1$$']) assert.ok([400, 401].includes((await x.post('auth/login', { login: id, rel: 'parents', password })).s));
   await approve(boss, x); const c = ok(await mem.get('profiles/' + id)); assert.equal(c.card.seen ?? null, null, 'never logged in');
   const o = ok(await x.post('auth/otp', { for: 'reset', phone: '9811100001' })), l = ok(await x.post('auth/reset/check', { id: o.id, code: await otpOf('+919811100001') })); assert.equal(l.profiles.length, 2); ok(await x.post('auth/reset', { id: o.id, m: l.profiles.find((q: any) => q.code === id).m, password: PASS })); assert.equal(ok(await x.get('me')).me.r, 'parents');
+});
+test('a login link: only for a family that never logged in, works once, no SMS', async () => {
+  ok(await boss.post('admin/import/save?owner=parent', csv('Link Mundra,M,14-03-1994,70,Single,9811100077'))); const id = 'SB' + (await one(sql`SELECT id FROM profile WHERE last = 'Mundra'`))!.id, u = `admin/members/${id}/login-link`, tok = (r: any) => /\/join\/([\w-]+)$/.exec(ok(r).link)![1];
+  assert.equal((await mem.post(u)).s, 401); assert.equal((await new Person().post(u)).s, 401); assert.equal(ok(await boss.get('admin/members/' + id)).canLink, true); assert.equal(ok(await boss.get('admin/members/' + id)).logins[0].pass, undefined);
+  const old = tok(await boss.post(u)), t = tok(await boss.post(u)), x = new Person(); assert.equal((await x.get('invites/' + old)).s, 404, 'a new link ends the old one'); assert.equal(ok(await x.get('invites/' + t)).by, '');
+  const r = await Promise.all([x.post('invites/' + t, { name: 'Mohan Mundra', password: PASS }), new Person().post('invites/' + t, { name: 'Somebody Else', password: PASS })]); assert.equal(r.filter(q => q.s === 200).length, 1, 'works once');
+  const m = await all(sql`SELECT name, rel FROM member WHERE profile_id = ${+id.slice(2)}`); assert.equal(m.length, 1); assert.equal(m[0].rel, 'parent'); ok(await new Person().post('auth/login', { login: '9811100077', password: PASS })); assert.equal((await new Person().get('invites/' + t)).s, 404);
+  assert.equal(ok(await boss.get('admin/members/' + id)).canLink, false); assert.equal((await boss.post(u)).s, 400); assert.equal((await boss.post(`admin/members/${mem.code}/login-link`)).s, 400, 'never for a family that uses its profile');
+  assert.equal((await one(sql`SELECT COUNT(*) n FROM test_outbox WHERE target = '+919811100077'`))!.n, 0);
+  // somebody who logged in with a code in the meantime keeps the login
+  ok(await boss.post('admin/import/save?owner=self', csv('Late Mundra,M,14-03-1994,70,Single,9811100078'))); const l = 'SB' + (await one(sql`SELECT id FROM profile WHERE first = 'Late'`))!.id, k = tok(await boss.post(`admin/members/${l}/login-link`)); await exec(sql`UPDATE member SET last_active = 5 WHERE phone = '+919811100078'`); assert.equal((await new Person().post('invites/' + k, { name: '', password: PASS })).s, 400);
 });
 test('staff adds a photo: public at once, the family is told, their own choice stays', async () => {
   const id = 'SB' + (await one(sql`SELECT id FROM profile WHERE first = 'Nikhil'`))!.id; ok(await boss.post(`admin/members/${id}/photo`, await picture())); assert.ok(ok(await mem.get('profiles/' + id)).card.pic); assert.ok(await one(sql`SELECT 1 x FROM notif n JOIN member m ON m.id = n.member_id WHERE m.profile_id = ${+id.slice(2)} AND n.kind = 'photo_team'`));

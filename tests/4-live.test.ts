@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { after, before, test } from 'node:test';
 process.env.SITE_URL = 'https://example.org'; process.env.MSG91_AUTH_KEY = 'k1'; process.env.MSG91_OTP_TEMPLATE = 't1'; // LOCAL_TEST is still 1: the address alone must switch the test versions off
-const env = await import('../server/env.ts'), { closePool } = await import('../server/db.ts'), { migrate } = await import('../server/data/migrate.ts'), { Person } = await import('./kit.ts'), { routes } = await import('../server/api.ts'), { keep } = await import('../server/data/outbox.ts'), { provider } = await import('../server/services/pay.ts');
+const env = await import('../server/env.ts'), { closePool, one, sql } = await import('../server/db.ts'), { migrate } = await import('../server/data/migrate.ts'), { Person, REG } = await import('./kit.ts'), { routes } = await import('../server/api.ts'), { keep } = await import('../server/data/outbox.ts'), { provider } = await import('../server/services/pay.ts');
 const sent: any[] = []; globalThis.fetch = (async (u: string, o: RequestInit) => { sent.push({ u: String(u), h: o.headers, b: JSON.parse(String(o.body)) }); return new Response('{"type":"success"}'); }) as typeof fetch;
 before(async () => { await migrate(); }); after(closePool);
 test('test versions cannot be switched on', async () => { assert.equal(env.TEST_MODE, false); assert.ok(!routes.some(r => r.path[0] === 'test')); assert.equal((await new Person().get('test/outbox')).s, 404); assert.equal(provider(), 'razorpay'); await assert.rejects(keep('sms', '+91', 'x')); });
@@ -16,4 +16,9 @@ test('without SMS keys nobody waits for a code: login, register and reset give t
   const code = "const a = await import('./server/data/auth.ts'); const l = []; for (const p of ['login', 'register', 'reset']) l.push(await a.askCode(p, '9000000001', { ip: '10.9.9.9' }).then(() => 'sent', e => e.status + ' ' + e.code)); process.stdout.write(JSON.stringify(l)); process.exit(0);";
   const r = spawnSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', code], { env: { ...process.env, SITE_URL: 'https://example.org', MSG91_AUTH_KEY: '', MSG91_OTP_TEMPLATE: '' }, encoding: 'utf8' });
   assert.equal(r.stdout, '["503 sms_off","503 sms_off","503 sms_off"]', r.stderr);
+});
+test('a family invite is not called sent while its SMS is not set up', async () => {
+  const p = new Person(), code = async (phone: string) => { const at = sent.length, o = await p.post('auth/otp', { for: 'register', phone }); assert.equal(o.s, 200); assert.equal((await p.post('auth/otp/check', { id: o.b.id, code: sent[at].b.recipients[0].OTP })).s, 200); return o.b.id; };
+  const no = await p.post('auth/register', { ...REG, solo: true, kid_phone: '9812345670', otp: await code('9812345671') }); assert.equal(no.s, 503); assert.equal(no.b.error.code, 'sms_off'); assert.equal((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile`))!.n, 0);
+  assert.equal((await p.post('auth/register', { ...REG, otp: await code('9812345672') })).s, 200); const r = await p.post('family', { rel: 'father', name: 'Ram Rathi', phone: '9812345673' }); assert.equal(r.s, 503); assert.equal(r.b.error.code, 'sms_off'); assert.equal((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM invite`))!.n, 0);
 });

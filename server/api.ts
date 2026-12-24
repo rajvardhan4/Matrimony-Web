@@ -165,7 +165,7 @@ R('GET', 'photos/:id/:size', 'public', async c => {
   const v = await member(c.req); if (!v) throw new AppError(401, 'login', 'Please log in', 'कृपया लॉगिन करें'); const f = await photos.photoFor(v, id(c), z); return new File(f.data, 'image/jpeg', f.blur && c.q.get('v') !== 'b' ? 'private, no-store' : 'private, max-age=600');
 });
 R('GET', 'family', 'member', async c => fam.family(c.v));
-R('POST', 'family', 'member', async c => { const r = await fam.addMember(c.v, B(c, { rel: REL, name: str(80), phone: str(20, 8) })); return TEST_MODE ? r : OK; });
+R('POST', 'family', 'member', async c => { const r = await fam.addMember(c.v, B(c, { rel: REL, name: str(80), phone: str(20, 8) })); return TEST_MODE || !r.sms ? { link: r.link } : OK; });
 R('DELETE', 'family/:id', 'member', async c => { await fam.removeMember(c.v, num(c)); return OK; });
 R('DELETE', 'invites/:id', 'member', async c => { await fam.cancelInvite(c.v, id(c)); return OK; });
 R('PUT', 'family/rules', 'candidate', async c => { const b = B(c, { k: oneOf(['send', 'answer', 'ask', 'contact'] as const), on: bool }); await fam.setRule(c.v, b.k, b.on); return OK; });

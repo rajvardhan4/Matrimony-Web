@@ -6,7 +6,8 @@ export type SmsKind = 'otp' | 'invite' | 'alert';
 /** `vars` must match the variables of the approved DLT template: otp -> OTP; invite -> NAME, LINK; alert -> LINK. */
 const off = () => new AppError(503, 'sms_off', 'SMS is not set up yet. Please contact the helpline.', 'SMS अभी चालू नहीं है। हेल्पलाइन से संपर्क करें।');
 /** Asked before a code is made, so that nobody waits for an SMS that can never come. The answer is the same for every number. */
-export function needSms(kind: SmsKind) { if (!TEST_MODE && (!SMS.key || !SMS[kind])) throw off(); }
+export const smsOn = (kind: SmsKind) => TEST_MODE || !!(SMS.key && SMS[kind]);
+export function needSms(kind: SmsKind) { if (!smsOn(kind)) throw off(); }
 export async function sendSms(to: string, kind: SmsKind, vars: Record<string, string>) {
   if (TEST_MODE) return keep('sms', to, { otp: `Your code is ${vars.OTP}. Do not share it.`, invite: `${vars.NAME} added you to a marriage profile. Join: ${vars.LINK}`, alert: `You have new activity on your marriage profile: ${vars.LINK}` }[kind]);
   const template = SMS[kind];

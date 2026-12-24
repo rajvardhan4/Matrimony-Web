@@ -17,8 +17,9 @@ test('without SMS keys nobody waits for a code: login, register and reset give t
   const r = spawnSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', code], { env: { ...process.env, SITE_URL: 'https://example.org', MSG91_AUTH_KEY: '', MSG91_OTP_TEMPLATE: '' }, encoding: 'utf8' });
   assert.equal(r.stdout, '["503 sms_off","503 sms_off","503 sms_off"]', r.stderr);
 });
-test('a family invite is not called sent while its SMS is not set up', async () => {
+test('without an invite SMS the member gets the link to pass on, but not for the candidate', async () => {
   const p = new Person(), code = async (phone: string) => { const at = sent.length, o = await p.post('auth/otp', { for: 'register', phone }); assert.equal(o.s, 200); assert.equal((await p.post('auth/otp/check', { id: o.b.id, code: sent[at].b.recipients[0].OTP })).s, 200); return o.b.id; };
   const no = await p.post('auth/register', { ...REG, solo: true, kid_phone: '9812345670', otp: await code('9812345671') }); assert.equal(no.s, 503); assert.equal(no.b.error.code, 'sms_off'); assert.equal((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile`))!.n, 0);
-  assert.equal((await p.post('auth/register', { ...REG, otp: await code('9812345672') })).s, 200); const r = await p.post('family', { rel: 'father', name: 'Ram Rathi', phone: '9812345673' }); assert.equal(r.s, 503); assert.equal(r.b.error.code, 'sms_off'); assert.equal((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM invite`))!.n, 0);
+  assert.equal((await p.post('auth/register', { ...REG, otp: await code('9812345672') })).s, 200); const r = await p.post('family', { rel: 'self', name: '', phone: '9812345673' }); assert.equal(r.s, 503, 'the number of the candidate has to be proved'); assert.equal(r.b.error.code, 'sms_off'); assert.equal((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM invite`))!.n, 0);
+  const at = sent.length, f = await p.post('family', { rel: 'father', name: 'Ram Rathi', phone: '9812345674' }), t = /\/join\/([\w-]+)$/.exec(f.b.link)![1], dad = new Person(); assert.equal(sent.length, at, 'no SMS'); assert.equal((await dad.post('invites/' + t, { name: 'Ram Rathi', password: REG.password })).s, 200); assert.equal((await dad.get('me')).b.me.r, 'parents'); assert.equal((await new Person().get('invites/' + t)).s, 404);
 });

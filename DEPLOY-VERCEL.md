@@ -53,7 +53,7 @@ Variable badalne ke baad **Deployments** → upar wali line ka `...` → **Redep
 
 ## SMS se pehle member login
 
-MSG91 judne se pehle bhi member login kar sakta hai: Admin → **Import** se CSV save karein → **Approvals** mein approve karein → **Members** mein member kholein → **Login link**. Link se parivaar apna password khud rakhta hai. Link ek hi baar aur 14 din chalta hai, aur sirf us profile ke liye banta hai jisme kabhi kisi ne login nahi kiya. Link sirf usi parivaar ko bhejein.
+MSG91 judne se pehle bhi member login kar sakta hai: Admin → **Import** se CSV save karein → **Approvals** mein approve karein → **Members** mein member kholein → **Login link**. Link se parivaar apna password khud rakhta hai. Link ek hi baar aur 14 din chalta hai, aur sirf us profile ke liye banta hai jisme kabhi kisi ne login nahi kiya. Link sirf usi parivaar ko bhejein. Uske baad member **Family** page se parents ya bhai-behen ko jodta hai: SMS band ho to use link milta hai jo woh khud WhatsApp kar sakta hai.
 
 ## 5. Update
 

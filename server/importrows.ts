@@ -3,7 +3,7 @@ import { bad } from './errors.ts';
 import { EMAIL } from './check.ts';
 import { csvLine, csvRows, csvText } from './csv.ts';
 import { eduCat, heightOf, incomeOf, timeOf } from './bioread.ts';
-import { ageOn, cap, phone } from './util.ts';
+import { ageOn, cap, dropPhone, hasPhone, phone } from './util.ts';
 import { findPlace, type Place } from './places.ts';
 import * as L from '../lib/lists.ts';
 import type { Rel } from '../lib/lists.ts';
@@ -75,7 +75,7 @@ export function readSheet(data: Buffer, owner: 'self' | 'parent'): Sheet {
     const ms = pickOne(g('marital'), L.MARITAL, SAME.marital); if (ms) f.marital = ms; else why.push(g('marital') ? `Marital status “${g('marital').slice(0, 30)}” is not clear. Use ${L.MARITAL.join(', ')}.` : 'Marital status is empty');
     const ph = g('phone'), nums = ph.split(/[,;/|\n]+/).map(phone).filter(Boolean); r.phone = nums[0] || ''; if (!r.phone) why.push(!ph ? 'Mobile is empty' : /e\+?\d/i.test(ph) ? 'Excel has shortened the mobile number. Format the column as Text and type it again.' : `The mobile number “${ph.slice(0, 30)}” is not correct`); else if (nums.length > 1) notes.push('Only the first mobile number is used');
     if (g('rel')) { const x = pickOne(g('rel'), [], SAME.rel); if (x) r.rel = x as Rel; else why.push(`Mobile belongs to: “${g('rel').slice(0, 30)}” is not clear. Use Self, Father, Mother, Parents, Brother, Sister or Relative.`); }
-    for (const [k, max] of TEXT) { const v = g(k); if (v.length > max) notes.push(`${title(k)} was shortened`); if (v) f[k] = v.slice(0, max); }
+    for (const [k, max] of TEXT) { let v = g(k); if (k !== 'address' && hasPhone(v)) { v = dropPhone(v); notes.push(`A phone number was taken out of ${title(k)}`); } if (v.length > max) notes.push(`${title(k)} was shortened`); if (v) f[k] = v.slice(0, max); }
     for (const [k, l, s] of PICK) { const v = g(k); if (!v) continue; const x = pickOne(v, l, SAME[s]); if (x) f[k] = x; else notes.push(`${title(k)} “${v.slice(0, 30)}” is not in our list, left empty`); }
     if (g('income')) { const n = incomeOf(g('income')); if (n) f.income = n; else notes.push('Income is not clear, left empty'); } if (f.edu) f.edu_cat = eduCat(String(f.edu)) || pickOne(String(f.edu), L.EDU) || '';
     if (g('email')) { if (EMAIL.test(g('email')) && g('email').length <= 160) f.contact_email = g('email'); else notes.push('Email is not correct, left empty'); }

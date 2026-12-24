@@ -1,7 +1,7 @@
 /* The family's own profile: edit, partner criteria, completion score. */
 import { all, exec, one, setAll, sql } from '../db.ts';
 import { bad } from '../errors.ts';
-import { ageOn, code, DAY, day, now } from '../util.ts';
+import { ageOn, code, DAY, day, hasPhone, now, OPEN_TEXT } from '../util.ts';
 import { birth } from '../kundali/sky.ts';
 import { findPlace } from '../places.ts';
 import { ageOk } from './auth.ts';
@@ -29,6 +29,7 @@ export async function star(pid: number) {
 }
 export async function edit(v: Viewer, d: Edit) {
   const set: Record<string, unknown> = {}; for (const k of FIELDS) if (d[k] !== undefined) set[k] = d[k] === '' && k === 'tob' ? null : d[k];
+  if (OPEN_TEXT.some(k => typeof set[k] === 'string' && hasPhone(set[k] as string))) bad('Please do not write a phone number here. Families see it under Contact.', 'कृपया यहाँ फ़ोन नंबर न लिखें। परिवार इसे “संपर्क” में देखते हैं।');
   if (set.dob) ageOk(String(set.dob), v.gender);
   if (set.pob !== undefined) { const x = findPlace(String(set.pob)); if (set.pob && !x) bad('Please choose the place of birth from the list', 'कृपया जन्म स्थान सूची से चुनें'); set.pob = x?.name || ''; set.pob_lat = x?.lat ?? null; set.pob_lng = x?.lng ?? null; set.pob_tz = x?.tz ?? null; }
   if (!Object.keys(set).length) return; const was = v.status;

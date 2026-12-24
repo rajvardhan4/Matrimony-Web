@@ -139,3 +139,9 @@ test('16. one parent with two children chooses after the password', async () => 
 test('17. deleting a profile removes everything', async () => {
   const d = await register({ name: 'Tara Attal', me: 'Ma Attal' }), dc = await join(d, 'self', ''); await approve(boss, d); const ph = ok(await d.post('photos', await picture())).id; no(await d.post('settings/delete', { password: PASS }), 403, 'candidate_only'); no(await dc.post('settings/delete', { password: 'wrong-one-9' }), 403, 'wrong_password'); ok(await dc.post('settings/delete', { password: PASS })); for (const p of [d, dc]) no(await p.get('me'), 401); no(await bP.get('profiles/' + d.code), 404); assert.equal(await one(sql`SELECT 1 x FROM photo WHERE id = ${ph}`), null);
 });
+test('a phone number cannot be written where every family reads it', async () => {
+  for (const about of ['Call me on 98290 12345 please', 'WhatsApp +91-98290-12345', 'mera number ९८२९०१२३४५ hai', '919829012345', 'Dubai: +971 50 123 4567']) no(await aC.patch('own', { about }), 400);
+  no(await aC.patch('own', { hobbies: 'Chess, 9829012345' }), 400); const fine = 'Born 14-03-1999, B.Tech 2016-2020, MBA 2020-2022, income 18,00,000, house 12, Jaipur 302001'; ok(await aC.patch('own', { about: fine })); assert.equal(ok(await aC.get('own')).f.about, fine);
+  ok(await aC.patch('own', { contact_phone: '98290 12345', address: '12 Station Road, 0141 2345678' }));
+  const p = await register({ extra: { about: 'Kind girl. Call 98290 12345 or +91 98290-54321. Likes music.', sibs: '1 brother 9829012345' } }), f = ok(await p.get('own')).f; assert.equal(f.about, 'Kind girl. Call or . Likes music.'); assert.equal(f.sibs, '1 brother');
+});

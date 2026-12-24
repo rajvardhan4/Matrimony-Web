@@ -1,7 +1,7 @@
 /* Register, log in, forgot password, invites. The answers never tell a stranger whether a number or Profile ID exists. */
 import { afterSave, all, exec, isDup, one, setAll, sql, tx } from '../db.ts';
 import { AppError, bad } from '../errors.ts';
-import { ageOn, cap, checkPass, code, DAY, hashPass, HR, idOf, mac, MIN, now, otp6, phone, rid, same, sha, token } from '../util.ts';
+import { ageOn, cap, checkPass, cleanText, code, DAY, hashPass, HR, idOf, mac, MIN, now, otp6, phone, rid, same, sha, token } from '../util.ts';
 import { needSms, sendSms } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
 import { later } from '../later.ts';
@@ -88,7 +88,8 @@ export async function partnerWish(pid: number, g: string, dob: string, h: number
   await exec(sql`INSERT INTO criteria (profile_id, a1, a2, h1, h2, marital, diet) VALUES (${pid}, ${c.a1}, ${c.a2}, ${c.h1}, ${c.h2}, ${marital === 'Unmarried' ? 'Unmarried' : 'Unmarried,Divorcee,Widower,Annulled'}, 'Any')`);
 }
 const EXTRA = ['mt', 'diet', 'father', 'father_job', 'mother', 'mother_job', 'sibs', 'native', 'about', 'tob', 'address', 'complexion', 'college'] as const;
-export async function register(r: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string }> {
+export async function register(given: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string }> {
+  const r = { ...cleanText(given as Reg & Record<string, unknown>), extra: cleanText(given.extra) };
   await limit('reg:' + net.ip, 20, DAY); const o = await verified(r.otp, 'register'), n = split(r.name), my = r.for === 'Myself';
   if (!n.last) bad('Please write the full name with surname', 'कृपया सरनेम के साथ पूरा नाम लिखें'); const g = { Son: 'M', Brother: 'M', Daughter: 'F', Sister: 'F' }[r.for as string] || r.gender; ageOk(r.dob, g);
   const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['parent', 'mother', 'father'], Daughter: ['parent', 'mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['parent', 'mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');

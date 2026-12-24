@@ -26,6 +26,9 @@ test('rows: words are understood, unclear ones are told, nothing is guessed', ()
   bad('A B,F,14-03-1999,5.1,Single,9811100001', /5 ft 10 in/); bad('A,F,14-03-1999,64,Single,9811100001', /surname/); bad('A B,,14-03-1999,64,Single,9811100001', /Bride or Groom/); bad('A B,F,14-03-1999,64,Single,9.81E+09', /Excel/); bad('A B,F,14-03-1999,64,Single,12345', /not correct/); bad('A B,M,01-01-2010,64,Single,9811100001', /years old/); bad('A B,F,14-03-1999,64,maybe,9811100001', /not clear/); bad('A B,F,14-03-1999,64,,9811100001', /empty/);
   assert.throws(() => readSheet(Buffer.from('Name,City\nA B,Pune'), 'parent'), /Date of birth/); assert.throws(() => readSheet(csv(), 'parent'), /no profiles/); assert.deepEqual(readSheet(sample(), 'parent').rows.map(x => x.st), ['skip', 'skip']); assert.equal(readSheet(sample(), 'parent').unused.length, 0);
 });
+test('a phone number inside a text is taken out and told', () => {
+  const r = readSheet(Buffer.from(HEAD + ',About,Address\nAsha Rathi,F,14-03-1999,64,Single,9811100001,Kind girl call 98290 12345,Jaipur 9829012345'), 'parent').rows[0]; assert.equal(r.st, 'ok'); assert.equal(r.f.about, 'Kind girl call'); assert.equal(r.f.address, 'Jaipur 9829012345'); assert.match(r.notes.join(), /phone number was taken out/i);
+});
 test('only staff can import', async () => {
   for (const p of [mem, new Person()]) { for (const u of ['admin/import/check', 'admin/import/save']) assert.equal((await p.post(u, csv('Asha Rathi,F,14-03-1999,64,Single,9811100001'))).s, 401); assert.equal((await p.get('admin/import/sample')).s, 401); assert.equal((await p.post(`admin/members/${mem.code}/photo`, await picture())).s, 401); }
 });

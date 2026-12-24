@@ -2,7 +2,7 @@
 import { afterSave, all, exec, isDup, one, setAll, sql, tx } from '../db.ts';
 import { AppError, bad } from '../errors.ts';
 import { ageOn, cap, checkPass, code, DAY, hashPass, HR, idOf, mac, MIN, now, otp6, phone, rid, same, sha, token } from '../util.ts';
-import { sendSms } from '../services/sms.ts';
+import { needSms, sendSms } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
 import { later } from '../later.ts';
 import { clearLimit, limit } from './limits.ts';
@@ -28,7 +28,7 @@ export async function makeCode(target: string, purpose: string, member: number |
   await exec(sql`INSERT INTO otp (id, target, purpose, hash, member_id, expires, created) VALUES (${id}, ${target}, ${purpose}, ${mac(id + c)}, ${member}, ${t + 10 * MIN}, ${t})`); return { id, code: c };
 }
 export async function askCode(purpose: 'register' | 'login' | 'reset', raw: string, net: Net) {
-  const ph = phone(raw); if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें');
+  const ph = phone(raw); if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें'); needSms('otp');
   await limit('otp:' + ph, 4, HR, 'You asked for too many codes. Please try again after an hour.', 'बहुत बार कोड माँगा गया। एक घंटे बाद फिर कोशिश करें।'); await limit('otpip:' + net.ip, 30, HR);
   const o = await makeCode(ph, purpose);
   if (purpose === 'register') await sendSms(ph, 'otp', { OTP: o.code }); // here the person must know if the SMS failed

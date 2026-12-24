@@ -34,3 +34,4 @@ Nothing from the prompt. The phone app is a separate project and can use `/api/v
 - Biodata: PDFs with text fill the form. Scans are kept and the person fills the form.
 - Terms, privacy and refund texts are drafts: a lawyer should read them.
 - OTP: 5 tries, 10 minutes. The admin password needs 10 characters or more.
+- For every religion and community (24 Dec 2026). Both are optional fields, with search, partner wishes, CSV and biodata. The admin can still name one community in Settings.

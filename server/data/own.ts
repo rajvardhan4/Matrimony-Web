@@ -9,7 +9,7 @@ import { home, tell } from './notify.ts';
 import { pic } from './people.ts';
 import { bumpProfiles, type Viewer } from './session.ts';
 
-export const FIELDS = ['dob', 'tob', 'pob', 'manglik', 'height', 'complexion', 'body', 'physical', 'gotra', 'culture', 'mt', 'diet', 'drink', 'smoke', 'city', 'state', 'country', 'edu', 'edu_cat', 'college', 'job', 'job_cat', 'employer', 'income', 'about', 'hobbies', 'father', 'father_job', 'mother', 'mother_job', 'sibs', 'native', 'f_type', 'f_status', 'f_value', 'f_business', 'relatives', 'linkedin', 'instagram', 'contact_phone', 'contact_name', 'contact_email', 'address'] as const;
+export const FIELDS = ['dob', 'tob', 'pob', 'manglik', 'height', 'complexion', 'body', 'physical', 'religion', 'community', 'gotra', 'culture', 'mt', 'diet', 'drink', 'smoke', 'city', 'state', 'country', 'edu', 'edu_cat', 'college', 'job', 'job_cat', 'employer', 'income', 'about', 'hobbies', 'father', 'father_job', 'mother', 'mother_job', 'sibs', 'native', 'f_type', 'f_status', 'f_value', 'f_business', 'relatives', 'linkedin', 'instagram', 'contact_phone', 'contact_name', 'contact_email', 'address'] as const;
 export type Edit = Partial<Record<typeof FIELDS[number], string | number | null>>;
 export function score(p: Record<string, any>, photos: number) {
   const items: [string, boolean, string, string, number][] = [['about', String(p.about || '').length >= 40, 'More about you', 'अपने बारे में', 12], ['famocc', !!(p.father_job || p.mother_job || p.f_business), 'Family occupation', 'परिवार का काम', 6], ['social', !!(p.linkedin || p.instagram), 'Social profile', 'सोशल प्रोफ़ाइल', 6], ['contact', !!(p.contact_phone && p.address), 'Contact number and address', 'मोबाइल और पता', 6], ['photo', photos > 0, 'Photograph', 'फ़ोटो', 3]];
@@ -43,10 +43,10 @@ export async function bonus(pid: number) {
   const s = await myScore(pid); if (s.pct < 100) return; const t = now();
   if ((await exec(sql`UPDATE profile SET bonus_at = ${t}, premium_until = GREATEST(premium_until, ${t}) + ${30 * DAY} WHERE id = ${pid} AND bonus_at = 0`)).n) await tell(pid, 'all', null, 'bonus', {}, 'plan');
 }
-export async function criteria(v: Viewer) { const c = (await one(sql`SELECT * FROM criteria WHERE profile_id = ${v.pid}`))!; return { a1: c.a1, a2: c.a2, h1: c.h1, h2: c.h2, marital: c.marital ? c.marital.split(',') : [], gotra: !!c.gotra, strict: !!c.strict, ex: c.ex ? c.ex.split(',') : [], diet: c.diet, nri: !!c.nri, inc: c.inc }; }
-export async function setCriteria(v: Viewer, c: { a1: number; a2: number; h1: number; h2: number; marital: string[]; gotra: boolean; strict: boolean; ex: string[]; diet: string; nri: boolean; inc: number }) {
+export async function criteria(v: Viewer) { const c = (await one(sql`SELECT * FROM criteria WHERE profile_id = ${v.pid}`))!; return { a1: c.a1, a2: c.a2, h1: c.h1, h2: c.h2, marital: c.marital ? c.marital.split(',') : [], gotra: !!c.gotra, strict: !!c.strict, ex: c.ex ? c.ex.split(',') : [], diet: c.diet, religion: c.religion, community: c.community, nri: !!c.nri, inc: c.inc }; }
+export async function setCriteria(v: Viewer, c: { a1: number; a2: number; h1: number; h2: number; marital: string[]; gotra: boolean; strict: boolean; ex: string[]; diet: string; religion: string; community: string; nri: boolean; inc: number }) {
   if (c.a1 > c.a2) bad('“Age from” must be smaller than “Age to”', '“उम्र से” छोटी होनी चाहिए'); if (c.h1 > c.h2) bad('“Height from” must be smaller than “Height to”', '“कद से” छोटा होना चाहिए');
-  await exec(sql`UPDATE criteria SET a1 = ${c.a1}, a2 = ${c.a2}, h1 = ${c.h1}, h2 = ${c.h2}, marital = ${c.marital.join(',')}, gotra = ${c.gotra}, strict = ${c.strict}, ex = ${c.ex.join(',')}, diet = ${c.diet}, nri = ${c.nri}, inc = ${c.inc} WHERE profile_id = ${v.pid}`);
+  await exec(sql`UPDATE criteria SET a1 = ${c.a1}, a2 = ${c.a2}, h1 = ${c.h1}, h2 = ${c.h2}, marital = ${c.marital.join(',')}, gotra = ${c.gotra}, strict = ${c.strict}, ex = ${c.ex.join(',')}, diet = ${c.diet}, religion = ${c.religion}, community = ${c.community}, nri = ${c.nri}, inc = ${c.inc} WHERE profile_id = ${v.pid}`);
   await exec(sql`DELETE FROM daily_match WHERE profile_id = ${v.pid} AND day = ${day()}`); await home(v, 'all', 'crit', {}, 'criteria'); await bumpProfiles([v.pid]);
 }
 export { all };

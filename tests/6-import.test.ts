@@ -29,6 +29,10 @@ test('rows: words are understood, unclear ones are told, nothing is guessed', ()
 test('a phone number inside a text is taken out and told', () => {
   const r = readSheet(Buffer.from(HEAD + ',About,Address\nAsha Rathi,F,14-03-1999,64,Single,9811100001,Kind girl call 98290 12345,Jaipur 9829012345'), 'parent').rows[0]; assert.equal(r.st, 'ok'); assert.equal(r.f.about, 'Kind girl call'); assert.equal(r.f.address, 'Jaipur 9829012345'); assert.match(r.notes.join(), /phone number was taken out/i);
 });
+test('religion, community and mother tongue of every kind', () => {
+  const r = readSheet(Buffer.from(HEAD + ',Religion,Caste,Sub caste,Mother tongue\nSimran Gill,F,14-03-1999,64,Single,9811100001,Sikhism,Jat,,Punjabi\nAisha Khan,F,14-03-1999,64,Single,9811100002,मुस्लिम,Pathan,,Urdu\nAsha Rao,F,14-03-1999,64,Single,9811100003,Something,Brahmin,Smartha,Kannada'), 'parent').rows;
+  assert.deepEqual(r.map(x => [x.st, x.f.religion, x.f.community, x.f.culture, x.f.mt]), [['ok', 'Sikh', 'Jat', undefined, 'Punjabi'], ['ok', 'Muslim', 'Pathan', undefined, 'Urdu'], ['ok', undefined, 'Brahmin', 'Smartha', 'Kannada']]); assert.match(r[2].notes.join(), /not in our list/);
+});
 test('only staff can import', async () => {
   for (const p of [mem, new Person()]) { for (const u of ['admin/import/check', 'admin/import/save']) assert.equal((await p.post(u, csv('Asha Rathi,F,14-03-1999,64,Single,9811100001'))).s, 401); assert.equal((await p.get('admin/import/sample')).s, 401); assert.equal((await p.post(`admin/members/${mem.code}/photo`, await picture())).s, 401); }
 });

@@ -8,23 +8,23 @@ import type { Viewer } from './session.ts';
 import type { Room } from '../../lib/lists.ts';
 
 /* ---------- partner criteria, as SQL that can be used in both directions ---------- */
-export interface Crit { a1: number; a2: number; h1: number; h2: number; marital: string; gotra: number; strict: number; ex: string; diet: string; nri: number; inc: number }
+export interface Crit { a1: number; a2: number; h1: number; h2: number; marital: string; gotra: number; strict: number; ex: string; diet: string; religion: string; community: string; nri: number; inc: number }
 type F<T> = { [K in keyof T]: Sql };
-interface Who { dob: string; height: number; marital: string; gotra: string; diet: string; country: string; income: number; last: string }
+interface Who { dob: string; height: number; marital: string; gotra: string; diet: string; religion: string; community: string; country: string; income: number; last: string }
 const V = <T extends object>(o: T, k: (keyof T)[]) => Object.fromEntries(k.map(x => [x, sql`${o[x]}`])) as F<T>;
-const CK: (keyof Crit)[] = ['a1', 'a2', 'h1', 'h2', 'marital', 'gotra', 'strict', 'ex', 'diet', 'nri', 'inc'], WK: (keyof Who)[] = ['dob', 'height', 'marital', 'gotra', 'diet', 'country', 'income', 'last'];
+const CK: (keyof Crit)[] = ['a1', 'a2', 'h1', 'h2', 'marital', 'gotra', 'strict', 'ex', 'diet', 'religion', 'community', 'nri', 'inc'], WK: (keyof Who)[] = ['dob', 'height', 'marital', 'gotra', 'diet', 'religion', 'community', 'country', 'income', 'last'];
 export const ageSql = (dob: Sql) => sql`TIMESTAMPDIFF(YEAR, ${dob}, ${day()})`;
 /** How many of the conditions in c does the person w not meet? */
 function missSql(c: F<Crit>, w: F<Who>, gotraOf: Sql): Sql {
-  return sql`((${ageSql(w.dob)} NOT BETWEEN ${c.a1} AND ${c.a2}) + (${w.height} NOT BETWEEN ${c.h1} AND ${c.h2}) + (${c.marital} <> '' AND FIND_IN_SET(${w.marital}, ${c.marital}) = 0) + (${c.gotra} = 1 AND ${gotraOf} <> '' AND ${w.gotra} = ${gotraOf}) + (${c.diet} <> 'Any' AND ${w.diet} <> ${c.diet}) + (${c.nri} = 0 AND ${w.country} <> 'India') + (${w.income} < ${c.inc}))`;
+  return sql`((${ageSql(w.dob)} NOT BETWEEN ${c.a1} AND ${c.a2}) + (${w.height} NOT BETWEEN ${c.h1} AND ${c.h2}) + (${c.marital} <> '' AND FIND_IN_SET(${w.marital}, ${c.marital}) = 0) + (${c.gotra} = 1 AND ${gotraOf} <> '' AND ${w.gotra} = ${gotraOf}) + (${c.diet} <> 'Any' AND ${w.diet} <> ${c.diet}) + (${c.religion} <> 'Any' AND ${w.religion} <> ${c.religion}) + (${c.community} <> '' AND ${w.community} <> ${c.community}) + (${c.nri} = 0 AND ${w.country} <> 'India') + (${w.income} < ${c.inc}))`;
 }
 const okSql = (c: F<Crit>, w: F<Who>, g: Sql) => sql`(FIND_IN_SET(${w.last}, ${c.ex}) = 0 AND ${missSql(c, w, g)} <= IF(${c.strict} = 1, 0, 1))`;
-const P: F<Who> = { dob: sql`p.dob`, height: sql`p.height`, marital: sql`p.marital`, gotra: sql`p.gotra`, diet: sql`p.diet`, country: sql`p.country`, income: sql`p.income`, last: sql`p.last` };
-const C: F<Crit> = { a1: sql`c.a1`, a2: sql`c.a2`, h1: sql`c.h1`, h2: sql`c.h2`, marital: sql`c.marital`, gotra: sql`c.gotra`, strict: sql`c.strict`, ex: sql`c.ex`, diet: sql`c.diet`, nri: sql`c.nri`, inc: sql`c.inc` };
+const P: F<Who> = { dob: sql`p.dob`, height: sql`p.height`, marital: sql`p.marital`, gotra: sql`p.gotra`, diet: sql`p.diet`, religion: sql`p.religion`, community: sql`p.community`, country: sql`p.country`, income: sql`p.income`, last: sql`p.last` };
+const C: F<Crit> = { a1: sql`c.a1`, a2: sql`c.a2`, h1: sql`c.h1`, h2: sql`c.h2`, marital: sql`c.marital`, gotra: sql`c.gotra`, strict: sql`c.strict`, ex: sql`c.ex`, diet: sql`c.diet`, religion: sql`c.religion`, community: sql`c.community`, nri: sql`c.nri`, inc: sql`c.inc` };
 export interface Me { crit: Crit; who: Who & { np: number | null; gender: string } }
 export async function mine(v: Viewer): Promise<Me> {
-  const r = await one(sql`SELECT c.*, p.dob, p.height, p.marital pm, p.gotra pg, p.diet pd, p.country, p.income, p.last, p.np, p.gender FROM profile p JOIN criteria c ON c.profile_id = p.id WHERE p.id = ${v.pid}`);
-  if (!r) return gone(); return { crit: r as unknown as Crit, who: { dob: r.dob, height: r.height, marital: r.pm, gotra: r.pg, diet: r.pd, country: r.country, income: r.income, last: r.last, np: r.np, gender: r.gender } };
+  const r = await one(sql`SELECT c.*, p.dob, p.height, p.marital pm, p.gotra pg, p.diet pd, p.religion prel, p.community pcom, p.country, p.income, p.last, p.np, p.gender FROM profile p JOIN criteria c ON c.profile_id = p.id WHERE p.id = ${v.pid}`);
+  if (!r) return gone(); return { crit: r as unknown as Crit, who: { dob: r.dob, height: r.height, marital: r.pm, gotra: r.pg, diet: r.pd, religion: r.prel, community: r.pcom, country: r.country, income: r.income, last: r.last, np: r.np, gender: r.gender } };
 }
 /** p meets my criteria. */
 export const fitsMe = (m: Me) => okSql(V(m.crit, CK), P, sql`${m.who.gotra}`);

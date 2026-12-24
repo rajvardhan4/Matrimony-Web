@@ -16,5 +16,5 @@ export async function publicProfile(kind: 's' | 'p', id: string) {
 }
 export const isStaff = async () => !!await staff(await request());
 /** Name and community for titles. Works also before the tables exist, so the setup page can open. */
-export async function brand() { try { const c = await publicConfig(); return { name: c.brand, community: c.community }; } catch { return { name: 'Sambandh', community: 'Maheshwari' }; } }
+export async function brand() { try { const c = await publicConfig(); return { name: c.brand, community: c.community }; } catch { return { name: 'Sambandh', community: '' }; } }
 export { openCodes, SITE_URL, TEST_MODE };

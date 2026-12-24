@@ -78,7 +78,7 @@ export function goodPass(p: string) { if (p.length < 8) bad('The password needs 
 /* ---------- register ---------- */
 export interface Reg {
   otp: string; for: 'Myself' | 'Son' | 'Daughter' | 'Brother' | 'Sister' | 'Relative'; rel: Rel; me: string; name: string; gender: 'M' | 'F'; dob: string; height: number; marital: string; city: string; state: string; country: string;
-  edu: string; edu_cat: string; job: string; job_cat: string; income: number; gotra: string; solo: boolean; kid_phone: string; password: string; lang: 'en' | 'hi'; biodata?: string; extra: Record<string, unknown>;
+  edu: string; edu_cat: string; job: string; job_cat: string; income: number; religion: string; community: string; gotra: string; solo: boolean; kid_phone: string; password: string; lang: 'en' | 'hi'; biodata?: string; extra: Record<string, unknown>;
 }
 export function ageOk(dob: string, g: string) { const a = ageOn(dob); if (a < (g === 'F' ? 18 : 21)) bad('Women must be 18 and men 21 or older to have a profile', 'प्रोफ़ाइल के लिए लड़की की उम्र 18 और लड़के की 21 साल होनी चाहिए', 'too_young'); if (a > 80) bad('Please check the date of birth', 'कृपया जन्म तिथि जाँचें'); return a; }
 export const split = (n: string) => { const w = cap(n).split(' '); return { first: w.slice(0, Math.max(1, w.length - 1)).join(' ').slice(0, 60), last: w.length > 1 ? w.at(-1)!.slice(0, 60) : '' }; };
@@ -100,8 +100,8 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
   if (kidPh) needSms('invite');
   return tx(async () => {
     await useCode(r.otp);
-    const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, gotra, contact_phone, contact_name, created, last_active)
-      VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.gotra}, ${kidPh || o.target}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
+    const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, religion, community, gotra, contact_phone, contact_name, created, last_active)
+      VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.religion}, ${r.community}, ${r.gotra}, ${kidPh || o.target}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
     const ex = Object.fromEntries(EXTRA.filter(k => typeof r.extra[k] === 'string' && r.extra[k]).map(k => [k, r.extra[k]])); if (Object.keys(ex).length) await exec(sql`UPDATE profile SET ${setAll(ex, EXTRA)} WHERE id = ${p.id}`);
     await partnerWish(p.id, g, r.dob, r.height, r.marital);
     if (r.biodata) await exec(sql`UPDATE biodata SET profile_id = ${p.id} WHERE id = ${r.biodata} AND profile_id IS NULL`);

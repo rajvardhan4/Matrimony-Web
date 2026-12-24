@@ -25,7 +25,7 @@ export const hasPhone = (s: string) => latin(s).search(NUMBER) >= 0;
 /** The same text without the numbers. */
 export function dropPhone(s: string) { const t = latin(s); if (!hasPhone(t)) return s; let out = '', at = 0; for (const m of t.matchAll(NUMBER)) { out += s.slice(at, m.index); at = m.index + m[0].length; } return (out + s.slice(at)).replace(/[ \t]{2,}/g, ' ').trim(); }
 /** Every other family reads these texts, so a phone number does not belong in them: numbers are only shown under Contact, where each view is counted. */
-export const OPEN_TEXT = ['about', 'hobbies', 'relatives', 'sibs', 'f_business', 'edu', 'college', 'job', 'employer', 'father', 'father_job', 'mother', 'mother_job', 'native', 'gotra', 'city', 'state', 'country'] as const;
+export const OPEN_TEXT = ['about', 'hobbies', 'relatives', 'sibs', 'f_business', 'edu', 'college', 'job', 'employer', 'father', 'father_job', 'mother', 'mother_job', 'native', 'gotra', 'community', 'culture', 'city', 'state', 'country'] as const;
 /** For texts that came from a biodata or a CSV file: the number is taken out and the rest stays. */
 export function cleanText<T extends Record<string, unknown>>(f: T): T { const o: Record<string, unknown> = { ...f }; for (const k of OPEN_TEXT) if (typeof o[k] === 'string') o[k] = dropPhone(o[k] as string); return o as T; }
 const SC = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };

@@ -9,7 +9,7 @@ import type { Viewer } from './session.ts';
 export interface Interest { id: number; mine: boolean; by: Who; st: 'pending' | 'accepted' | 'declined'; msg: string; t: number; ans: Who | null; at: number | null; wait: Who | null; rem: number }
 export interface Card {
   id: string; name: string; first: string; g: string; age: number; h: number; marital: string; city: string; state: string; country: string; job: string; inc: number; edu: string; ver: boolean; solo: boolean; alone: boolean; seen: number | null; made: number;
-  pic: string | null; blur: boolean; asked: boolean; pct: number; guna: number | null; fav: boolean; short: boolean; ignore: boolean; block: boolean; votes: { w: Who; v: string }[]; i: Interest | null; gotra: string; manglik: string; fam: string; fjob: string;
+  pic: string | null; blur: boolean; asked: boolean; pct: number; guna: number | null; fav: boolean; short: boolean; ignore: boolean; block: boolean; votes: { w: Who; v: string }[]; i: Interest | null; community: string; gotra: string; manglik: string; fam: string; fjob: string;
 }
 const PIC = sql`(SELECT f.id FROM photo f WHERE f.profile_id = p.id AND f.member_id IS NULL AND f.status = 'ok' ORDER BY f.is_main DESC, f.created LIMIT 1)`;
 const pctSql = (m: Me) => sql`GREATEST(30, ROUND(100 - ${missMe(m)} * 14 - (36 - IFNULL(IF(p.set_horo = 1, ${gunaSql(m)}, NULL), 26)) * 0.9))`;
@@ -28,7 +28,7 @@ export async function cards(v: Viewer, m: Me, a: Ask): Promise<Card[]> {
   return r.map(x => {
     const i = int.get(x.id) || null, n = shownName(x as never, v.prem, !!i), mk = String(x.marks || '').split(','), con = i?.st === 'accepted', blur = blurOn && !!x.set_photo_priv && !con;
     return { id: code(x.id), name: n.name, first: n.first, g: x.gender, age: ageOn(x.dob), h: x.height, marital: x.marital, city: x.city, state: x.state, country: x.country, job: x.job, inc: x.income, edu: x.edu, ver: !!x.verified, solo: !!x.solo, alone: !!x.solo, seen: x.set_hide_login || !x.last_active ? null : x.last_active, made: x.approved_at || x.created,
-      pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, gotra: x.gotra, manglik: x.manglik, fam: [x.f_type, x.f_value].filter(Boolean).join(', '), fjob: x.father_job };
+      pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, community: x.community, gotra: x.gotra, manglik: x.manglik, fam: [x.f_type, x.f_value].filter(Boolean).join(', '), fjob: x.father_job };
   });
 }
 export async function count(v: Viewer, m: Me, where: Sql, j: Sql = none) { return (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile p ${j} WHERE ${visible(v, m)} AND ${where}`))!.n; }
@@ -92,11 +92,11 @@ export async function counts(v: Viewer, only?: string[]) {
 /* ---------- search ---------- */
 export interface Query {
   text?: string; g?: 'M' | 'F'; marital?: string; a1?: number; a2?: number; h1?: number; h2?: number; edu?: string[]; job?: string[]; inc?: number; country?: string; state?: string; city?: string; in?: string[]; out?: string[]; nri?: boolean;
-  f_type?: string; f_status?: string; f_value?: string; mt?: string; culture?: string; native?: string; ex?: string[]; diet?: string; drink?: string; smoke?: string; complexion?: string; body?: string; physical?: string; manglik?: string; guna?: number; gotra?: boolean; photo?: boolean; ver?: boolean; joined?: number; login?: number; by?: string; year?: number;
+  f_type?: string; f_status?: string; f_value?: string; mt?: string; religion?: string; community?: string; culture?: string; native?: string; ex?: string[]; diet?: string; drink?: string; smoke?: string; complexion?: string; body?: string; physical?: string; manglik?: string; guna?: number; gotra?: boolean; photo?: boolean; ver?: boolean; joined?: number; login?: number; by?: string; year?: number;
 }
 const like = (s: string) => s.replace(/[\\%_]/g, c => '\\' + c);
 function find(v: Viewer, m: Me, q: Query): Sql {
-  const w: Sql[] = [], eq: [unknown, Sql][] = [[q.country, sql`p.country`], [q.state, sql`p.state`], [q.f_type, sql`p.f_type`], [q.f_status, sql`p.f_status`], [q.f_value, sql`p.f_value`], [q.mt, sql`p.mt`], [q.culture, sql`p.culture`], [q.diet, sql`p.diet`], [q.drink, sql`p.drink`], [q.smoke, sql`p.smoke`], [q.complexion, sql`p.complexion`], [q.body, sql`p.body`], [q.physical, sql`p.physical`], [q.manglik, sql`p.manglik`], [q.by, sql`p.created_by`]];
+  const w: Sql[] = [], eq: [unknown, Sql][] = [[q.country, sql`p.country`], [q.state, sql`p.state`], [q.f_type, sql`p.f_type`], [q.f_status, sql`p.f_status`], [q.f_value, sql`p.f_value`], [q.mt, sql`p.mt`], [q.religion, sql`p.religion`], [q.community, sql`p.community`], [q.culture, sql`p.culture`], [q.diet, sql`p.diet`], [q.drink, sql`p.drink`], [q.smoke, sql`p.smoke`], [q.complexion, sql`p.complexion`], [q.body, sql`p.body`], [q.physical, sql`p.physical`], [q.manglik, sql`p.manglik`], [q.by, sql`p.created_by`]];
   const t = (q.text || '').trim();
   if (t) { // a hidden name cannot be found by typing it
     const id = idOf(t) || (/^\d{3,9}$/.test(t) ? +t : 0), any = '%' + like(t) + '%', start = like(t.split(/\s+/)[0]) + '%';
@@ -121,10 +121,11 @@ function why(c: Crit, me: Me['who'], p: Record<string, any>, g: number | null, a
   const w: Why[] = [], add = (ok: boolean, en: string, hi: string, no: string) => w.push({ ok, en: ok ? en : no, hi });
   add(age >= c.a1 && age <= c.a2, `Age ${age}, inside your range`, `उम्र ${age}`, `Age ${age}, outside ${c.a1} to ${c.a2}`); add(p.height >= c.h1 && p.height <= c.h2, `Height ${height(p.height)}`, `कद ${height(p.height)}`, `Height ${height(p.height)}, outside your range`);
   add(!c.marital || c.marital.split(',').includes(p.marital), p.marital, `=${p.marital}`, p.marital); if (p.gotra) add(!c.gotra || !me.gotra || p.gotra.toLowerCase() !== me.gotra.toLowerCase(), `Different gotra (${p.gotra})`, `गोत्र: ${p.gotra}`, `Same gotra (${p.gotra})`);
+  if (p.religion || c.religion !== 'Any') add(c.religion === 'Any' || p.religion === c.religion, p.religion || 'Religion not shared', p.religion ? '~' + p.religion : 'धर्म नहीं बताया', p.religion || 'Religion not shared'); if (p.community || c.community) add(!c.community || p.community.toLowerCase() === c.community.toLowerCase(), p.community || 'Community not shared', p.community || 'समाज नहीं बताया', p.community || 'Community not shared');
   add(c.diet === 'Any' || p.diet === c.diet, p.diet, `=${p.diet}`, p.diet); add(!!c.nri || p.country === 'India', `Lives in ${p.city}`, `${p.city} में रहते हैं`, `Lives in ${p.city}`); if (c.inc) add(p.income >= c.inc, `Income ₹${p.income} lakh`, `आय ₹${p.income} लाख`, `Income ₹${p.income} lakh`);
   if (g !== null) w.push({ ok: g >= 18, en: `Kundali ${g}/36`, hi: `कुंडली ${g}/36` }); return w;
 }
-const DETAILS = ['mt', 'diet', 'drink', 'smoke', 'complexion', 'body', 'physical', 'culture', 'college', 'employer', 'job_cat', 'edu', 'job', 'sibs', 'native', 'f_type', 'f_status', 'f_value', 'f_business', 'father_job', 'mother_job', 'relatives', 'about', 'gotra', 'manglik', 'state', 'country'] as const;
+const DETAILS = ['religion', 'community', 'mt', 'diet', 'drink', 'smoke', 'complexion', 'body', 'physical', 'culture', 'college', 'employer', 'job_cat', 'edu', 'job', 'sibs', 'native', 'f_type', 'f_status', 'f_value', 'f_business', 'father_job', 'mother_job', 'relatives', 'about', 'gotra', 'manglik', 'state', 'country'] as const;
 export async function profile(v: Viewer, id: string) {
   const own = idOf(id) === v.pid, m = await mine(v);
   const o = own ? null : await other(v, id), p = o ? o.row : (await one(sql`SELECT * FROM profile WHERE id = ${v.pid}`))!;
@@ -139,7 +140,7 @@ export async function profile(v: Viewer, id: string) {
     photos: show.map(x => ({ id: x.id, full: pic(x.id, 'full', blur)!, face: pic(x.id, 'card', blur)!, wait: x.status === 'new' })), nphotos: ph.length, blur, connected: con,
     d, father: p.father ? p.father + (/\s/.test(p.father) ? '' : sur) : '', mother: p.mother ? p.mother + (/\s/.test(p.mother) ? '' : sur) : '', hobbies: String(p.hobbies || '').split(',').map((s: string) => s.trim()).filter(Boolean), born: { dob: p.dob as string, tob: horo ? p.tob as string : null, pob: horo ? p.pob as string : '' },
     social: { any: !!(p.linkedin || p.instagram), linkedin: full ? p.linkedin as string : '', instagram: full ? p.instagram as string : '', locked: !full && !!(p.linkedin || p.instagram) },
-    why: c ? why(m.crit, m.who, p, c.guna, c.age) : [], crit: crit && { a1: crit.a1, a2: crit.a2, h1: crit.h1, h2: crit.h2, marital: crit.marital, diet: crit.diet, inc: crit.inc, nri: !!crit.nri }, contact,
+    why: c ? why(m.crit, m.who, p, c.guna, c.age) : [], crit: crit && { a1: crit.a1, a2: crit.a2, h1: crit.h1, h2: crit.h2, marital: crit.marital, diet: crit.diet, religion: crit.religion, community: crit.community, inc: crit.inc, nri: !!crit.nri }, contact,
     family: v.solo ? [] : [...(await people(v.pid, (await all<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${v.pid} AND status = 'active' ORDER BY FIELD(rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other'), id`)).map(x => x.id))).values()], notes: o ? (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM note WHERE profile_id = ${v.pid} AND other_id = ${o.id}`))!.n : 0
   };
 }

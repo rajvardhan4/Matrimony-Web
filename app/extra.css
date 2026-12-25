@@ -24,3 +24,6 @@ h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0
 @media (max-width:759px){.ltop{gap:6px}.ltop .btn{padding-inline:12px;white-space:nowrap;font-size:14px}.ltop .lg b,.ltop b{font-size:18px}}
 .adm .tbox td.imp{text-align:left}.imp small{display:block;margin-top:4px;max-width:46ch;overflow-wrap:anywhere}.imr{display:block}@media (max-width:759px){.adm td.imn:first-child:before{display:inline}}
 .adm .box.stat{flex-direction:row;flex-wrap:wrap}.adm .box.stat>span{flex:1 1 240px}
+/* On a narrow screen the admin menu sits above the page. The page must not grow past the screen, or there is nothing left to scroll. */
+.wrap>.col{min-height:0}
+.svc{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:14px}.svc p{margin:2px 0}.svc small{overflow-wrap:anywhere}

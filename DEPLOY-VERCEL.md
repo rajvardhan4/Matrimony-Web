@@ -49,7 +49,7 @@ Variable badalne ke baad **Deployments** → upar wali line ka `...` → **Redep
 1. `https://AAPKA-PATA.vercel.app/admin/setup` kholein.
 2. `ADMIN_SETUP_KEY`, naam, email aur naya password (kam se kam 10 akshar) daalein. Tables isi waqt banti hain, isliye ek minute lag sakta hai.
 3. Vercel mein `ADMIN_SETUP_KEY` hata kar Redeploy karein.
-4. Admin → **Settings** mein "Before going live" ka box dekhein. Jo kami hogi wahan likhi hogi.
+4. Admin → **Settings** mein "Services to connect later" kholein. Jo service abhi judi nahi hai, wahan likhi hogi. Koi asli kharabi ho to peela box upar dikhega.
 
 ## SMS se pehle member login
 

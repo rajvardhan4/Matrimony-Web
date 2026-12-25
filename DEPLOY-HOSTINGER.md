@@ -13,7 +13,7 @@ Hostinger apne button ke naam kabhi-kabhi badalta hai. Naam thoda alag ho to mil
 |---|---|---|
 | Hostinger ka plan jisme **Node.js web app** chalti ho (Web ya Cloud hosting) | Website yahin chalegi | Sabse pehle |
 | Domain, jaise `aapkisite.com` | Website ka pata | Sabse pehle |
-| MSG91 account + DLT registration | SMS se OTP aur nyota | **Iske bina koi register nahi kar sakta.** DLT mein kuch din lagte hain, isliye aaj hi shuru karein |
+| MSG91 account + DLT registration | SMS se OTP aur nyota | Iske bina register password se chalta hai, par number ki jaanch aur naya password nahi. DLT mein kuch din lagte hain, isliye aaj hi shuru karein |
 | Hostinger ka email box, jaise `help@aapkisite.com` | Email bhejne ke liye | Live hone se pehle |
 | Razorpay account (KYC ke saath) | Premium ka payment | Premium bechne se pehle |
 

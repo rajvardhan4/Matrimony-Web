@@ -8,7 +8,7 @@
 |---|---|---|
 | Vercel account | Website yahan chalti hai | Hobby plan free hai, par **sirf niji, bina kamai wale kaam ke liye**. Premium bechna shuru karne se pehle Pro plan lein |
 | TiDB Cloud account, **Starter** | Online database. Photo, voice note aur biodata bhi isi mein rehte hain | 5 GB tak free, card nahi chahiye |
-| MSG91 + DLT | Register ka OTP. **Iske bina koi register nahi kar sakta** | Paid |
+| MSG91 + DLT | Mobile number ki jaanch, SMS se login, naya password. Iske bina register aur login password se chalte hain, par number asli hai ya nahi yeh pakka nahi hota | Paid |
 | Razorpay, email box | Premium ka payment, email | Baad mein bhi jud sakte hain |
 
 ## 2. Database
@@ -53,7 +53,9 @@ Variable badalne ke baad **Deployments** → upar wali line ka `...` → **Redep
 
 ## SMS se pehle member login
 
-MSG91 judne se pehle bhi member login kar sakta hai: Admin → **Import** se CSV save karein → **Approvals** mein approve karein → **Members** mein member kholein → **Login link**. Link se parivaar apna password khud rakhta hai. Link ek hi baar aur 14 din chalta hai, aur sirf us profile ke liye banta hai jisme kabhi kisi ne login nahi kiya. Link sirf usi parivaar ko bhejein. Uske baad member **Family** page se parents ya bhai-behen ko jodta hai: SMS band ho to use link milta hai jo woh khud WhatsApp kar sakta hai.
+Jab tak MSG91 nahi juda, log mobile number aur password se khud register kar sakte hain. Admin → **Approvals** mein aisi profile par "Registered without an SMS code" likha aata hai, approve karne se pehle number par phone kar lein. Password bhool jaaye to naya password MSG91 judne ke baad hi banega. MSG91 ki keys lagte hi code apne aap zaroori ho jaata hai.
+
+CSV se aaye member ke liye: Admin → **Import** se CSV save karein → **Approvals** mein approve karein → **Members** mein member kholein → **Login link**. Link se parivaar apna password khud rakhta hai. Link ek hi baar aur 14 din chalta hai, aur sirf us profile ke liye banta hai jisme kabhi kisi ne login nahi kiya. Link sirf usi parivaar ko bhejein. Uske baad member **Family** page se parents ya bhai-behen ko jodta hai: SMS band ho to use link milta hai jo woh khud WhatsApp kar sakta hai.
 
 ## 5. Update
 

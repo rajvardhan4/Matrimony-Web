@@ -24,6 +24,12 @@ h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0
 @media (max-width:759px){.ltop{gap:6px}.ltop .btn{padding-inline:12px;white-space:nowrap;font-size:14px}.ltop .lg b,.ltop b{font-size:18px}}
 .adm .tbox td.imp{text-align:left}.imp small{display:block;margin-top:4px;max-width:46ch;overflow-wrap:anywhere}.imr{display:block}@media (max-width:759px){.adm td.imn:first-child:before{display:inline}}
 .adm .box.stat{flex-direction:row;flex-wrap:wrap}.adm .box.stat>span{flex:1 1 240px}
-/* On a narrow screen the admin menu sits above the page. The page must not grow past the screen, or there is nothing left to scroll. */
+/* The page must not grow past the screen, or there is nothing left to scroll. */
 .wrap>.col{min-height:0}
 .svc{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:14px}.svc p{margin:2px 0}.svc small{overflow-wrap:anywhere}
+/* Admin: a header with a menu button. On a phone the menu slides in from the left, on a wide screen the button hides or shows it. */
+.ahdr{flex:none;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 12px;background:var(--sf);box-shadow:var(--sh);z-index:3}.ahdr .lg{font-size:1.05em}.ahdr .gap{flex:1}.ahdr .cnt{position:absolute;top:0;right:0}.ahdr .mut{white-space:nowrap}
+.mtop{display:none}
+@media (min-width:1081px){.adm .side.shut{display:none}}
+@media (max-width:1080px){.adm .side{position:absolute;z-index:9;inset:0 auto 0 0;width:min(290px,84vw);margin:0;border-radius:0 26px 26px 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease-out,visibility .22s}.adm .side.open{transform:none;visibility:visible;transition:transform .22s ease-out,visibility 0s}.adm .role{text-align:left;padding-left:12px}
+.adm .mtop{display:flex;align-items:center;justify-content:space-between;padding-left:8px}.adm .side nav :is(button,a){flex-direction:row;gap:12px;padding:0 12px;min-height:48px;font-size:1em;text-align:left}.adm .side .cnt{position:static;margin-left:auto}}

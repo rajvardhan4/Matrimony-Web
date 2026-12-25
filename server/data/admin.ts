@@ -13,6 +13,7 @@ import { clearLimit, limit } from './limits.ts';
 import { migrate, waiting as waitingUpdates } from './migrate.ts';
 import { tell, tellMembers } from './notify.ts';
 import { IMPORTED } from './import.ts';
+import { NO_CODE } from './auth.ts';
 import { staffPhoto } from './photos.ts';
 import { people, group, type Who } from './people.ts';
 import { till } from './premium.ts';
@@ -47,7 +48,7 @@ export const staffLog = async (n = 100) => (await all(sql`SELECT l.text, l.creat
 
 /* ---------- approvals ---------- */
 export async function queue() {
-  return (await all(sql`SELECT p.*, ${PIC} pic, (SELECT COUNT(*) FROM profile q WHERE q.id <> p.id AND q.dob = p.dob AND q.last = p.last AND q.first = p.first) twin FROM profile p WHERE p.status = 'review' ORDER BY p.created LIMIT 100`)).map(p => ({ id: code(p.id), name: `${p.first} ${p.last}`, age: ageOn(p.dob), h: p.height as number, city: p.city as string, job: p.job as string, by: p.created_by as string, t: p.created as number, pic: apic(p.pic), flag: [p.flag === IMPORTED ? 'Imported, the mobile number is not verified yet' : '', p.twin ? 'Another profile has the same name and birth date' : '', !p.pic ? 'No photo yet' : '', /\d{8,}|@|https?:/i.test(p.about || '') ? 'Phone number, email or link in “About”' : ''].filter(Boolean).join('. ') }));
+  return (await all(sql`SELECT p.*, ${PIC} pic, (SELECT COUNT(*) FROM profile q WHERE q.id <> p.id AND q.dob = p.dob AND q.last = p.last AND q.first = p.first) twin FROM profile p WHERE p.status = 'review' ORDER BY p.created LIMIT 100`)).map(p => ({ id: code(p.id), name: `${p.first} ${p.last}`, age: ageOn(p.dob), h: p.height as number, city: p.city as string, job: p.job as string, by: p.created_by as string, t: p.created as number, pic: apic(p.pic), flag: [p.flag === IMPORTED ? 'Imported, the mobile number is not verified yet' : p.flag === NO_CODE ? 'Registered without an SMS code. Call the number before you approve' : '', p.twin ? 'Another profile has the same name and birth date' : '', !p.pic ? 'No photo yet' : '', /\d{8,}|@|https?:/i.test(p.about || '') ? 'Phone number, email or link in “About”' : ''].filter(Boolean).join('. ') }));
 }
 /** Approving a profile also approves the photos that came with it, because staff sees them together. */
 export async function decide(s: Staff, id: string, ok: boolean, note: string) {

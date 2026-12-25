@@ -1,6 +1,6 @@
 'use client';
 /* The staff side: approvals, members, reports, payments, support, announcements, settings. In English, on /admin. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import type * as D from '../server/data/admin.ts';
 import type * as I from '../server/data/import.ts';
@@ -47,7 +47,7 @@ function Home() {
 }
 const Log = ({ l }: { l: { text: string; t: number; name: string | null }[] }) => l.length ? <ul className="al">{l.map((x, i) => <li key={i} className="pl0"><span><b>{x.text}</b><small>{x.name || 'Staff'}, {ago(x.t)}</small></span></li>)}</ul> : <p className="mut">Nothing yet.</p>;
 /** Services that are connected later with keys of their own. Without them the site runs and only this one thing stays off, so this is no warning. */
-const SERVICES: [RegExp, string, string][] = [[/^MSG91_AUTH/, 'SMS codes', 'New registration, login by code and forgotten password'], [/^MSG91_INVITE/, 'SMS invites', 'Until then the family gets a link to pass on'], [/^SMTP/, 'Email', 'Emails to members'], [/^RAZORPAY_KEY/, 'Online payment', 'Buying Premium. You can still give Premium yourself'], [/^RAZORPAY_WEBHOOK/, 'Payment confirmation', 'A payment is noticed even if the member closes the page'], [/^VAPID/, 'Browser notifications', 'Alerts while the site is closed']];
+const SERVICES: [RegExp, string, string][] = [[/^MSG91_AUTH/, 'SMS codes', 'Proof of the mobile number, login by code and forgotten password'], [/^MSG91_INVITE/, 'SMS invites', 'Until then the family gets a link to pass on'], [/^SMTP/, 'Email', 'Emails to members'], [/^RAZORPAY_KEY/, 'Online payment', 'Buying Premium. You can still give Premium yourself'], [/^RAZORPAY_WEBHOOK/, 'Payment confirmation', 'A payment is noticed even if the member closes the page'], [/^VAPID/, 'Browser notifications', 'Alerts while the site is closed']];
 const later = (m: string) => SERVICES.some(s => s[0].test(m));
 /** Only real faults: something the site cannot work safely without, or waiting table updates. */
 const faults = (x: { missing: string[]; updates: string[]; folder: boolean }) => !x.folder || x.updates.length > 0 || x.missing.some(m => !later(m));
@@ -144,6 +144,7 @@ function SetForm({ x }: { x: R<typeof D.adminSettings> & { ip?: string } }) {
 }
 
 /* ---------- frame ---------- */
+const NARROW = '(max-width: 1080px)', watchNarrow = (f: () => void) => { const m = matchMedia(NARROW); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
 export function Admin({ cfg, staff, setup }: { cfg: Cfg; staff: boolean; setup: boolean }) {
   S.cfg = cfg; setLG('en'); const here = useMounted(), stage = (c: ReactNode) => <div className="host adm"><div className="dv" lang="en">{c}<Sheet /></div><Toast /></div>;
   if (!here) return <div className="host adm"><div className="dv"><Loading /></div></div>; return staff && !setup ? <Portal stage={stage} /> : stage(<div className="scr"><main id="main"><Login setup={setup} /></main></div>);
@@ -153,7 +154,12 @@ function Portal({ stage }: { stage: (c: ReactNode) => ReactNode }) {
   useEffect(() => { whenLoggedOut(() => { forget(); location.href = '/admin'; }); const t = setInterval(() => { if (!document.hidden) void refresh(); }, 60e3); addEventListener('popstate', popped); return () => { clearInterval(t); removeEventListener('popstate', popped); }; }, []);
   useEffect(() => { so(null); document.querySelector('.scr')?.scrollTo(0, 0); document.title = `Admin | ${S.cfg.brand}`; }, [path]);
   const N: [string, string, string, number?][] = [['home', 'Dashboard', 'home'], ['review', 'Approvals', 'shield', g && g.profiles + g.photos + g.stories], ['members', 'Members', 'users'], ['import', 'Import', 'upload'], ['reports', 'Reports', 'flag', g?.reports], ['pays', 'Payments', 'crown'], ['support', 'Support', 'help', g?.tickets], ['news', 'Announce', 'send'], ['settings', 'Settings', 'gear']];
+  // The button in the header opens the menu from the side on a phone, and hides or shows it on a wide screen.
+  const narrow = useSyncExternalStore(watchNarrow, () => matchMedia(NARROW).matches, () => false), [menu, sm] = useState<boolean | null>(null), shown = menu ?? !narrow, over = narrow && shown, btn = useRef<HTMLButtonElement>(null), side = useRef<HTMLElement>(null), shut = () => sm(null), todo = N.reduce((s, x) => s + (x[3] || 0), 0);
+  useEffect(() => { sm(null); }, [narrow]); useEffect(() => { if (narrow) sm(null); }, [path]); // eslint-disable-line
+  useEffect(() => { if (!over) return; side.current?.querySelector<HTMLElement>('nav a')?.focus({ preventScroll: true }); const k2 = (e: KeyboardEvent) => { if (e.key === 'Escape') shut(); }; document.addEventListener('keydown', k2); return () => { document.removeEventListener('keydown', k2); btn.current?.focus({ preventScroll: true }); }; }, [over]); // the header is usable again by the time this runs
   const V: Record<string, ReactNode> = { review: <Review tab={b} />, members: <Members />, import: <Import />, reports: <Reports />, pays: <Pays />, support: <Support />, news: <News />, settings: <Settings /> }, cur = k in V ? k : 'home';
-  return stage(<><div className="wrap"><aside className="side dark"><A className="lg" to="/admin"><Logo s={36} /><b>{S.cfg.brand}</b></A><p className="role">{me.data?.name || 'Admin'}</p><nav aria-label="Admin">{N.map(x => <A key={x[0]} to={x[0] === 'home' ? '/admin' : '/admin/' + x[0]} className={cur === x[0] ? 'on' : ''} aria-current={cur === x[0] ? 'page' : undefined}><Ic n={x[2]} /><span>{x[1]}</span>{x[3] ? <i className="cnt">{x[3]}</i> : null}</A>)}<button type="button" onClick={async () => { await a('POST', 'logout').catch(() => { }); forget(); location.href = '/admin'; }}><Ic n="logout" /><span>Log out</span></button></nav></aside><div className="col"><div className="scr"><main id="main" tabIndex={-1} className="pg">{V[cur] || <Home />}</main></div></div></div>{open && <Drawer id={open} close={() => so(null)} />}</>);
+  return stage(<><header className="ahdr" inert={over}><button ref={btn} type="button" className="ib" aria-label={shown ? 'Hide the menu' : 'Show the menu'} aria-expanded={shown} aria-controls="amenu" onClick={() => sm(!shown)}><Ic n="menu" />{!shown && todo > 0 && <i className="cnt">{todo}</i>}</button><A className="lg" to="/admin"><Logo s={34} /><b>{S.cfg.brand}</b></A><span className="gap" /><span className="mut">{N.find(x => x[0] === cur)![1]}</span></header>
+    <div className="wrap">{over && <div className="shade" onClick={shut} />}<aside ref={side} id="amenu" className={'side dark ' + (shown ? 'open' : 'shut')}><div className="mtop"><span className="lg"><Logo s={34} /><b>{S.cfg.brand}</b></span><button type="button" className="ib" aria-label="Close the menu" onClick={shut}><Ic n="x" /></button></div><p className="role">{me.data?.name || 'Admin'}</p><nav aria-label="Admin" onClick={() => { if (narrow) sm(null); }}>{N.map(x => <A key={x[0]} to={x[0] === 'home' ? '/admin' : '/admin/' + x[0]} className={cur === x[0] ? 'on' : ''} aria-current={cur === x[0] ? 'page' : undefined}><Ic n={x[2]} /><span>{x[1]}</span>{x[3] ? <i className="cnt">{x[3]}</i> : null}</A>)}<button type="button" onClick={async () => { await a('POST', 'logout').catch(() => { }); forget(); location.href = '/admin'; }}><Ic n="logout" /><span>Log out</span></button></nav></aside><div className="col" inert={over}><div className="scr"><main id="main" tabIndex={-1} className="pg">{V[cur] || <Home />}</main></div></div></div>{open && <Drawer id={open} close={() => so(null)} />}</>);
 }
 export { Fld };

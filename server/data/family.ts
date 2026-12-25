@@ -26,8 +26,8 @@ export async function addMember(v: Viewer, d: { rel: Rel; name: string; phone: s
   const ph = phone(d.phone); if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें'); await limit('invite:' + v.pid, 10, 24 * HR);
   if (await one(sql`SELECT 1 x FROM member WHERE profile_id = ${v.pid} AND phone = ${ph} AND status <> 'removed'`)) bad('This number already has a login on this profile', 'इस नंबर का लॉगिन इस प्रोफ़ाइल पर पहले से है');
   if ((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM member WHERE profile_id = ${v.pid} AND status = 'active'`))!.n >= 10) bad('A profile can have ten logins at most', 'एक प्रोफ़ाइल पर ज़्यादा से ज़्यादा दस लॉगिन हो सकते हैं');
-  // Without SMS the member passes the link on. Not for the candidate: their number has to be proved, because the final yes is theirs.
-  if (d.rel === 'self') needSms('invite'); const sms = smsOn('invite'), link = await invite(v.pid, v.mid, d.rel, cap(d.name), ph, v.first, sms); return { link, sms };
+  // Without the invite SMS the member passes the link on. Not for the candidate: their number has to be proved, because the final yes is theirs. Only while no codes are sent at all, nothing is proved anyway and the candidate gets a link too.
+  if (d.rel === 'self' && smsOn('otp')) needSms('invite'); const sms = smsOn('invite'), link = await invite(v.pid, v.mid, d.rel, cap(d.name), ph, v.first, sms); return { link, sms };
 }
 export async function cancelInvite(v: Viewer, id: string) { await exec(sql`UPDATE invite SET status = 'cancelled' WHERE profile_id = ${v.pid} AND LEFT(hash, 16) = ${id} AND status = 'sent'`); }
 /** The candidate decides who stays. Before the candidate has joined, nobody can remove anybody else. */

@@ -2,6 +2,7 @@
 import { one, sql } from '../db.ts';
 import { code, day } from '../util.ts';
 
+import { smsOn } from '../services/sms.ts';
 import { PUSH, TEST_MODE } from '../env.ts';
 import { fitsMe, mine } from './access.ts';
 import { chats, meets, typers, unread } from './chat.ts';
@@ -14,7 +15,7 @@ import type { Viewer } from './session.ts';
 import { cards, counts } from './view.ts';
 import type { Room } from '../../lib/lists.ts';
 
-export async function publicConfig() { const c = await config(); return { brand: c.brand, community: c.community, price: c.price, helpline: c.helpline, hours: c.hours, hours_hi: c.hours_hi, support: c.support, addons: c.addons, test: TEST_MODE, push: PUSH.pub }; }
+export async function publicConfig() { const c = await config(); return { brand: c.brand, community: c.community, price: c.price, helpline: c.helpline, hours: c.hours, hours_hi: c.hours_hi, support: c.support, addons: c.addons, test: TEST_MODE, sms: smsOn('otp'), push: PUSH.pub }; }
 export async function me(v: Viewer) {
   const w = (await people(v.pid, [v.mid])).get(v.mid)!, p = (await one(sql`SELECT review_note note, EXISTS (SELECT 1 FROM member WHERE profile_id = ${v.pid} AND rel = 'self' AND status = 'active') js FROM profile WHERE id = ${v.pid}`))!;
   const wait = await waiting(v, 0), un = await unread(v), nt = (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM notif WHERE member_id = ${v.mid} AND is_read = 0`))!.n;

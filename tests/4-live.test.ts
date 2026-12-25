@@ -23,3 +23,17 @@ test('without an invite SMS the member gets the link to pass on, but not for the
   assert.equal((await p.post('auth/register', { ...REG, otp: await code('9812345672') })).s, 200); const r = await p.post('family', { rel: 'self', name: '', phone: '9812345673' }); assert.equal(r.s, 503, 'the number of the candidate has to be proved'); assert.equal(r.b.error.code, 'sms_off'); assert.equal((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM invite`))!.n, 0);
   const at = sent.length, f = await p.post('family', { rel: 'father', name: 'Ram Rathi', phone: '9812345674' }), t = /\/join\/([\w-]+)$/.exec(f.b.link)![1], dad = new Person(); assert.equal(sent.length, at, 'no SMS'); assert.equal((await dad.post('invites/' + t, { name: 'Ram Rathi', password: REG.password })).s, 200); assert.equal((await dad.get('me')).b.me.r, 'parents'); assert.equal((await new Person().get('invites/' + t)).s, 404);
 });
+test('while SMS is off a family registers and logs in with number and password, and the team sees it', async () => {
+  const p = new Person(), phone = '9812345680', key = env.SMS.key; assert.equal((await p.post('auth/register', { ...REG, phone })).s, 400, 'with SMS the code is needed'); assert.equal((await p.get('config')).b.sms, true);
+  env.SMS.key = ''; try {
+    const at = sent.length; assert.equal((await p.get('config')).b.sms, false); assert.equal((await p.post('auth/register', { ...REG, phone: '12' })).s, 400);
+    const r = await p.post('auth/register', { ...REG, phone }); assert.equal(r.s, 200); assert.equal((await p.get('me')).b.profile.status, 'review', 'nobody sees it before the team approves');
+    assert.equal((await one<{ flag: string }>(sql`SELECT flag FROM profile WHERE id = ${+r.b.code.slice(2)}`))!.flag, 'nocode');
+    const q = new Person(); assert.equal((await q.post('auth/login', { login: phone, password: 'wrong-pass-1' })).s, 401); assert.equal((await q.post('auth/login', { login: phone, password: REG.password })).s, 200); assert.equal((await q.get('me')).b.profile.code, r.b.code);
+    // a stranger who registers with the same number gets a profile of their own, never this one
+    const x = new Person(), y = await x.post('auth/register', { ...REG, phone, password: 'Another-pass-9' }); assert.equal(y.s, 200); assert.notEqual(y.b.code, r.b.code); assert.equal((await new Person().post('auth/login', { login: phone, password: 'Another-pass-9' })).b.code, y.b.code);
+    const kid = await p.post('family', { rel: 'self', name: '', phone: '9812345681' }); assert.equal(kid.s, 200); assert.match(kid.b.link, /\/join\//);
+    const only = await new Person().post('auth/register', { ...REG, phone: '9812345682', solo: true, kid_phone: '9812345683' }); assert.equal(only.s, 200); const t = /\/join\/([\w-]+)$/.exec(only.b.link)![1], c = new Person(); assert.equal((await c.post('invites/' + t, { name: '', password: REG.password })).s, 200); assert.equal((await c.get('me')).b.me.r, 'self');
+    assert.equal(sent.length, at, 'nothing was sent');
+  } finally { env.SMS.key = key; }
+});

@@ -2,7 +2,7 @@
 import { afterSave, all, exec, isDup, one, setAll, sql, tx } from '../db.ts';
 import { AppError, bad } from '../errors.ts';
 import { ageOn, cap, checkPass, cleanText, code, DAY, hashPass, HR, idOf, mac, MIN, now, otp6, phone, rid, same, sha, token } from '../util.ts';
-import { needSms, sendSms } from '../services/sms.ts';
+import { needSms, sendSms, smsOn } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
 import { later } from '../later.ts';
 import { clearLimit, limit } from './limits.ts';
@@ -56,7 +56,7 @@ async function enter(l: Record<string, any>[], net: Net): Promise<LoginAnswer> {
 }
 export async function login(who: string, rel: 'self' | 'parents' | 'brother' | 'sister' | 'other' | undefined, pass: string, net: Net): Promise<LoginAnswer> {
   const pid = idOf(who), ph = pid ? '' : phone(who), key = pid ? 'SB' + pid + ':' + (rel || '') : ph || who.toLowerCase().slice(0, 60);
-  await limit('login:' + key, 8, 15 * MIN, 'Too many wrong tries. Please wait 15 minutes, or log in with a code by SMS.', 'बहुत बार ग़लत कोशिश हुई। 15 मिनट रुकें, या SMS कोड से लॉगिन करें।'); await limit('loginip:' + net.ip, 60, 15 * MIN);
+  await limit('login:' + key, 8, 15 * MIN, 'Too many wrong tries. Please wait 15 minutes.', 'बहुत बार ग़लत कोशिश हुई। 15 मिनट रुकें।'); await limit('loginip:' + net.ip, 60, 15 * MIN);
   if (pid && !rel) bad('Please choose who you are', 'कृपया चुनें कि आप कौन हैं');
   const l = pid ? await all(sql`${MEMBERS} AND m.profile_id = ${pid} AND m.rel IN (${rel === 'parents' ? ['parent', 'mother', 'father'] : [rel]}) ORDER BY m.id LIMIT 3`) : ph ? await byPhone(ph) : [];
   const ok: Record<string, any>[] = []; for (let i = 0; i < Math.max(rel === 'self' ? 1 : 2, l.length); i++) if (await checkPass(pass, l[i]?.pass || '') && l[i]) ok.push(l[i]); // the same work for unknown people
@@ -77,7 +77,7 @@ export function goodPass(p: string) { if (p.length < 8) bad('The password needs 
 
 /* ---------- register ---------- */
 export interface Reg {
-  otp: string; for: 'Myself' | 'Son' | 'Daughter' | 'Brother' | 'Sister' | 'Relative'; rel: Rel; me: string; name: string; gender: 'M' | 'F'; dob: string; height: number; marital: string; city: string; state: string; country: string;
+  otp?: string; phone: string; for: 'Myself' | 'Son' | 'Daughter' | 'Brother' | 'Sister' | 'Relative'; rel: Rel; me: string; name: string; gender: 'M' | 'F'; dob: string; height: number; marital: string; city: string; state: string; country: string;
   edu: string; edu_cat: string; job: string; job_cat: string; income: number; religion: string; community: string; gotra: string; solo: boolean; kid_phone: string; password: string; lang: 'en' | 'hi'; biodata?: string; extra: Record<string, unknown>;
 }
 export function ageOk(dob: string, g: string) { const a = ageOn(dob); if (a < (g === 'F' ? 18 : 21)) bad('Women must be 18 and men 21 or older to have a profile', 'प्रोफ़ाइल के लिए लड़की की उम्र 18 और लड़के की 21 साल होनी चाहिए', 'too_young'); if (a > 80) bad('Please check the date of birth', 'कृपया जन्म तिथि जाँचें'); return a; }
@@ -88,25 +88,28 @@ export async function partnerWish(pid: number, g: string, dob: string, h: number
   await exec(sql`INSERT INTO criteria (profile_id, a1, a2, h1, h2, marital, diet) VALUES (${pid}, ${c.a1}, ${c.a2}, ${c.h1}, ${c.h2}, ${marital === 'Unmarried' ? 'Unmarried' : 'Unmarried,Divorcee,Widower,Annulled'}, 'Any')`);
 }
 const EXTRA = ['mt', 'diet', 'father', 'father_job', 'mother', 'mother_job', 'sibs', 'native', 'about', 'tob', 'address', 'complexion', 'college'] as const;
-export async function register(given: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string }> {
+export const NO_CODE = 'nocode'; // profile.flag: registered while SMS was off, so nobody has proved the number
+/** While the SMS service is not connected there can be no code: the family registers with number and password, and the team sees a note before it approves. As soon as SMS is on, the code is needed again. */
+export async function register(given: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string; link?: string }> {
   const r = { ...cleanText(given as Reg & Record<string, unknown>), extra: cleanText(given.extra) };
-  await limit('reg:' + net.ip, 20, DAY); const o = await verified(r.otp, 'register'), n = split(r.name), my = r.for === 'Myself';
+  await limit('reg:' + net.ip, 20, DAY); const free = !smsOn('otp'), ph = free ? phone(r.phone) : (await verified(r.otp || '', 'register')).target as string, n = split(r.name), my = r.for === 'Myself';
+  if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें'); if (free) await limit('regph:' + ph, 6, DAY);
   if (!n.last) bad('Please write the full name with surname', 'कृपया सरनेम के साथ पूरा नाम लिखें'); const g = { Son: 'M', Brother: 'M', Daughter: 'F', Sister: 'F' }[r.for as string] || r.gender; ageOk(r.dob, g);
   const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['parent', 'mother', 'father'], Daughter: ['parent', 'mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['parent', 'mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');
   goodPass(r.password); const kidPh = r.solo && !my ? phone(r.kid_phone) : ''; if (r.solo && !my && !kidPh) bad(`Please write the mobile number of ${n.first}`, `कृपया ${n.first} का मोबाइल नंबर लिखें`);
-  if ((await byPhone(o.target)).length >= 5) bad('This number already has five profiles', 'इस नंबर पर पहले से पाँच प्रोफ़ाइल हैं');
+  if ((await byPhone(ph)).length >= 5) bad('This number already has five profiles', 'इस नंबर पर पहले से पाँच प्रोफ़ाइल हैं');
   const me = my ? { first: n.first, name: `${n.first} ${n.last}` } : (() => { const x = split(r.me); if (!x.first) bad('Please write your own name', 'कृपया अपना नाम लिखें'); return { first: x.first, name: `${x.first} ${x.last || n.last}`.trim() }; })();
   const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
-  if (kidPh) needSms('invite');
+  if (kidPh && !free) needSms('invite');
   return tx(async () => {
-    await useCode(r.otp);
-    const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, religion, community, gotra, contact_phone, contact_name, created, last_active)
-      VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.religion}, ${r.community}, ${r.gotra}, ${kidPh || o.target}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
+    if (!free) await useCode(r.otp!);
+    const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, religion, community, gotra, flag, contact_phone, contact_name, created, last_active)
+      VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.religion}, ${r.community}, ${r.gotra}, ${free ? NO_CODE : ''}, ${kidPh || ph}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
     const ex = Object.fromEntries(EXTRA.filter(k => typeof r.extra[k] === 'string' && r.extra[k]).map(k => [k, r.extra[k]])); if (Object.keys(ex).length) await exec(sql`UPDATE profile SET ${setAll(ex, EXTRA)} WHERE id = ${p.id}`);
     await partnerWish(p.id, g, r.dob, r.height, r.marital);
     if (r.biodata) await exec(sql`UPDATE biodata SET profile_id = ${p.id} WHERE id = ${r.biodata} AND profile_id IS NULL`);
-    if (kidPh) { await invite(p.id, null, 'self', `${n.first} ${n.last}`, kidPh, me.first); return { invited: n.first, code: code(p.id) }; }
-    const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${p.id}, ${rel}, ${me.first}, ${me.name}, ${o.target}, ${h}, ${r.lang}, ${t}, ${t})`);
+    if (kidPh) { const text = smsOn('invite'), link = await invite(p.id, null, 'self', `${n.first} ${n.last}`, kidPh, me.first, text); return { invited: n.first, code: code(p.id), ...(text ? {} : { link }) }; }
+    const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${p.id}, ${rel}, ${me.first}, ${me.name}, ${ph}, ${h}, ${r.lang}, ${t}, ${t})`);
     return { ...await startSession({ member: m.id }, net.client, net.ip, net.ua), code: code(p.id) };
   });
 }

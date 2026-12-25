@@ -91,7 +91,7 @@ const drafts = new Map<string, string>();
 function Composer({ id, room, sent, me }: { id: string; room: Room; sent: () => void; me: Who }) {
   const k = `${S.me!.me.i}:${id}:${room}`, [v, sv] = useState(() => drafts.get(k) || ''), last = useRef(0), inp = useRef<HTMLTextAreaElement>(null), set = (x: string) => { drafts.set(k, x); sv(x); };
   const quick = me.r === 'self' ? [T('Hi, how was your week?', 'नमस्ते, हफ़्ता कैसा रहा?'), T('Shall we talk this weekend?', 'इस वीकेंड बात करें?')] : [T('Namaste ji', 'नमस्ते जी'), T('We will discuss at home and tell you.', 'घर में बात करके बताएँगे।'), T('Please send the birth details.', 'कृपया जन्म की जानकारी भेजें।')];
-  useLayoutEffect(() => { const i = inp.current!; i.style.height = 'auto'; i.style.height = Math.min(150, i.scrollHeight + 2) + 'px'; }, [v]);
+  useLayoutEffect(() => { const fit = () => { const i = inp.current; if (i) { i.style.height = 'auto'; i.style.height = Math.min(150, i.scrollHeight + 2) + 'px'; } }; fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit); }, [v]);
   const rec = useRecorder(async (b, secs) => { await api('POST', `chats/${id}/voice?room=${room}&secs=${secs}`, b); sent(); await refresh(); });
   const { run, busy } = useAct(async () => { const x = v.trim(); if (!x) { inp.current?.focus(); return; } set(''); try { await api('POST', `chats/${id}/messages`, { room, text: x }); } catch (e) { set(x); throw e; } last.current = 0; sent(); await refresh(); inp.current?.focus(); });
   const type = (x: string) => { set(x); if (x && Date.now() - last.current > 3000) { last.current = Date.now(); void api('POST', `chats/${id}/typing`, { room }).catch(() => { }); } };

@@ -33,3 +33,20 @@ h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0
 @media (min-width:1081px){.adm .side.shut{display:none}}
 @media (max-width:1080px){.adm .side{position:absolute;z-index:9;inset:0 auto 0 0;width:min(290px,84vw);margin:0;border-radius:0 26px 26px 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease-out,visibility .22s}.adm .side.open{transform:none;visibility:visible;transition:transform .22s ease-out,visibility 0s}.adm .role{text-align:left;padding-left:12px}
 .adm .mtop{display:flex;align-items:center;justify-content:space-between;padding-left:8px}.adm .side nav :is(button,a){flex-direction:row;gap:12px;padding:0 12px;min-height:48px;font-size:1em;text-align:left}.adm .side .cnt{position:static;margin-left:auto}}
+/* ---------- every screen size: nothing may stick out of its box or be cut ---------- */
+.host{overflow-wrap:break-word}.btn{max-width:100%}.pc>footer .acts{flex-wrap:wrap}
+.clt{min-width:0;grid-template-columns:minmax(0,1fr)}.clist,.cmini{container-type:inline-size}
+@container (max-width:315px){.cl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.cl .clt b,.cl.un .clt b{padding-right:0;white-space:normal}.cl .clw,.cl.un .clw{padding-right:0;white-space:normal;flex-wrap:wrap;gap:0 5px}.cl.un .clm{padding-right:0}.cl .clx{position:static;grid-column:2;display:flex;align-items:center;gap:10px}.cl.un .cnt{margin:0}}
+@media (max-width:759px){
+.dv .qc footer .btn{flex:1 1 auto;white-space:nowrap;padding-inline:.7em}.dv .seg.tabs :is(button,a){flex:1 0 auto}.adm td>*{justify-self:start}.dv .thn b{white-space:normal}
+.from{position:relative}.from>.ib{position:absolute;right:4px;top:4px}.from:has(>.ib)>div::before{content:'';float:right;width:38px;height:36px}}
+@media (max-width:480px){.tag{white-space:normal;max-width:100%}.dv .fld :is(input,select){padding-inline:.55em}
+.fmem li{flex-wrap:wrap}.fmem li>span:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding-left:66px}.fmem li>span:last-child br{display:none}}
+@media (max-width:400px){.dv .rooms :is(button,a)>.ic{display:none}.dv .upl{gap:14px}.dv .upl .pic{width:80px;height:80px}.dv .upl .btn{white-space:nowrap;padding-inline:.7em}}
+input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[tabindex="-1"]:focus-visible{outline:0}.cmpb{max-width:calc(100% - 16px)}
+@media (max-width:374px){.dv .grid2{grid-template-columns:minmax(0,1fr)}.cmpb{padding:8px 10px;gap:8px}.cmpb>span:not(.face){display:none}.dv .pc>footer .acts .btn{padding-inline:.5em}.dv .seg.tabs :is(button,a){font-size:.86em;padding-inline:.35em}.ltop .btn{padding-inline:8px;font-size:13px}.ltop .lg b,.ltop b{font-size:16px}.dv .lhero{padding:24px 18px}}
+.lg b{white-space:nowrap}
+@media (max-width:374px){.ahdr{gap:8px;padding-inline:6px 12px}.ahdr .lg{font-size:.92em}.ahdr .mut{font-size:.88em}.dtop{gap:12px}.dtop>:first-child{width:64px;height:64px}.dtop :is(h2,h3){font-size:1.05em}.drawer{padding-inline:16px}}
+@media (max-width:359px){.dv .land{padding-inline:12px}.land .ltop{flex-wrap:wrap}}
+/* A phone held sideways: keep room for the messages and the box to write in. */
+@media (max-height:500px){.wrap:has(.p-chat) .hdr,.cmpz .qk,.dv .rooms small,.dv .rooms :is(button,a)>.ic{display:none}.dv .th{padding-block:3px}.dv .rooms{padding-block:4px}.dv .rooms :is(button,a){min-height:38px;padding-block:4px}.dv .cmpz{padding-block:6px;gap:5px}.dv .cmpz .ci .ib{height:44px}.dv .cmpz .ci textarea{min-height:44px;max-height:66px}.dv .cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}.dv .p-chat,.dv .p-chats{padding-block:8px}}

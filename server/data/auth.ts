@@ -1,6 +1,7 @@
 /* Register, log in, forgot password, invites. The answers never tell a stranger whether a number or Profile ID exists. */
 import { afterSave, all, exec, isDup, one, setAll, sql, tx } from '../db.ts';
 import { AppError, bad } from '../errors.ts';
+import { EMAIL } from '../check.ts';
 import { ageOn, cap, checkPass, cleanText, code, DAY, hashPass, HR, idOf, mac, MIN, now, otp6, phone, rid, same, sha, token } from '../util.ts';
 import { needSms, sendSms, smsOn } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
@@ -21,6 +22,7 @@ const usable = (r: Record<string, any>) => { // told only after the password or 
 };
 const MEMBERS = sql`SELECT m.id, m.rel, m.first, m.pass, m.phone, m.profile_id pid, p.status ps, p.solo, p.first kid FROM member m JOIN profile p ON p.id = m.profile_id WHERE m.status IN ('active', 'closed')`; // closed = the family of a candidate who uses the profile alone; usable() turns them away
 const byPhone = (ph: string) => all(sql`${MEMBERS} AND m.phone = ${ph} ORDER BY m.id LIMIT 6`);
+const byEmail = (e: string) => all(sql`${MEMBERS} AND m.email = ${e} ORDER BY m.id LIMIT 6`); // only together with a password: nobody has proved an email from the register form, so it never opens or resets a login by itself
 
 /* ---------- codes by SMS or email ---------- */
 export async function makeCode(target: string, purpose: string, member: number | null = null) {
@@ -55,10 +57,10 @@ async function enter(l: Record<string, any>[], net: Net): Promise<LoginAnswer> {
   usable(l[0]); const s = await startSession({ member: l[0].id }, net.client, net.ip, net.ua); await exec(sql`UPDATE member SET last_active = ${now()} WHERE id = ${l[0].id}`); return { ...s, code: code(l[0].pid) };
 }
 export async function login(who: string, rel: 'self' | 'parents' | 'brother' | 'sister' | 'other' | undefined, pass: string, net: Net): Promise<LoginAnswer> {
-  const pid = idOf(who), ph = pid ? '' : phone(who), key = pid ? 'SB' + pid + ':' + (rel || '') : ph || who.toLowerCase().slice(0, 60);
+  const mail = EMAIL.test(who.trim()) ? who.trim().toLowerCase() : '', pid = mail ? 0 : idOf(who), ph = pid || mail ? '' : phone(who), key = pid ? 'SB' + pid + ':' + (rel || '') : ph || (mail ? 'mail:' + sha(mail).slice(0, 32) : who.toLowerCase().slice(0, 60));
   await limit('login:' + key, 8, 15 * MIN, 'Too many wrong tries. Please wait 15 minutes.', 'बहुत बार ग़लत कोशिश हुई। 15 मिनट रुकें।'); await limit('loginip:' + net.ip, 60, 15 * MIN);
   if (pid && !rel) bad('Please choose who you are', 'कृपया चुनें कि आप कौन हैं');
-  const l = pid ? await all(sql`${MEMBERS} AND m.profile_id = ${pid} AND m.rel IN (${rel === 'parents' ? ['parent', 'mother', 'father'] : [rel]}) ORDER BY m.id LIMIT 3`) : ph ? await byPhone(ph) : [];
+  const l = pid ? await all(sql`${MEMBERS} AND m.profile_id = ${pid} AND m.rel IN (${rel === 'parents' ? ['parent', 'mother', 'father'] : [rel]}) ORDER BY m.id LIMIT 3`) : mail ? await byEmail(mail) : ph ? await byPhone(ph) : [];
   const ok: Record<string, any>[] = []; for (let i = 0; i < Math.max(rel === 'self' ? 1 : 2, l.length); i++) if (await checkPass(pass, l[i]?.pass || '') && l[i]) ok.push(l[i]); // the same work for unknown people
   if (!ok.length) throw wrong(); await clearLimit('login:' + key); return enter(pid ? ok.slice(0, 1) : ok, net);
 }
@@ -77,7 +79,7 @@ export function goodPass(p: string) { if (p.length < 8) bad('The password needs 
 
 /* ---------- register ---------- */
 export interface Reg {
-  otp?: string; phone: string; for: 'Myself' | 'Son' | 'Daughter' | 'Brother' | 'Sister' | 'Relative'; rel: Rel; me: string; name: string; gender: 'M' | 'F'; dob: string; height: number; marital: string; city: string; state: string; country: string;
+  otp?: string; phone: string; email?: string; for: 'Myself' | 'Son' | 'Daughter' | 'Brother' | 'Sister' | 'Relative'; rel: Rel; me: string; name: string; gender: 'M' | 'F'; dob: string; height: number; marital: string; city: string; state: string; country: string;
   edu: string; edu_cat: string; job: string; job_cat: string; income: number; religion: string; community: string; gotra: string; solo: boolean; kid_phone: string; password: string; lang: 'en' | 'hi'; biodata?: string; extra: Record<string, unknown>;
 }
 export function ageOk(dob: string, g: string) { const a = ageOn(dob); if (a < (g === 'F' ? 18 : 21)) bad('Women must be 18 and men 21 or older to have a profile', 'प्रोफ़ाइल के लिए लड़की की उम्र 18 और लड़के की 21 साल होनी चाहिए', 'too_young'); if (a > 80) bad('Please check the date of birth', 'कृपया जन्म तिथि जाँचें'); return a; }
@@ -98,6 +100,7 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
   const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['parent', 'mother', 'father'], Daughter: ['parent', 'mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['parent', 'mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');
   goodPass(r.password); const kidPh = r.solo && !my ? phone(r.kid_phone) : ''; if (r.solo && !my && !kidPh) bad(`Please write the mobile number of ${n.first}`, `कृपया ${n.first} का मोबाइल नंबर लिखें`);
   if ((await byPhone(ph)).length >= 5) bad('This number already has five profiles', 'इस नंबर पर पहले से पाँच प्रोफ़ाइल हैं');
+  const mail = (r.email || '').trim().toLowerCase(); if (mail && (await byEmail(mail)).length >= 5) bad('This email already has five profiles', 'इस ईमेल पर पहले से पाँच प्रोफ़ाइल हैं');
   const me = my ? { first: n.first, name: `${n.first} ${n.last}` } : (() => { const x = split(r.me); if (!x.first) bad('Please write your own name', 'कृपया अपना नाम लिखें'); return { first: x.first, name: `${x.first} ${x.last || n.last}`.trim() }; })();
   const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
   if (kidPh && !free) needSms('invite');
@@ -109,7 +112,7 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
     await partnerWish(p.id, g, r.dob, r.height, r.marital);
     if (r.biodata) await exec(sql`UPDATE biodata SET profile_id = ${p.id} WHERE id = ${r.biodata} AND profile_id IS NULL`);
     if (kidPh) { const text = smsOn('invite'), link = await invite(p.id, null, 'self', `${n.first} ${n.last}`, kidPh, me.first, text); return { invited: n.first, code: code(p.id), ...(text ? {} : { link }) }; }
-    const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${p.id}, ${rel}, ${me.first}, ${me.name}, ${ph}, ${h}, ${r.lang}, ${t}, ${t})`);
+    const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, email, al_email, pass, lang, last_active, created) VALUES (${p.id}, ${rel}, ${me.first}, ${me.name}, ${ph}, ${mail}, ${!mail}, ${h}, ${r.lang}, ${t}, ${t})`); // no alerts to an address that nobody has confirmed, until the family switches them on
     return { ...await startSession({ member: m.id }, net.client, net.ip, net.ua), code: code(p.id) };
   });
 }

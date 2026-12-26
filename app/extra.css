@@ -50,3 +50,5 @@ input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[t
 @media (max-width:359px){.dv .land{padding-inline:12px}.land .ltop{flex-wrap:wrap}}
 /* A phone held sideways: keep room for the messages and the box to write in. */
 @media (max-height:500px){.wrap:has(.p-chat) .hdr,.cmpz .qk,.dv .rooms small,.dv .rooms :is(button,a)>.ic{display:none}.dv .th{padding-block:3px}.dv .rooms{padding-block:4px}.dv .rooms :is(button,a){min-height:38px;padding-block:4px}.dv .cmpz{padding-block:6px;gap:5px}.dv .cmpz .ci .ib{height:44px}.dv .cmpz .ci textarea{min-height:44px;max-height:66px}.dv .cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}.dv .p-chat,.dv .p-chats{padding-block:8px}}
+/* A card without a photo: "Ask for a photo" sits on the empty circle, not hidden behind it. */
+.dv .pc .pic>.mini,.dv .int .pic>.mini{position:absolute;inset:0;margin:auto;width:auto;height:44px;min-height:0;border:0;background:none;box-shadow:none;padding:0 8px;font-size:13px;line-height:1.2;font-weight:700;color:var(--ac);white-space:normal;text-align:center;justify-content:center;align-items:center;display:flex}

@@ -25,15 +25,17 @@ const byPhone = (ph: string) => all(sql`${MEMBERS} AND m.phone = ${ph} ORDER BY 
 const byEmail = (e: string) => all(sql`${MEMBERS} AND m.email = ${e} ORDER BY m.id LIMIT 6`); // only together with a password: nobody has proved an email from the register form, so it never opens or resets a login by itself
 
 /* ---------- codes by SMS or email ---------- */
+/** While no SMS service is connected, registration takes this fixed code, and the page says so. It proves nothing, so the team sees a note (NO_CODE), and it never works for logging in, a new password or a changed number. It stops by itself as soon as SMS is on. */
+export const TRIAL_CODE = '999999';
 export async function makeCode(target: string, purpose: string, member: number | null = null) {
-  const id = sha(token()).slice(0, 32), c = otp6(), t = now();
+  const id = sha(token()).slice(0, 32), c = purpose === 'register' && !smsOn('otp') ? TRIAL_CODE : otp6(), t = now();
   await exec(sql`INSERT INTO otp (id, target, purpose, hash, member_id, expires, created) VALUES (${id}, ${target}, ${purpose}, ${mac(id + c)}, ${member}, ${t + 10 * MIN}, ${t})`); return { id, code: c };
 }
 export async function askCode(purpose: 'register' | 'login' | 'reset', raw: string, net: Net) {
-  const ph = phone(raw); if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें'); needSms('otp');
+  const ph = phone(raw); if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें'); const trial = purpose === 'register' && !smsOn('otp'); if (!trial) needSms('otp');
   await limit('otp:' + ph, 4, HR, 'You asked for too many codes. Please try again after an hour.', 'बहुत बार कोड माँगा गया। एक घंटे बाद फिर कोशिश करें।'); await limit('otpip:' + net.ip, 30, HR);
   const o = await makeCode(ph, purpose);
-  if (purpose === 'register') await sendSms(ph, 'otp', { OTP: o.code }); // here the person must know if the SMS failed
+  if (trial) return { id: o.id }; if (purpose === 'register') await sendSms(ph, 'otp', { OTP: o.code }); // here the person must know if the SMS failed
   else if ((await byPhone(ph)).length) later(sendSms(ph, 'otp', { OTP: o.code }), 'otp sms'); // not awaited: the same speed for unknown numbers
   return { id: o.id };
 }
@@ -91,11 +93,11 @@ export async function partnerWish(pid: number, g: string, dob: string, h: number
 }
 const EXTRA = ['mt', 'diet', 'father', 'father_job', 'mother', 'mother_job', 'sibs', 'native', 'about', 'tob', 'address', 'complexion', 'college'] as const;
 export const NO_CODE = 'nocode'; // profile.flag: registered while SMS was off, so nobody has proved the number
-/** While the SMS service is not connected there can be no code: the family registers with number and password, and the team sees a note before it approves. As soon as SMS is on, the code is needed again. */
+/** While the SMS service is not connected the code is always TRIAL_CODE: and the team sees a note before it approves. As soon as SMS is on, real codes are sent. */
 export async function register(given: Reg, net: Net): Promise<LoginAnswer | { invited: string; code: string; link?: string }> {
   const r = { ...cleanText(given as Reg & Record<string, unknown>), extra: cleanText(given.extra) };
-  await limit('reg:' + net.ip, 20, DAY); const free = !smsOn('otp'), ph = free ? phone(r.phone) : (await verified(r.otp || '', 'register')).target as string, n = split(r.name), my = r.for === 'Myself';
-  if (!ph) bad('Please enter a correct mobile number', 'कृपया सही मोबाइल नंबर डालें'); if (free) await limit('regph:' + ph, 6, DAY);
+  await limit('reg:' + net.ip, 20, DAY); const free = !smsOn('otp'), ph = (await verified(r.otp || '', 'register')).target as string, n = split(r.name), my = r.for === 'Myself';
+  if (free) await limit('regph:' + ph, 6, DAY);
   if (!n.last) bad('Please write the full name with surname', 'कृपया सरनेम के साथ पूरा नाम लिखें'); const g = { Son: 'M', Brother: 'M', Daughter: 'F', Sister: 'F' }[r.for as string] || r.gender; ageOk(r.dob, g);
   const rel: Rel = my ? 'self' : r.rel, allowed = { Myself: ['self'], Son: ['parent', 'mother', 'father'], Daughter: ['parent', 'mother', 'father'], Brother: ['brother', 'sister'], Sister: ['brother', 'sister'], Relative: ['parent', 'mother', 'father', 'brother', 'sister', 'other'] }[r.for]; if (!allowed.includes(rel)) bad('Please choose your relation', 'कृपया अपना रिश्ता चुनें');
   goodPass(r.password); const kidPh = r.solo && !my ? phone(r.kid_phone) : ''; if (r.solo && !my && !kidPh) bad(`Please write the mobile number of ${n.first}`, `कृपया ${n.first} का मोबाइल नंबर लिखें`);
@@ -105,7 +107,7 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
   const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
   if (kidPh && !free) needSms('invite');
   return tx(async () => {
-    if (!free) await useCode(r.otp!);
+    await useCode(r.otp!);
     const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, religion, community, gotra, flag, contact_phone, contact_name, created, last_active)
       VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.religion}, ${r.community}, ${r.gotra}, ${free ? NO_CODE : ''}, ${kidPh || ph}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
     const ex = Object.fromEntries(EXTRA.filter(k => typeof r.extra[k] === 'string' && r.extra[k]).map(k => [k, r.extra[k]])); if (Object.keys(ex).length) await exec(sql`UPDATE profile SET ${setAll(ex, EXTRA)} WHERE id = ${p.id}`);

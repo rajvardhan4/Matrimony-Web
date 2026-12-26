@@ -12,6 +12,7 @@ import { config, setConfig, type Config } from './config.ts';
 import { clearLimit, limit } from './limits.ts';
 import { migrate, waiting as waitingUpdates } from './migrate.ts';
 import { tell, tellMembers } from './notify.ts';
+import { demoCount } from './demo.ts';
 import { IMPORTED } from './import.ts';
 import { NO_CODE } from './auth.ts';
 import { staffPhoto } from './photos.ts';
@@ -137,7 +138,7 @@ export async function announce(s: Staff, d: { title: string; text: string; aud: 
 }
 
 /* ---------- settings ---------- */
-export async function adminSettings() { return { cfg: await config(), missing: missing(), test: TEST_MODE, updates: await waitingUpdates(), folder: await folderOk(), log: await staffLog(100) }; }
+export async function adminSettings() { return { cfg: await config(), missing: missing(), test: TEST_MODE, updates: await waitingUpdates(), folder: await folderOk(), demo: await demoCount(), log: await staffLog(100) }; }
 export async function saveSetting(s: Staff, k: keyof Config, v: unknown, words: string) { await tx(async () => { await setConfig(k, v); await exec(sql`UPDATE member SET pulse = pulse + 1 WHERE status = 'active'`); await log(s.id, words); }); }
 export async function update(s: Staff) { const n = await migrate(); await log(s.id, `Updated the database (${n} step${n === 1 ? '' : 's'})`); return { n }; }
 export async function adminPhoto(id: string, size: 'full' | 'card' | 'face') { if (!await one(sql`SELECT 1 x FROM photo WHERE id = ${id}`)) return gone('Photo not found'); return readFile('photo', `${id}.${size}.jpg`); }

@@ -1,4 +1,4 @@
--- Mahesh Milan: all tables. Works on MariaDB 10.6 and newer. Times are UTC milliseconds.
+-- MaheshMilan: all tables. Works on MariaDB 10.6 and newer. Times are UTC milliseconds.
 CREATE TABLE config (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE profile (

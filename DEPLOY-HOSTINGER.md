@@ -29,7 +29,7 @@ Hostinger apne button ke naam kabhi-kabhi badalta hai. Naam thoda alag ho to mil
 ### Tables banayein
 1. Usi page par database ke saamne **Enter phpMyAdmin** dabayein.
 2. Left mein apna database chunein. Woh **khaali** hona chahiye.
-3. Upar **Import** → **Choose file** → project ki file `db/mahesh-milan.sql` → neeche **Import**.
+3. Upar **Import** → **Choose file** → project ki file `db/maheshmilan.sql` → neeche **Import**.
 4. Left mein tables ki list dikhni chahiye. Ho gaya.
 
 > SSH aata ho to `.sql` ki jagah yeh command bhi chalti hai: `npm run db:migrate`. Dono mein se ek hi karein.
@@ -75,11 +75,11 @@ npx web-push generate-vapid-keys
 `web` folder mein yeh command ZIP bana deti hai. Isme keys, test photos aur `node_modules` nahi jaate.
 
 ```powershell
-git archive --format=zip -o mahesh-milan-site.zip HEAD
+git archive --format=zip -o maheshmilan-site.zip HEAD
 ```
 
 1. hPanel → **Websites** → **Add Website** → Node.js / "Push your code, we host it" wala option.
-2. Domain chunein → **Upload your files** → `mahesh-milan-site.zip`.
+2. Domain chunein → **Upload your files** → `maheshmilan-site.zip`.
 
 ### Tareeka B: GitHub se (update karna aasaan)
 
@@ -218,7 +218,7 @@ Yeh files members ki niji jaankari hain. Password wale computer ya drive mein hi
 2. ZIP: website ke dashboard se nayi ZIP upload karein. GitHub: bas push karein, site khud banegi.
 3. Admin → **Settings** kholein. "The database needs an update" likha ho to **Update the database now** dabayein.
 
-Members, chat aur photos surakshit rehte hain, kyunki woh database aur `private-uploads` mein hain, website ke code mein nahi. **`mahesh-milan.sql` dobara import na karein.** Woh sirf pehli baar ke liye hai.
+Members, chat aur photos surakshit rehte hain, kyunki woh database aur `private-uploads` mein hain, website ke code mein nahi. **`maheshmilan.sql` dobara import na karein.** Woh sirf pehli baar ke liye hai.
 
 ---
 

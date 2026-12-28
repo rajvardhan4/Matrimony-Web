@@ -1,6 +1,7 @@
 /* Reads the text of a normal PDF biodata and guesses which line is what. Free, and nothing leaves this server.
    Scans and photos have no text, so there the person fills in the form. */
 import { getDocumentProxy } from 'unpdf';
+import { SITE_URL } from './env.ts';
 import { phone } from './util.ts';
 import { findPlace } from './places.ts';
 export interface Bio { name?: string; gender?: 'M' | 'F'; dob?: string; tob?: string; pob?: string; height?: number; religion?: string; community?: string; gotra?: string; edu?: string; edu_cat?: string; job?: string; income?: number; city?: string; state?: string; country?: string; father?: string; father_job?: string; mother?: string; mother_job?: string; sibs?: string; native?: string; address?: string; phone?: string; marital?: string; complexion?: string; diet?: string; manglik?: string; about?: string }
@@ -10,7 +11,7 @@ export async function pdfText(data: Buffer): Promise<string> {
   for (let n = 1; n <= Math.min(6, pdf.numPages) && Date.now() < end; n++) {
     const c = await (await pdf.getPage(n)).getTextContent(), rows: { y: number; w: { x: number; s: string; e: number }[] }[] = [];
     for (const i of c.items) { if (!('str' in i) || !i.str) continue; const y = i.transform[5], x = i.transform[4], r = rows.find(q => Math.abs(q.y - y) < 3); const w = { x, s: i.str, e: x + i.width }; if (r) r.w.push(w); else rows.push({ y, w: [w] }); }
-    for (const r of rows.sort((a, b) => b.y - a.y)) { let s = '', e = 0; for (const w of r.w.sort((a, b) => a.x - b.x)) { s += (s && w.x - e > 14 ? '  ' : s && w.x - e > 1.2 && !s.endsWith(' ') ? ' ' : '') + w.s; e = w.e; } out.push(s); }
+    for (const r of rows.sort((a, b) => b.y - a.y)) { let s = '', e = 0, sp = false; for (const w of r.w.sort((a, b) => a.x - b.x)) { if (!w.s.trim()) { sp = true; continue; } /* a wide blank between label and value is a gap, not one space */ s += (s && w.x - e > 14 ? '  ' : s && (sp || w.x - e > 1.2) && !s.endsWith(' ') ? ' ' : '') + w.s; e = w.e; sp = false; } out.push(s); }
     if (out.join('').length > 40000) break;
   }
   return out.join('\n').normalize('NFC').slice(0, 40000);
@@ -32,8 +33,10 @@ export function heightOf(s: string) { let m = /([4-7])\s*(?:'|’|′|ft\.?|feet
 export const eduCat = (s: string) => /\b(ca|c\.a\.?|chartered|company secretary)\b/i.test(s) ? 'CA' : /\bm\.?b\.?a\b|pgdm/i.test(s) ? 'MBA' : /mbbs|\bmd\b|\bbds\b|bams|bhms|doctor/i.test(s) ? 'Doctor' : /b\.?\s?tech|b\.?\s?e\b|engineer/i.test(s) ? 'B.E./B.Tech' : /\bcs\b/i.test(s) ? 'CA' : /ll\.?b|law/i.test(s) ? 'Lawyer' : /\bm\.?\s?(?:sc|com|a|tech|s|ed|des|arch|phil|ca)\b|ph\.?d|post ?grad|master/i.test(s) ? 'Post Graduate' : /\bb\.?\s?(?:sc|com|a|ba|ca|ed|des|arch)\b|graduat|bachelor/i.test(s) ? 'Graduate' : /diploma/i.test(s) ? 'Diploma' : undefined;
 /** Yearly income in lakh rupees. */
 export function incomeOf(s: string) { const m = /(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|lpa|l\b|cr(?:ore)?s?|लाख|करोड़)?/i.exec(s.replace(/,/g, '')); if (!m) return; let n = +m[1]; if (/cr|करोड़/i.test(m[2] || '')) n *= 100; else if (n > 5000) n /= 1e5; return n >= 1 && n <= 5000 ? Math.round(n) : undefined; }
+/** The top and bottom lines of a biodata that was made on this website. */
+const OURS = new RegExp(`Biodata SB\\d+, made on |^Please do not share without |${SITE_URL.replace(/^https?:\/\/(www\.)?/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 export function readBio(text: string): Bio {
-  const got: Record<string, string> = {}, lines = text.split('\n').map(l => l.replace(/[’`]/g, "'").trim()).filter(Boolean);
+  const got: Record<string, string> = {}, lines = text.split('\n').map(l => l.replace(/[’`]/g, "'").trim()).filter(l => l && !OURS.test(l));
   for (let i = 0; i < lines.length; i++) {
     const m = ANY.exec(lines[i]); if (!m) continue; const f = L.find(l => new RegExp(`^(?:${l[0].source})$`, 'i').test(m[1])); if (!f) continue; let v = m.at(-1)!.replace(/^[:\-–\s]+/, '').trim();
     if (!v && lines[i + 1] && !ANY.test(lines[i + 1])) v = lines[++i].replace(/^[:\-–\s]+/, ''); if (['address', 'about', 'edu'].includes(f[1])) while (lines[i + 1] && !ANY.test(lines[i + 1]) && !/^[A-Z\s&]{6,}$/.test(lines[i + 1]) && v.length < 220 && !/details|information|background|विवरण/i.test(lines[i + 1])) v += ', ' + lines[++i];

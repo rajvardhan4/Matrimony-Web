@@ -25,5 +25,5 @@ export async function pdf(v: Viewer, id: string) {
   const p = await profile(v, id); if (!p.own && !p.connected && !v.prem) deny('The full biodata needs Premium. After an accepted interest it is free.', 'पूरे बायोडाटा के लिए प्रीमियम चाहिए। रिश्ता स्वीकार होने पर मुफ़्त है।', 'premium');
   const f = p.photos[0]; let ph: Buffer | null = null; if (f && !p.blur) try { ph = await read('photo', `${f.id}.card.jpg`); } catch { /* file missing: PDF without a photo */ }
   let c = null; if (!p.own) { const i = await contactInfo(v, id); c = i.details; } else { const r = (await one(sql`SELECT contact_name name, contact_phone phone, contact_email email, address FROM profile WHERE id = ${v.pid}`))!; c = r as { name: string; phone: string; email: string; address: string }; }
-  return { data: await biodataPdf(p, ph, (await config()).brand, c), name: `${p.code}.pdf` };
+  const { brand } = await config(), b = brand.replace(/[^A-Za-z0-9]+/g, ''); return { data: await biodataPdf(p, ph, brand, c), name: `${b ? b + '-' : ''}${p.code}.pdf` };
 }

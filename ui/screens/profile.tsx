@@ -6,8 +6,8 @@ import { height } from '../../lib/lists.ts';
 import { api, useApi } from '../api.ts';
 import { Ic } from '../icons.tsx';
 import { dstr, inr, poss, T, tstr, W } from '../lang.ts';
-import { S, useStore, openSheet } from '../store.ts';
-import { Actions, AskPhoto, Btn, done, Empty, facts, Guna, Ib, Img, LinkBtn, mark, on, Photo, Ready, relig, seenTxt, SeeMatches, speak, toggleCmp, Ver, VW, WFace } from '../parts.tsx';
+import { S, openSheet } from '../store.ts';
+import { Actions, AskPhoto, Btn, done, Empty, facts, Guna, Ib, Img, LinkBtn, mark, on, Photo, Ready, relig, seenTxt, SeeMatches, speak, Ver, VW, WFace } from '../parts.tsx';
 import { download, MoreSheet, openContact, openNotes, openShare } from '../sheets.tsx';
 
 const no = () => T('Not shared', 'नहीं बताया'), j = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(', ');
@@ -21,7 +21,7 @@ export function VoteBox({ p }: { p: P }) {
     <div className="seg vb" role="group" aria-label={T('Your opinion', 'आपकी राय')}>{(['yes', 'maybe', 'no'] as const).map(v => <Btn key={v} cls={'vbt ' + v + (my === v ? ' on' : '')} aria-pressed={my === v} act={async () => { await api('POST', `profiles/${p.code}/vote`, { v }); await done(T('Your family can see your opinion', 'आपकी राय परिवार को दिखेगी')); }}>{VW(v)}</Btn>)}</div></section>;
 }
 export function ProfilePage({ id }: { id: string }) {
-  const r = useApi<P>('profiles/' + encodeURIComponent(id)), [see, set] = useState(''), { cmp } = useStore();
+  const r = useApi<P>('profiles/' + encodeURIComponent(id)), [see, set] = useState('');
   return <Ready of={r}>{p => { const c = p.card, d = p.d, big = p.photos.find(x => x.id === see) || p.photos[0], ab = d.about;
     const cr = p.crit && [`${p.crit.a1}–${p.crit.a2} ${T('yrs', 'वर्ष')}`, `${height(p.crit.h1)}–${height(p.crit.h2)}`, p.crit.marital.split(',').filter(Boolean).map(W).join(' / '), p.crit.diet === 'Any' ? '' : W(p.crit.diet), p.crit.religion === 'Any' ? '' : relig(p.crit.religion), p.crit.community, p.crit.inc ? inr(p.crit.inc) + '+' : ''];
     return <div className="prof"><div className="pl"><div className="hero"><Photo src={big?.full || null} blur={p.blur} alt={p.name} eager />{!big && !p.own && c && <AskPhoto c={c} />}</div>
@@ -37,7 +37,7 @@ export function ProfilePage({ id }: { id: string }) {
         <KV t={T('Birth and lifestyle', 'जन्म और रहन-सहन')} i="kundali" l={[[T('Born', 'जन्म'), j(dstr(p.born.dob), tstr(p.born.tob), p.born.pob)], [T('Religion', 'धर्म'), relig(d.religion)], [T('Community', 'समाज'), j(d.community, W(d.culture))], [T('Gotra', 'गोत्र'), d.gotra], [T('Manglik', 'मांगलिक'), W(d.manglik)], [T('Mother tongue', 'मातृभाषा'), W(d.mt)], [T('Food', 'खान-पान'), W(d.diet)], [T('Drink, smoke', 'शराब, सिगरेट'), j(W(d.drink), W(d.smoke))], [T('Height, build', 'कद, शरीर'), j(height(p.h), W(d.body), W(d.complexion), d.physical === 'Normal' ? '' : W(d.physical))]]} />
         {cr && <section className="box"><h3><Ic n="filter" />{T('Looking for', 'कैसा रिश्ता चाहते हैं')}</h3><p>{j(...cr)}</p></section>}
         {p.social.any && <section className="box"><h3><Ic n="share" />{T('Social profiles', 'सोशल प्रोफ़ाइल')}</h3>{p.social.locked ? <p className="lockrow"><Ic n="lock" /> {T('Shown with Premium or after the interest is accepted.', 'प्रीमियम में या रिश्ता स्वीकार होने पर दिखेगी।')}</p> : <dl className="kv">{p.social.linkedin && <div><dt>LinkedIn</dt><dd>{web(p.social.linkedin)}</dd></div>}{p.social.instagram && <div><dt>Instagram</dt><dd>{web(p.social.instagram)}</dd></div>}</dl>}</section>}</div>
-      {c && <aside className="pr"><VoteBox p={p} />{c.guna !== null && c.g !== S.me!.profile.gender && <section className="box"><h3>{T('Kundali match', 'कुंडली मिलान')}</h3><p className="gt"><b>{c.guna}</b>/36 {T('guna', 'गुण')}</p><LinkBtn to={'/kundali/' + c.id} icon="kundali">{T('See all eight', 'आठों देखें')}</LinkBtn></section>}<div className="acts col"><Btn icon="download" act={() => download(p.code)}>{T('Download biodata', 'बायोडाटा डाउनलोड')}</Btn>{on('compare') && <Btn icon="compare" cls={cmp.includes(c.id) ? 'on' : ''} aria-pressed={cmp.includes(c.id)} act={() => toggleCmp(c.id, cmp)}>{cmp.includes(c.id) ? T('Added to compare', 'तुलना में है') : T('Compare', 'तुलना करें')}</Btn>}</div></aside>}</div>; }}</Ready>;
+      {c && <aside className="pr"><VoteBox p={p} />{c.guna !== null && c.g !== S.me!.profile.gender && <section className="box"><h3>{T('Kundali match', 'कुंडली मिलान')}</h3><p className="gt"><b>{c.guna}</b>/36 {T('guna', 'गुण')}</p><LinkBtn to={'/kundali/' + c.id} icon="kundali">{T('See all eight', 'आठों देखें')}</LinkBtn></section>}<div className="acts col"><Btn icon="download" act={() => download(p.code)}>{T('Download biodata', 'बायोडाटा डाउनलोड')}</Btn></div></aside>}</div>; }}</Ready>;
 }
 
 /** Without login: from a link a family sent to a relative, or from Google when the candidate allows it. */

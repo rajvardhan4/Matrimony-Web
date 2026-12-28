@@ -108,7 +108,6 @@ R('POST', 'search', 'member', async c => { const b = B(c, { q: x => shape(QUERY,
 R('GET', 'saved', 'member', async c => saved.saved(c.v));
 R('POST', 'saved', 'member', async c => { const b = B(c, { name: str(120, 1), q: x => shape(QUERY, x) }); return saved.save(c.v, b.name, b.q as view.Query); });
 R('DELETE', 'saved/:id', 'member', async c => { await saved.drop(c.v, num(c)); return OK; });
-R('GET', 'compare', 'member', async c => { await access.needAddon('compare'); return view.byCodes(c.v, list(null, 3)(c.q.get('ids'), 'profiles')); });
 R('GET', 'profiles/:id', 'member', async c => view.profile(c.v, id(c)));
 R('GET', 'profiles/:id/history', 'member', async c => view.history(c.v, id(c)));
 R('GET', 'profiles/:id/biodata.pdf', 'member', async c => { await limit('pdf:' + c.v.mid, 40, 36e5); const f = await bio.pdf(c.v, id(c)); return new File(f.data, 'application/pdf', 'private, no-store', f.name); });

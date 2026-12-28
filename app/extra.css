@@ -35,28 +35,37 @@ h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0
 .adm .mtop{display:flex;align-items:center;justify-content:space-between;padding-left:8px}.adm .side nav :is(button,a){flex-direction:row;gap:12px;padding:0 12px;min-height:48px;font-size:1em;text-align:left}.adm .side .cnt{position:static;margin-left:auto}}
 /* ---------- every screen size: nothing may stick out of its box or be cut ---------- */
 .host{overflow-wrap:break-word}.btn{max-width:100%}.pc>footer .acts{flex-wrap:wrap}
-.clt{min-width:0;grid-template-columns:minmax(0,1fr)}.clist,.cmini{container-type:inline-size}
-@container (max-width:315px){.cl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.cl .clt b,.cl.un .clt b{padding-right:0;white-space:normal}.cl .clw,.cl.un .clw{padding-right:0;white-space:normal;flex-wrap:wrap;gap:0 5px}.cl.un .clm{padding-right:0}.cl .clx{position:static;grid-column:2;display:flex;align-items:center;gap:10px}.cl.un .cnt{margin:0}}
 @media (max-width:759px){
 .dv .qc footer .btn{flex:1 1 auto;white-space:nowrap;padding-inline:.7em}.dv .seg.tabs :is(button,a){flex:1 0 auto}.adm td>*{justify-self:start}.dv .thn b{white-space:normal}
 .from{position:relative}.from>.ib{position:absolute;right:4px;top:4px}.from:has(>.ib)>div::before{content:'';float:right;width:38px;height:36px}}
 @media (max-width:480px){.tag{white-space:normal;max-width:100%}.dv .fld :is(input,select){padding-inline:.55em}
 .fmem li{flex-wrap:wrap}.fmem li>span:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding-left:66px}.fmem li>span:last-child br{display:none}}
 @media (max-width:400px){.dv .upl{gap:14px}.dv .upl .pic{width:80px;height:80px}.dv .upl .btn{white-space:nowrap;padding-inline:.7em}}
-input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[tabindex="-1"]:focus-visible{outline:0}.cmpb{max-width:calc(100% - 16px)}
-@media (max-width:374px){.dv .grid2{grid-template-columns:minmax(0,1fr)}.cmpb{padding:8px 10px;gap:8px}.cmpb>span:not(.face){display:none}.dv .pc>footer .acts .btn{padding-inline:.5em}.dv .seg.tabs :is(button,a){font-size:.86em;padding-inline:.35em}.ltop .btn{padding-inline:8px;font-size:13px}.ltop .lg b,.ltop b{font-size:16px}.dv .lhero{padding:24px 18px}}
+input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[tabindex="-1"]:focus-visible{outline:0}
+@media (max-width:374px){.dv .grid2{grid-template-columns:minmax(0,1fr)}.dv .pc>footer .acts .btn{padding-inline:.5em}.dv .seg.tabs :is(button,a){font-size:.86em;padding-inline:.35em}.ltop .btn{padding-inline:8px;font-size:13px}.ltop .lg b,.ltop b{font-size:16px}.dv .lhero{padding:24px 18px}}
 .lg b{white-space:nowrap}
 @media (max-width:374px){.ahdr{gap:8px;padding-inline:6px 12px}.ahdr .lg{font-size:.92em}.ahdr .mut{font-size:.88em}.dtop{gap:12px}.dtop>:first-child{width:64px;height:64px}.dtop :is(h2,h3){font-size:1.05em}.drawer{padding-inline:16px}}
 @media (max-width:359px){.dv .land{padding-inline:12px}.land .ltop{flex-wrap:wrap}}
 /* A phone held sideways: keep room for the messages and the box to write in. */
-@media (max-height:500px){.wrap:has(.p-chat) .hdr,.cmpz .qk,.whor{display:none}.dv .th{padding-block:3px}.dv .cmpz{padding-block:6px;gap:5px}.dv .cmpz .ci .ib{height:44px}.dv .cmpz .ci textarea{min-height:44px;max-height:66px}.dv .cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}.dv .p-chat,.dv .p-chats{padding-block:8px}}
+@media (max-height:500px){.wrap:has(.p-chat) .hdr,.cmpz :is(.qk,.as){display:none}.dv .th{padding-block:3px}.dv .cmpz{padding-block:6px;gap:5px}.dv .cmpz .ci .ib{height:44px}.dv .cmpz .ci textarea{min-height:44px;max-height:66px}.dv .cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}.dv .p-chat,.dv .p-chats{padding-block:8px}}
 /* A card without a photo: "Ask for a photo" sits on the empty circle, not hidden behind it. */
 .dv .pc .pic>.mini,.dv .int .pic>.mini{position:absolute;inset:0;margin:auto;width:auto;height:44px;min-height:0;border:0;background:none;box-shadow:none;padding:0 8px;font-size:13px;line-height:1.2;font-weight:700;color:var(--ac);white-space:normal;text-align:center;justify-content:center;align-items:center;display:flex}
 /* The name in the top bar stays clear of the buttons beside it on the smallest phones. */
 @media (max-width:374px){:is(.atop,.ahdr,.mtop,.ltop) .lg{gap:6px}:is(.atop,.mtop) .lg b{font-size:18px;letter-spacing:-.02em}}
-/* ---------- two chats with every profile: the person and the family ---------- */
-.chf{position:relative;flex:none;display:inline-flex}.chf>.ic{position:absolute;right:-2px;bottom:-1px;width:23px;height:23px;padding:3px;border-radius:50%;background:var(--parent);color:#fff;border:2px solid var(--sf);stroke-width:2.2}
-.whor{flex:none;display:flex;gap:9px;align-items:center;padding:7px 18px;border-bottom:1px solid var(--ln);background:var(--sf);color:var(--mut);font-size:.9em;line-height:1.35}.whor .ic{width:18px;height:18px;flex:none}@media (max-width:759px){.dv .whor{padding:6px 14px}}
+/* ---------- two chats with every profile: the person (pink, their photo) and the family (blue, the family sign) ---------- */
+.cfam{width:var(--s);height:var(--s);border-radius:50%;flex:none;position:relative;display:inline-grid;place-items:center;background:var(--parent);color:#fff}.cfam>.ic{width:52%;height:52%;stroke-width:2}.cfam>.face{position:absolute;right:-5px;bottom:-3px;outline:2px solid var(--sf)}
+.clist,.cmini{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:12px;align-content:start}.cg{background:var(--sf);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+.cl{position:relative;display:flex;align-items:center;gap:13px;padding:13px 14px;color:inherit;text-align:left}.cl:hover{background:var(--soft)}.cl+.cl::before{content:'';position:absolute;inset:0 14px auto 79px;height:1px;background:var(--ln)}
+.cl.on{background:var(--selfbg);box-shadow:inset 4px 0 0 var(--self)}.cl.on.family{background:var(--parentbg);box-shadow:inset 4px 0 0 var(--parent)}
+.clt{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;line-height:1.35}.clr{display:flex;align-items:baseline;gap:10px}.clr>:first-child{flex:1;min-width:0}.clr>b{font-size:1.06em}.clr>small{color:var(--mut);white-space:nowrap}
+.clm{color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.clm .self{color:var(--self)}.clm .parent{color:var(--parent)}.clm .sib{color:var(--sib)}.cl.un .clm{color:var(--ink);font-weight:600}
+@container (max-width:290px){.cl{gap:11px;padding:12px 11px}.cl+.cl::before{left:74px;right:11px}.clr{flex-wrap:wrap;gap:0 10px}.clr>b:first-child{flex:0 1 auto}}
+.cmini .cg{box-shadow:none;border-radius:16px}
+.thr{container-type:inline-size}@media (max-width:374px){.dv .cmpz .ci textarea{padding-inline:9px}}@container (max-width:520px){.cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}}
+.dv .th{gap:6px;border:0}.dv .th.person{background:var(--selfbg)}.dv .th.family{background:var(--parentbg)}.dv .thn small{white-space:normal;color:var(--ink);opacity:.8;line-height:1.3}
+.cin{align-self:center;display:grid;justify-items:center;gap:7px;max-width:440px;padding:4px 8px 6px;text-align:center;color:var(--mut);line-height:1.4;font-size:.96em}.cin:only-child{margin:auto}.cin>b{color:var(--ink);font-size:1.2em}.cin p{margin:0;text-wrap:balance}
+.cin ul{list-style:none;margin:2px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.cin li{display:flex;align-items:center;gap:7px;padding:2px 14px 2px 3px;border-radius:22px;background:var(--sf);color:var(--ink);font-weight:650}.cin small{color:var(--mut);font-weight:500;margin-left:2px}
+.btn.fam{background:var(--parent);border-color:var(--parent);color:#fff}.btn.fam:hover{filter:brightness(1.1)}
 .acts.two .btn{white-space:normal}.pc>footer .acts.two .btn{white-space:normal}@media (max-width:759px){.dv .acts.two .btn{flex:1 1 auto}}
 /* ---------- photos and files in a chat ---------- */
 .cpic{display:block;width:min(230px,54vw);aspect-ratio:1;border:0;padding:0;margin:2px 0 4px;border-radius:14px;overflow:hidden;background:var(--soft)}.cpic img{display:block;width:100%;height:100%;object-fit:cover}

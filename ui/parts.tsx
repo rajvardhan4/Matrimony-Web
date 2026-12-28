@@ -7,7 +7,7 @@ import { height, type Room } from '../lib/lists.ts';
 import { api, refresh, useApi, words } from './api.ts';
 import { Ic, Logo } from './icons.tsx';
 import { ago, inr, LG, poss, T, W } from './lang.ts';
-import { back, closeSheet, fail, go, openSheet, S, say, setCmp, useStore } from './store.ts';
+import { back, closeSheet, fail, go, openSheet, S, say } from './store.ts';
 import { InterestSheet, MoreSheet } from './sheets.tsx';
 
 /* ---------- buttons and links ---------- */
@@ -38,6 +38,8 @@ export const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const Img = ({ src, alt = '', eager }: { src: string; alt?: string; eager?: boolean }) => { const [bad, set] = useState(''); return bad === src ? <span className="ph nophoto"><Ic n="user" /></span> : <img className="pt" src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => set(src)} />; };
 export const Face = ({ src, cls = 'plain', s = 44 }: { src: string | null; cls?: string; s?: number }) => <span className={'face ' + cls} style={{ '--s': s + 'px' } as React.CSSProperties}>{src ? <Img src={src} /> : <span className="ph nophoto"><Ic n="user" /></span>}</span>;
 export const WFace = ({ w, s = 36 }: { w: Who | null; s?: number }) => w ? <Face src={w.f} cls={relCls(w)} s={s} /> : <span className="face plain teamf" style={{ '--s': s + 'px' } as React.CSSProperties}><Logo s={s * .62} /></span>;
+/** The sign of a chat, the same everywhere: the person is their own photo, the family is a blue circle, so the two are never mixed up. mini = the small photo of the son or daughter, where the family stands alone. */
+export const ChatPic = ({ room, src, s = 52, mini }: { room: Room; src: string | null; s?: number; mini?: boolean }) => room === 'person' ? <Face src={src} s={s} /> : <span className="cfam" style={{ '--s': s + 'px' } as React.CSSProperties}><Ic n="users" />{mini && src && <Face src={src} s={Math.round(s * .46)} />}</span>;
 export const famOf = (c: { first: string; solo: boolean }) => c.solo ? c.first : T(`${poss(c.first)} family`, `${c.first} का परिवार`);
 /** The two chats have one name everywhere: the person, or the family. */
 /** to = the Hindi form before को and से */
@@ -69,7 +71,7 @@ export function Actions({ c, big }: { c: C; big?: boolean }) {
   const B = big ? 'big' : '', i = c.i, k = S.me!.profile.first, self = S.me!.me.self;
   if (c.block) return <div className="acts"><Btn cls={B} icon="block" act={() => mark(c, 'block', false)}>{T('Unblock', 'अनब्लॉक करें')}</Btn></div>;
   if (!i) return c.g === S.me!.profile.gender ? null : <div className="acts"><Btn cls={'pri ' + B} icon="heart" act={() => live() && may('send') && openSheet(T(`Send interest to ${c.first}`, `${c.first} को रिश्ता भेजें`), <InterestSheet c={c} />)}>{T('Send interest', 'रिश्ता भेजें')}</Btn></div>;
-  if (i.st === 'accepted') return <div className="acts two">{chatsOf(c).map((r, n) => <LinkBtn key={r} to={`/chat/${c.id}/${r}`} cls={(n ? '' : 'pri ') + B} icon={r === 'family' ? 'users' : 'chat'}>{r === 'family' ? T('Chat with family', 'परिवार से बात') : T(`Chat with ${c.first}`, `${c.first} से बात`)}</LinkBtn>)}</div>;
+  if (i.st === 'accepted') return <div className="acts two">{chatsOf(c).map(r => <LinkBtn key={r} to={`/chat/${c.id}/${r}`} cls={(r === 'family' ? 'fam ' : 'pri ') + B} icon={r === 'family' ? 'users' : 'chat'}>{r === 'family' ? T('Chat with family', 'परिवार से बात') : T(`Chat with ${c.first}`, `${c.first} से बात`)}</LinkBtn>)}</div>;
   if (i.mine) return i.st === 'declined' ? <p className="st no"><Ic n="x" /> {T('They declined politely', 'उन्होंने मना कर दिया')}, {byline(i.ans)}</p> : <><p className="st"><Ic n="clock" /> <span>{T(`Interest sent by ${byline(i.by)}, ${ago(i.t)}`, `${byline(i.by)} ने भेजा, ${ago(i.t)}`)}</span></p><div className="acts"><Btn cls={B} icon="bell" act={async () => { await api('POST', `interests/${i.id}/remind`); await done(T('Reminder sent', 'याद दिला दिया')); }}>{i.rem ? T(`Reminded ${i.rem}×`, `${i.rem} बार याद दिलाया`) : T('Send reminder', 'याद दिलाएँ')}</Btn><Btn cls={'quiet ' + B} icon="undo" act={async () => { await api('POST', `interests/${i.id}/cancel`); await done(T('Interest taken back', 'वापस ले लिया')); }}>{T('Cancel interest', 'वापस लें')}</Btn></div></>;
   if (i.st === 'declined') return <><p className="st no"><Ic n="x" /> {T('Declined by', 'मना किया:')} {byline(i.ans)}</p>{i.wait && !self ? <p className="st ask"><Ic n="clock" /> {T(`Waiting for ${poss(k)} OK.`, `${k} की हाँ बाकी है।`)}</p> : <div className="acts"><Btn cls={B} icon="undo" act={() => answer(i, true)}>{T('Accept again', 'फिर से स्वीकारें')}</Btn></div>}</>;
   if (i.wait && on('vote')) return self ? <><p className="st ask"><WFace w={i.wait} s={26} /> <span>{T(`${byline(i.wait)} said yes. The final word is yours.`, `${byline(i.wait)} ने हाँ कहा। आख़िरी फ़ैसला आपका।`)}</span></p><div className="acts"><Btn cls={'pri ' + B} icon="check" act={() => answer(i, true)}>{T('Yes, accept', 'हाँ, स्वीकार')}</Btn><Btn cls={B} icon="x" act={() => answer(i, false)}>{T('No', 'नहीं')}</Btn></div></>
@@ -80,7 +82,6 @@ export async function mark(c: { id: string; name: string }, k: 'fav' | 'short' |
   await api('POST', `profiles/${c.id}/mark`, { k, on: o }); closeSheet(); if (k === 'block' && o) go('/matches/partner');
   await done({ fav: o ? T('Added to favourites', 'मनपसंद में रखा') : T('Removed from favourites', 'मनपसंद से हटाया'), short: o ? S.me!.profile.solo ? T('Shortlisted', 'चुन लिया') : T('Shortlisted for the whole family', 'पूरे परिवार की सूची में रखा') : T('Removed from shortlist', 'सूची से हटाया'), ignore: o ? T('Moved to Ignored', 'छोड़े हुए में रखा') : T('Back in your matches', 'वापस आ गया'), block: o ? T('Blocked', 'ब्लॉक किया') : T('Unblocked', 'अनब्लॉक किया') }[k]);
 }
-export function toggleCmp(id: string, l: string[]) { if (l.includes(id)) setCmp(l.filter(x => x !== id)); else if (l.length >= 3) say(T('Three profiles at most', 'ज़्यादा से ज़्यादा तीन')); else setCmp([...l, id]); }
 
 /* ---------- family opinion ---------- */
 export const VW = (v: string) => ({ yes: T('Yes', 'हाँ'), maybe: T('Thinking', 'सोच रहे'), no: T('No', 'नहीं') } as Record<string, string>)[v];
@@ -95,13 +96,13 @@ const ShutCard = ({ c, eager }: { c: C; eager?: boolean }) => <article className
   <footer><div className="acts"><Btn icon="lock" act={whyShut}>{T('Opens after approval', 'मंज़ूरी के बाद खुलेगा')}</Btn></div></footer></article>;
 export const Card = (x: { c: C; best?: boolean; int?: boolean; eager?: boolean }) => x.c.locked ? <ShutCard c={x.c} eager={x.eager} /> : <OpenCard {...x} />;
 function OpenCard({ c, best, int, eager }: { c: C; best?: boolean; int?: boolean; eager?: boolean }) {
-  const { cmp } = useStore(), i = int && c.i && !c.i.mine ? c.i : null, by = i?.by || null;
+  const i = int && c.i && !c.i.mine ? c.i : null, by = i?.by || null;
   return <article className={`pc ${i ? 'pi' : ''} ${best ? 'best' : ''}`}><CardPic c={c} eager={eager} />
     <div className="pcb">{best && <p className="bst"><Ic n="star" />{T('Best match today', 'आज का सबसे अच्छा रिश्ता')}</p>}<h3><A to={'/profile/' + c.id} className="lk">{c.name}</A> <Ver v={c.ver} /></h3>
       <p className="fx">{c.age} {T('yrs', 'वर्ष')}, {height(c.h)}{c.marital === 'Unmarried' ? '' : ', ' + W(c.marital)}</p>
       <ul className="pcl"><li><Ic n="pin" /><span>{c.city}</span></li><li><Ic n="work" /><span>{[c.job, c.inc ? inr(c.inc) : ''].filter(Boolean).join(', ')}</span></li>{!i && c.edu && <li><Ic n="edu" /><span>{c.edu}</span></li>}</ul>
       {i ? <div className={'from ' + relCls(by)}><WFace w={by} s={38} /><div><b>{by!.n}</b> <Tag w={by} /> <small>{ago(i.t)}</small>{i.msg ? <p>{i.msg}</p> : <p className="mut">{T('Sent an interest', 'रिश्ता भेजा है')}</p>}</div></div> : <><div className="row">{c.g !== S.me!.profile.gender && <span className="mpc">{c.pct}% {T('match', 'मेल')}</span>}<Guna c={c} /><span className="mut sm seen">{seenTxt(c.seen)}</span></div><Votes c={c} /></>}</div>
-    <footer><Actions c={c} /><div className="marks"><Ib icon="bookmark" label={c.short ? T('Shortlisted', 'चुना हुआ') : T('Shortlist', 'चुनें')} on={c.short} act={() => mark(c, 'short', !c.short)} />{on('compare') && <Ib icon="compare" label={T('Compare', 'तुलना')} on={cmp.includes(c.id)} act={() => toggleCmp(c.id, cmp)} />}<Ib icon="dots" label={T('More', 'और')} act={() => openSheet(c.name, <MoreSheet c={c} />)} /></div></footer></article>;
+    <footer><Actions c={c} /><div className="marks"><Ib icon="bookmark" label={c.short ? T('Shortlisted', 'चुना हुआ') : T('Shortlist', 'चुनें')} on={c.short} act={() => mark(c, 'short', !c.short)} /><Ib icon="dots" label={T('More', 'और')} act={() => openSheet(c.name, <MoreSheet c={c} />)} /></div></footer></article>;
 }
 /** Long lists come in parts of 20 with one big "Show more" button. */
 export function Pages({ path, body, int, none, total }: { path: (p: number) => string; body?: (p: number) => unknown; int?: boolean; none: ReactNode; total?: (n: number) => void }) {

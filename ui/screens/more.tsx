@@ -1,6 +1,5 @@
-/* Compare, meetings, notifications, Premium, settings, help, and the "Me" menu. */
+/* Meetings, notifications, Premium, settings, help, and the "Me" menu. */
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Card as C } from '../../server/data/view.ts';
 import type { meets as meetsF } from '../../server/data/chat.ts';
 import type { notifs as notifF } from '../../server/data/notify.ts';
 import type { plan as planF } from '../../server/data/premium.ts';
@@ -10,20 +9,13 @@ import * as L from '../../lib/lists.ts';
 import { notifText } from '../../lib/notif.ts';
 import { api, forget, refresh, useApi } from '../api.ts';
 import { Ic } from '../icons.tsx';
-import { ago, inr, LG, poss, rs, T, W, when } from '../lang.ts';
-import { closeSheet, fail, go, openSheet, S, say, setCmp, useStore } from '../store.ts';
-import { A, Actions, addPhotos, Area, Btn, byline, done, Empty, Face, famOf, Head, Ib, LinkBtn, on, Ready, relWord, Seg, SeeMatches, Sel, Sw, useAct, Votes, WFace } from '../parts.tsx';
+import { ago, LG, poss, rs, T, W, when } from '../lang.ts';
+import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
+import { A, addPhotos, Area, Btn, byline, done, Empty, Face, famOf, Head, LinkBtn, on, Ready, relWord, Seg, Sel, Sw, useAct, WFace } from '../parts.tsx';
 import { ChangeSheet, DeleteSheet, PasswordSheet, whoMeets } from '../sheets.tsx';
 import { MeetState } from './chat.tsx';
 
 const dstamp = (t: number) => new Date(t).toLocaleDateString(LG === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-
-export function Compare() {
-  const { cmp } = useStore(), r = useApi<C[]>(cmp.length ? 'compare?ids=' + cmp.join(',') : null); if (!on('compare')) return <Empty t={T('Compare is switched off', 'तुलना बंद है')} d=""><SeeMatches /></Empty>;
-  const R: [string, (c: C) => ReactNode][] = [[T('Age', 'उम्र'), c => c.age], [T('Height', 'कद'), c => L.height(c.h)], [T('City', 'शहर'), c => c.city], [T('Education', 'पढ़ाई'), c => c.edu], [T('Work', 'काम'), c => c.job], [T('Income', 'आय'), c => inr(c.inc)], [T('Family', 'परिवार'), c => c.fam.split(', ').filter(Boolean).map(W).join(', ')], [T('Father', 'पिता'), c => c.fjob], [T('Community', 'समाज'), c => c.community], [T('Gotra', 'गोत्र'), c => c.gotra], [T('Manglik', 'मांगलिक'), c => W(c.manglik)], [T('Guna', 'गुण'), c => c.guna === null ? T('Not known', 'पता नहीं') : c.guna + '/36'], [T('Match', 'मेल'), c => c.pct + '%'], ...(on('vote') && !S.me!.profile.solo ? [[T('Family says', 'घर की राय'), (c: C) => c.votes.length ? <Votes c={c} /> : T('Not yet', 'अभी नहीं')] as [string, (c: C) => ReactNode]] : [])];
-  const head = <Head t={T('Compare', 'तुलना')} d={T('Add up to three profiles.', 'तीन प्रोफ़ाइल तक जोड़ें।')} />, none = <>{head}<Empty t={T('Nothing to compare yet', 'अभी तुलना के लिए कुछ नहीं')} d={T('Tap the compare icon on any profile.', 'किसी प्रोफ़ाइल पर तुलना का निशान दबाएँ।')}><SeeMatches /></Empty></>;
-  if (!cmp.length) return none; return <Ready of={r}>{all => { const l = all.filter(c => cmp.includes(c.id)); return l.length ? <>{head}<div className="tw" tabIndex={0} role="region" aria-label={T('Compare', 'तुलना')}><table className="cmpt"><thead><tr><td />{l.map(c => <th key={c.id} scope="col"><Face src={c.pic} s={72} /><A className="lk" to={'/profile/' + c.id}>{c.name}</A><Ib icon="x" label={T(`Remove ${c.name}`, `हटाएँ: ${c.name}`)} act={() => setCmp(cmp.filter(x => x !== c.id))} /></th>)}</tr></thead><tbody>{R.map(x => <tr key={x[0]}><th scope="row">{x[0]}</th>{l.map(c => <td key={c.id}>{x[1](c) || T('Not shared', 'नहीं बताया')}</td>)}</tr>)}<tr><td />{l.map(c => <td key={c.id}><Actions c={c} /></td>)}</tr></tbody></table></div></> : none; }}</Ready>;
-}
 
 export function Meets() {
   const r = useApi<Awaited<ReturnType<typeof meetsF>>>('meets');
@@ -104,7 +96,7 @@ export function Help() {
 /* ---------- the "Me" page of the phone, also behind the name at the top right ---------- */
 export function Menu() {
   const m = S.me!, me = m.me, { run } = useAct(() => addPhotos(false, !me.self)), { run: out } = useAct(logout);
-  const M: [string, string, string][] = [['user', T('My profile', 'मेरा प्रोफ़ाइल'), '/profile/' + m.profile.code], ['edit', T('Edit profile', 'प्रोफ़ाइल बदलें'), '/edit'], ['camera', T('Photos', 'फ़ोटो'), '/photos'], ['filter', T('Partner criteria', 'कैसा रिश्ता चाहिए'), '/criteria'], ['users', T('Family', 'परिवार'), '/family'], ['search', T('Search', 'खोजें'), '/search'], ['kundali', T('Kundali match', 'कुंडली मिलान'), '/kundali'], ...(on('meet') ? [['cal', T('Meetings', 'मुलाक़ात'), '/meets'] as [string, string, string]] : []), ...(on('compare') ? [['compare', T('Compare', 'तुलना'), '/compare'] as [string, string, string]] : []), ['crown', T('Premium', 'प्रीमियम'), '/plan'], ['star', T('Success stories', 'सफल रिश्ते'), '/stories'], ['gear', T('Settings', 'सेटिंग'), '/settings'], ['help', T('Help', 'मदद'), '/help']];
+  const M: [string, string, string][] = [['user', T('My profile', 'मेरा प्रोफ़ाइल'), '/profile/' + m.profile.code], ['edit', T('Edit profile', 'प्रोफ़ाइल बदलें'), '/edit'], ['camera', T('Photos', 'फ़ोटो'), '/photos'], ['filter', T('Partner criteria', 'कैसा रिश्ता चाहिए'), '/criteria'], ['users', T('Family', 'परिवार'), '/family'], ['search', T('Search', 'खोजें'), '/search'], ['kundali', T('Kundali match', 'कुंडली मिलान'), '/kundali'], ...(on('meet') ? [['cal', T('Meetings', 'मुलाक़ात'), '/meets'] as [string, string, string]] : []), ['crown', T('Premium', 'प्रीमियम'), '/plan'], ['star', T('Success stories', 'सफल रिश्ते'), '/stories'], ['gear', T('Settings', 'सेटिंग'), '/settings'], ['help', T('Help', 'मदद'), '/help']];
   return <><div className="mehead"><button type="button" className="camf" onClick={run} aria-label={T('Change my photo', 'मेरी फ़ोटो बदलें')}><WFace w={me} s={72} /><i><Ic n="camera" s={16} /></i></button><div><h1>{me.name}</h1>{!me.self && <p>{T(`${poss(me.k)} ${relWord(me.r)}`, `${me.k} ${me.r === 'sister' ? 'की' : 'के'} ${relWord(me.r)}`)}</p>}<p className="mut">{m.profile.code}{m.profile.prem ? ', Premium' : ''}</p></div></div><div className="row lkk"><Btn lang={LG === 'en' ? 'hi' : 'en'} act={() => setLang(LG === 'en' ? 'hi' : 'en')}>{LG === 'en' ? 'हिंदी में देखें' : 'View in English'}</Btn></div>
     <nav className="menu box" aria-label={T('Me', 'मैं')}>{M.map(x => <A key={x[2]} to={x[2]}><Ic n={x[0]} />{x[1]}<i><Ic n="right" /></i></A>)}<button type="button" onClick={out}><Ic n="logout" />{T('Log out', 'लॉगआउट')}<i><Ic n="right" /></i></button></nav></>;
 }

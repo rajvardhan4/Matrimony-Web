@@ -6,15 +6,15 @@ import type { Who } from '../../server/data/people.ts';
 import type { Room } from '../../lib/lists.ts';
 import { api, refresh, useApi } from '../api.ts';
 import { Ic } from '../icons.tsx';
-import { clock, dayOf, poss, T, W, when } from '../lang.ts';
+import { clock, dayOf, T, W, when } from '../lang.ts';
 import { chatOpen } from '../live.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, Btn, byline, chatName, done, Empty, Face, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, Tag, useAct, WFace } from '../parts.tsx';
+import { A, Btn, byline, chatName, ChatPic, done, Empty, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, Tag, useAct, WFace } from '../parts.tsx';
 import { MoreSheet, openMeet, whoMeets } from '../sheets.tsx';
 import type { Card } from '../../server/data/view.ts';
-import { ChatLine } from './home.tsx';
+import { ChatCards } from './home.tsx';
 
-const ChatList = ({ cur }: { cur?: string }) => { const r = useApi<ChatRow[]>('chats'); return <nav className="clist" aria-label={T('Messages', 'संदेश')}><Ready of={r}>{l => l.length ? <>{l.map(c => <ChatLine key={c.id + c.room} c={c} cur={cur === c.id + '/' + c.room} />)}</> : <Empty t={T('No chats yet', 'अभी कोई बातचीत नहीं')} d={T('When an interest is accepted, you can write here to the person or to the family.', 'रिश्ता स्वीकार होने पर यहाँ उनसे या उनके परिवार से बात कर सकेंगे।')} />}</Ready></nav>; };
+const ChatList = ({ cur }: { cur?: string }) => { const r = useApi<ChatRow[]>('chats'); return <nav className="clist" aria-label={T('Messages', 'संदेश')}><Ready of={r}>{l => l.length ? <ChatCards l={l} cur={cur} /> : <Empty t={T('No chats yet', 'अभी कोई बातचीत नहीं')} d={T('When an interest is accepted, you can write here to the person or to the family.', 'रिश्ता स्वीकार होने पर यहाँ उनसे या उनके परिवार से बात कर सकेंगे।')} />}</Ready></nav>; };
 export function Chats() {
   const l = useApi<ChatRow[]>('chats').data;
   return S.narrow ? <><Head t={T('Messages', 'संदेश')} /><ChatList /></> : <div className="cw"><ChatList /><section className="thr none"><Empty t={T('Choose a conversation', 'बातचीत चुनें')} d={l?.length ? T('Write to the person, or to the family. Each chat is separate.', 'उनसे बात करें, या उनके परिवार से। दोनों बातचीत अलग हैं।') : T('Accept an interest to start.', 'रिश्ता स्वीकार करके शुरू करें।')} /></section></div>;
@@ -75,7 +75,14 @@ function SendFile({ id, room, first, sent, b, pdf, name }: { id: string; room: R
 }
 
 /* ---------- the conversation ---------- */
-/** One plain sentence above the messages: who reads this chat? */
+/** A few words under the name: who sees this chat? */
+function whoSees(t: Thread, room: Room) {
+  const f = t.first, { me, profile: p } = S.me!; if (t.nobody) return T('Not joined yet', 'अभी जुड़े नहीं हैं');
+  if (room === 'person') return me.self ? T('Only you two see this', 'सिर्फ़ आप दोनों को दिखता है') : T(`Only ${f} and your family`, `सिर्फ़ ${f} और आपका परिवार`);
+  const not = [t.joined && f, !me.self && p.joined && p.first].filter(Boolean) as string[];
+  return not.length ? T(`${not.join(' and ')} ${not.length > 1 ? 'do' : 'does'} not see this`, `${not.join(' और ')} को नहीं दिखता`) : T('Parents and family', 'माता-पिता और परिवार');
+}
+/** The same in one or two plain sentences, at the start of the chat. */
 function whoReads(t: Thread, room: Room) {
   const f = t.first, self = S.me!.me.self, k = S.me!.profile.first, fam = chatName({ first: f }, 'family');
   if (t.nobody) return room === 'family' ? T(`${fam} has no login yet. They read this when they join.`, `${fam} अभी जुड़ा नहीं है। जुड़ने पर पढ़ेगा।`) : T(`${f} has no login at the moment.`, `${f} का लॉगिन अभी नहीं है।`);
@@ -99,18 +106,19 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
   const first = t.msgs[0]?.id || 0, before = (old?.msgs || []).filter(m => m.id < first), msgs = [...before, ...t.msgs], who: Record<number, Thread['who'][number]> = { ...old?.who, ...t.who }, more = old ? old.more : t.more;
   const older = async () => { const o = await api<Thread>('GET', `chats/${id}?room=${room}&before=${msgs[0].id}`); grow.current = box.current!.scrollHeight; so({ msgs: [...o.msgs, ...before], who: { ...old?.who, ...o.who }, more: o.more }); };
   const lastSeen = Object.fromEntries(t.seen.map(s => [s.n, s.last])); let lastDay = '', prev: Msg | null = null; const info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed), name = chatName(t, room);
-  return <section className="thr" aria-label={T(`Chat with ${name}`, `${chatName(t, room, true)} से बातचीत`)}><header className="th">{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadFace id={id} room={room} /><span><b>{name}</b><small>{room === 'family' ? [...new Set(t.people.map(m => m.r))].map(r => `${t.people.filter(m => m.r === r).map(m => m.n).join(', ')} (${relWord(r)})`).join(', ') || T('Parents and family', 'माता-पिता और परिवार') : T('Personal chat', 'निजी बातचीत')}</small></span></A>
+  return <section className="thr" aria-label={T(`Chat with ${name}`, `${chatName(t, room, true)} से बातचीत`)}><header className={'th ' + room}>{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room={room} s={46} /><span><b>{name}</b><small>{whoSees(t, room)}</small></span></A>
     {on('meet') && t.can && t.live && !info?.closed && <Ib icon="cal" label={T('Plan a meeting', 'समय तय करें')} act={() => openMeet(id, t.first, room)} />}<Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(name, <MoreSheet c={c} now={room} />); }} /></header>
-    {!info?.closed && <p className="whor"><Ic n={room === 'family' ? 'users' : 'lock'} /><span>{whoReads(t, room)}</span></p>}
     <div className="msgs" ref={box} tabIndex={0} role="log" aria-live="polite" aria-label={T('Messages', 'संदेश')} onScroll={e => { const b = e.currentTarget; end.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
-      {more && <Btn cls="quiet" icon="undo" act={older}>{T('Show older messages', 'पुराने संदेश देखें')}</Btn>}{!msgs.length && <p className="hello">{T('No messages here yet. Say namaste.', 'यहाँ अभी कोई संदेश नहीं। नमस्ते कहें।')}</p>}
+      {more && <Btn cls="quiet" icon="undo" act={older}>{T('Show older messages', 'पुराने संदेश देखें')}</Btn>}{!more && !info?.closed && <Start id={id} t={t} room={room} empty={!msgs.length} />}
       {msgs.map(m => { const w = who[m.by], d = dayOf(m.t), sep = d !== lastDay, cont = !sep && !!prev && prev.by === m.by && m.t - prev.t < 3e5; lastDay = d; prev = m; return w && <div key={m.id} className="mw">{sep && <p className="day"><span>{d}</span></p>}<Bubble m={m} w={w} cont={cont} first={t.first} seen={m.own ? Object.keys(lastSeen).filter(n => n && lastSeen[n] >= m.id) : []} /></div>; })}
       {ty.map(w => <div key={w.i} className={'ty ' + relCls(w)}><WFace w={w} s={28} /><b>{byline(w)}</b> {T('is typing', 'लिख रहे हैं')}<i /><i /><i /></div>)}</div>
     {info?.closed ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {room === 'family' ? T(`${t.first} now uses this profile alone.`, `${t.first} अब यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} no longer has a login.`, `${t.first} का लॉगिन अब नहीं है।`)}</p>{alt && <LinkBtn to={`/chat/${id}/${alt.k}`} cls="pri" icon={alt.k === 'family' ? 'users' : 'chat'}>{T(`Write to ${chatName(t, alt.k)}`, `${chatName(t, alt.k, true)} को लिखें`)}</LinkBtn>}</div>
       : !t.live ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('You can write as soon as our team approves your profile.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही आप लिख सकेंगे।')}</p></div>
       : t.can ? <Composer key={id + room} id={id} room={room} first={t.first} sent={() => { end.current = true; }} me={me} /> : <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।')}</p><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></div>}</section>;
 }
-const ThreadFace = ({ id, room }: { id: string; room: Room }) => { const l = useApi<ChatRow[]>('chats').data?.find(x => x.id === id), p = useApi<{ card: Card | null }>(l ? null : 'profiles/' + id).data; return <span className={'chf ' + room}><Face src={l ? l.pic : p?.card?.pic || null} s={44} />{room === 'family' && <Ic n="users" />}</span>; };
+const ThreadPic = ({ id, room, s }: { id: string; room: Room; s: number }) => { const l = useApi<ChatRow[]>('chats').data?.find(x => x.id === id), p = useApi<{ card: Card | null }>(l || room === 'family' ? null : 'profiles/' + id).data; return <ChatPic room={room} src={l ? l.pic : p?.card?.pic || null} s={s} />; };
+/** The start of every chat says in plain words who reads it, and with a family also who they are: name and relation. */
+const Start = ({ id, t, room, empty }: { id: string; t: Thread; room: Room; empty: boolean }) => <div className="cin">{empty && <><ThreadPic id={id} room={room} s={84} /><b>{chatName(t, room)}</b></>}{room === 'family' && t.people.length > 0 && <ul>{t.people.map(w => <li key={w.i}><WFace w={w} s={28} /><span>{w.n} <small>{relWord(w.r)}</small></span></li>)}</ul>}<p>{whoReads(t, room)}</p>{empty && <p>{T('No messages here yet. Say namaste.', 'यहाँ अभी कोई संदेश नहीं। नमस्ते कहें।')}</p>}</div>;
 const drafts = new Map<string, string>();
 function Composer({ id, room, first, sent, me }: { id: string; room: Room; first: string; sent: () => void; me: Who }) {
   const k = `${S.me!.me.i}:${id}:${room}`, [v, sv] = useState(() => drafts.get(k) || ''), last = useRef(0), inp = useRef<HTMLTextAreaElement>(null), set = (x: string) => { drafts.set(k, x); sv(x); };
@@ -119,8 +127,9 @@ function Composer({ id, room, first, sent, me }: { id: string; room: Room; first
   const rec = useRecorder(async (b, secs) => { await api('POST', `chats/${id}/voice?room=${room}&secs=${secs}`, b); sent(); await refresh(); });
   const { run, busy } = useAct(async () => { const x = v.trim(); if (!x) { inp.current?.focus(); return; } set(''); try { await api('POST', `chats/${id}/messages`, { room, text: x }); } catch (e) { set(x); throw e; } last.current = 0; sent(); await refresh(); inp.current?.focus(); });
   const type = (x: string) => { set(x); if (x && Date.now() - last.current > 3000) { last.current = Date.now(); void api('POST', `chats/${id}/typing`, { room }).catch(() => { }); } };
+  const to = chatName({ first }, room, true);
   return <div className={'cmpz ' + relCls(me)}>{!v && rec.secs < 0 && <div className="qk">{quick.map(q => <button type="button" key={q} className="chip" onClick={() => { set(q); inp.current?.focus(); }}>{q}</button>)}</div>}
-    <div className="as"><WFace w={me} s={34} /><span>{T('They will see this from', 'उन्हें यह नाम दिखेगा')} <b>{me.n}, {outside(me)}</b></span></div>
+    <p className="as"><span>{T('They will see this from', 'उन्हें यह नाम दिखेगा:')} <b>{me.n}, {outside(me)}</b></span></p>
     <form className="ci" onSubmit={e => { e.preventDefault(); void run(); }}>{rec.secs >= 0 ? <><span className="recl" role="status"><i />{T('Recording', 'रिकॉर्ड हो रहा है')} {mmss(rec.secs)}</span><button type="button" className="ib" onClick={rec.cancel} aria-label={T('Throw away', 'हटाएँ')}><Ic n="x" /></button><button type="button" className="ib rec" onClick={rec.stop} aria-label={T('Stop and send', 'रोकें और भेजें')}><Ic n="send" /><span>{T('Stop and send', 'रोककर भेजें')}</span></button></>
-      : <><button type="button" className="ib att" onClick={() => void chooseFile(id, room, first, sent).catch(fail)} aria-label={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')} title={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')}><Ic n="clip" /></button><textarea ref={inp} rows={1} value={v} maxLength={4000} enterKeyHint="send" placeholder={S.narrow ? T('Message', 'संदेश') : T('Type your message here', 'यहाँ संदेश लिखें')} aria-label={T(`Write to ${chatName({ first }, room)}`, `${chatName({ first }, room, true)} को लिखें`)} onChange={e => type(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />{on('voice') && !v && <button type="button" className="ib" onClick={() => void rec.start()} aria-label={T('Voice note', 'आवाज़ से')} title={T('Voice note', 'आवाज़ से')}><Ic n="mic" /><span>{T('Speak', 'बोलें')}</span></button>}<button type="submit" className="ib sendb" aria-label={T('Send', 'भेजें')} aria-busy={busy}><Ic n="send" /><span>{T('Send', 'भेजें')}</span></button></>}</form></div>;
+      : <><button type="button" className="ib att" onClick={() => void chooseFile(id, room, first, sent).catch(fail)} aria-label={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')} title={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')}><Ic n="clip" /></button><textarea ref={inp} rows={1} value={v} maxLength={4000} enterKeyHint="send" placeholder={innerWidth < 1000 ? T('Message', 'संदेश') : T(`Write to ${to}`, `${to} को लिखें`)} aria-label={T(`Write to ${to}`, `${to} को लिखें`)} onChange={e => type(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />{on('voice') && !v && <button type="button" className="ib" onClick={() => void rec.start()} aria-label={T('Voice note', 'आवाज़ से')} title={T('Voice note', 'आवाज़ से')}><Ic n="mic" /><span>{T('Speak', 'बोलें')}</span></button>}<button type="submit" className="ib sendb" aria-label={T('Send', 'भेजें')} aria-busy={busy}><Ic n="send" /><span>{T('Send', 'भेजें')}</span></button></>}</form></div>;
 }

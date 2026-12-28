@@ -9,7 +9,7 @@ import { peeked, type Viewer } from './session.ts';
 export interface Interest { id: number; mine: boolean; by: Who; st: 'pending' | 'accepted' | 'declined'; msg: string; t: number; ans: Who | null; at: number | null; wait: Who | null; rem: number }
 export interface Card {
   id: string; name: string; first: string; g: string; age: number; h: number; marital: string; city: string; state: string; country: string; job: string; inc: number; edu: string; ver: boolean; solo: boolean; joined: boolean; alone: boolean; seen: number | null; made: number;
-  pic: string | null; blur: boolean; asked: boolean; pct: number; guna: number | null; fav: boolean; short: boolean; ignore: boolean; block: boolean; votes: { w: Who; v: string }[]; i: Interest | null; community: string; gotra: string; manglik: string; fam: string; fjob: string; /** Still closed, because our team has not approved the family that looks. */ locked: boolean;
+  pic: string | null; blur: boolean; asked: boolean; pct: number; guna: number | null; fav: boolean; short: boolean; ignore: boolean; block: boolean; votes: { w: Who; v: string }[]; i: Interest | null; /** Still closed, because our team has not approved the family that looks. */ locked: boolean;
 }
 const PIC = sql`(SELECT f.id FROM photo f WHERE f.profile_id = p.id AND f.member_id IS NULL AND f.status = 'ok' ORDER BY f.is_main DESC, f.created LIMIT 1)`;
 const pctSql = (m: Me) => sql`GREATEST(30, ROUND(100 - ${missMe(m)} * 14 - (36 - IFNULL(IF(p.set_horo = 1, ${gunaSql(m)}, NULL), 26)) * 0.9))`;
@@ -35,10 +35,10 @@ export async function cards(v: Viewer, m: Me, a: Ask): Promise<Card[]> {
   if (!r.length) return [];
   const ids = r.map(x => x.id as number), int = await interestsWith(v, ids), votes = await votesOn(v, ids), blurOn = await addon('blur');
   return r.map(x => {
-    if (x.shut) return { id: code(x.id), name: code(x.id), first: code(x.id), g: x.gender, age: ageOn(x.dob), h: x.height, marital: '', city: x.country === 'India' ? x.state : x.country, state: '', country: '', job: '', inc: 0, edu: '', ver: false, solo: false, joined: false, alone: false, seen: null, made: x.approved_at || x.created, pic: pic(x.pic, 'card', true), blur: true, asked: false, pct: x.pct, guna: null, fav: false, short: false, ignore: false, block: false, votes: [], i: null, community: '', gotra: '', manglik: '', fam: '', fjob: '', locked: true };
+    if (x.shut) return { id: code(x.id), name: code(x.id), first: code(x.id), g: x.gender, age: ageOn(x.dob), h: x.height, marital: '', city: x.country === 'India' ? x.state : x.country, state: '', country: '', job: '', inc: 0, edu: '', ver: false, solo: false, joined: false, alone: false, seen: null, made: x.approved_at || x.created, pic: pic(x.pic, 'card', true), blur: true, asked: false, pct: x.pct, guna: null, fav: false, short: false, ignore: false, block: false, votes: [], i: null, locked: true };
     const i = int.get(x.id) || null, n = shownName(x as never, v.prem, !!i), mk = String(x.marks || '').split(','), con = i?.st === 'accepted', blur = blurOn && !!x.set_photo_priv && !con;
     return { id: code(x.id), name: n.name, first: n.first, g: x.gender, age: ageOn(x.dob), h: x.height, marital: x.marital, city: x.city, state: x.state, country: x.country, job: x.job, inc: x.income, edu: x.edu, ver: !!x.verified, solo: !!x.solo, joined: !!x.js, alone: !!x.solo, seen: x.set_hide_login || !x.last_active ? null : x.last_active, made: x.approved_at || x.created,
-      pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, community: x.community, gotra: x.gotra, manglik: x.manglik, fam: [x.f_type, x.f_value].filter(Boolean).join(', '), fjob: x.father_job, locked: false };
+      pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, locked: false };
   });
 }
 export async function count(v: Viewer, m: Me, where: Sql, j: Sql = none) { return (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile p ${j} WHERE ${visible(v, m)} AND ${where}`))!.n; }
@@ -122,7 +122,6 @@ function find(v: Viewer, m: Me, q: Query): Sql {
   return and(w);
 }
 export async function search(v: Viewer, q: Query, sort = 'fit', page = 0) { const m = await mine(v), where = find(v, m, q), n = await count(v, m, where); return { total: n, page, list: n ? await cards(v, m, { where, order: SORT(v, m, sort), limit: PAGE, offset: page * PAGE }) : [] }; }
-export async function byCodes(v: Viewer, codes: string[]) { const ids = codes.map(idOf).filter(Boolean).slice(0, 60); if (!ids.length) return []; const l = await cards(v, await mine(v), { where: sql`p.id IN (${ids})`, order: sql`p.id`, limit: 60 }); return ids.map(i => l.find(c => c.id === code(i))).filter((c): c is Card => !!c); }
 
 /* ---------- the profile page ---------- */
 export interface Why { ok: boolean; en: string; hi: string }

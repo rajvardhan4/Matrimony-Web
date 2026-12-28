@@ -3,7 +3,7 @@
 Read this first when somebody writes "continue".
 
 ## Done
-All 8 parts of `docs/PROMPT-website.md`: setup and permission layer; register, login, forgot, invites, photos; admin approvals; home, lists, search, profile, criteria; interests, consent, chats, voice notes, notifications; kundali, compare, meetings, opinion, notes, block, report, privacy, delete; Premium, stories, help, admin; Hindi, sizes, keyboard, speed, security, Hostinger guide.
+All 8 parts of `docs/PROMPT-website.md`: setup and permission layer; register, login, forgot, invites, photos; admin approvals; home, lists, search, profile, criteria; interests, consent, chats, voice notes, notifications; kundali, meetings, opinion, notes, block, report, privacy, delete; Premium, stories, help, admin; Hindi, sizes, keyboard, speed, security, Hostinger guide.
 
 - Start on this computer: `npm run site` (http://localhost:3100). New sample families: `npm run db:seed -- --reset`. Stop the database: `npm run db:stop`.
 - Admin → Import: profiles from a CSV file (sample file, every row checked first, then saved in steps of 100). Admin → a member → Add photo.
@@ -24,7 +24,8 @@ Nothing from the prompt. The phone app is a separate project and can use `/api/v
 - Profile code is `SB` + number. One phone on several profiles: choose the profile after the password.
 - Relations at login: Self, Parents, Brother, Sister, Other relative.
 - Free members: main photo only, shortened name, replies only. Everything opens after acceptance or with Premium.
-- Chats (28 Dec 2026, asked by the owner): no group chat and no switch on top. With every connected profile there are two separate chats in the list, **the person** and **the family**. Who reads what is decided in one place, `Place` in `server/data/access.ts`: `us` = both candidates alone, `lo`/`hi` = one candidate with the family of the other, `elders` = both families without the candidates. The candidate never learns that the other side writes to the own family, and one line above the messages says who reads along.
+- Chats (28 Dec 2026, asked by the owner): no group chat and no switch on top. With every connected profile there are two separate chats in the list, **the person** and **the family**. Who reads what is decided in one place, `Place` in `server/data/access.ts`: `us` = both candidates alone, `lo`/`hi` = one candidate with the family of the other, `elders` = both families without the candidates. The candidate never learns that the other side writes to the own family. One look everywhere (29 Dec 2026): the list has one card per profile, on top the person with their photo (pink), below it the family as a blue circle, never the same picture twice. Under the name and at the start of the chat it says who sees it.
+- Compare was removed on 29 Dec 2026, asked by the owner. The old address `/compare` leads to the matches.
 - A chat takes photos (made smaller, without location data) and PDF files up to 4 MB. Nobody outside the chat can open them, the admin cannot either.
 - Somebody who uses a profile alone has only the person chat. While the candidate has no login yet, only the family chat is there and the parents' yes counts. A profile made for a candidate who never joins is deleted after 21 days.
 - Before our team has approved a profile, it sees three good matches in full (chosen once, `profile.peek`). All others are blurred: the server sends only the Profile ID, age, height, state, match and a small blurred photo. Search filters still count for them, but nobody is found by name. It cannot send interests or write. Families it already talked to stay open. Approving a profile also approves its waiting photos.

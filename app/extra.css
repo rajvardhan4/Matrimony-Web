@@ -57,11 +57,11 @@ input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[t
 /* ---------- two chats with every profile: the person and the family ---------- */
 .chf{position:relative;flex:none;display:inline-flex}.chf>.ic{position:absolute;right:-2px;bottom:-1px;width:23px;height:23px;padding:3px;border-radius:50%;background:var(--parent);color:#fff;border:2px solid var(--sf);stroke-width:2.2}
 .whor{flex:none;display:flex;gap:9px;align-items:center;padding:7px 18px;border-bottom:1px solid var(--ln);background:var(--sf);color:var(--mut);font-size:.9em;line-height:1.35}.whor .ic{width:18px;height:18px;flex:none}@media (max-width:759px){.dv .whor{padding:6px 14px}}
-.acts.two .btn{white-space:normal}.pc>footer .acts.two .btn{white-space:normal}
+.acts.two .btn{white-space:normal}.pc>footer .acts.two .btn{white-space:normal}@media (max-width:759px){.dv .acts.two .btn{flex:1 1 auto}}
 /* ---------- photos and files in a chat ---------- */
 .cpic{display:block;width:min(230px,54vw);aspect-ratio:1;border:0;padding:0;margin:2px 0 4px;border-radius:14px;overflow:hidden;background:var(--soft)}.cpic img{display:block;width:100%;height:100%;object-fit:cover}
 .cfl{display:flex;align-items:center;gap:11px;padding:10px 12px;margin:2px 0 4px;border-radius:14px;background:var(--soft);color:var(--ink);text-decoration:none}.our .bb .cfl{background:#ffffffb3}.cfl>span{display:grid;line-height:1.3;min-width:0;flex:1}.cfl b{overflow-wrap:anywhere}.cfl small{color:var(--mut)}.cfl .ic{width:26px;height:26px;flex:none}.cfl .ic:last-child{width:20px;height:20px;color:var(--mut)}
 .cbig{display:block;max-width:100%;max-height:56vh;margin-inline:auto;border-radius:16px;object-fit:contain;background:var(--soft)}
 .cmpz .ci .ib.att{width:48px;padding:0;justify-content:center}
 /* ---------- a profile that opens after approval ---------- */
-.hid{display:block;height:.8em;width:72%;margin:.3em 0;border-radius:6px;background:var(--mut);opacity:.38;filter:blur(4px)}.hid.s{width:46%}.pcl .hid{flex:1 1 auto;max-width:72%}.pcl .hid.s{max-width:46%}.pc.shut .nophoto{height:100%}
+.hid{display:block;height:.8em;width:72%;margin:.3em 0;border-radius:6px;background:var(--mut);opacity:.38;filter:blur(4px)}.hid.s{width:46%}.pcl .hid{flex:1 1 auto;max-width:72%}.pcl .hid.s{max-width:46%}.pc.closed .nophoto{height:100%}.pc.closed>footer .acts .btn{white-space:normal;font-size:.92em;padding-inline:.5em}

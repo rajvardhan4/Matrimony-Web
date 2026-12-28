@@ -59,7 +59,7 @@ CSV se aaye member ke liye: Admin → **Import** se CSV save karein → **Approv
 
 ## 5. Update
 
-GitHub ki `main` branch mein naya code jaate hi Vercel khud nayi site bana deta hai. Agar update mein `db/migrations` ki koi nayi file ho to tables bhi badalni hoti hain. Yeh Vercel khud nahi karta: `npm run db:migrate` us computer se chalana hoga jisme TiDB ki settings bhari hon.
+GitHub ki `main` branch mein naya code jaate hi Vercel khud nayi site bana deta hai. Update mein `db/migrations` ki koi nayi file ho to live site apni tables khud badal leti hai: nayi site par pehla page khulte hi, usme kuch second lag sakte hain. Kabhi yeh na ho paaye to admin mein upar peela box aur button dikhega.
 
 ## Vercel par kya alag hai
 

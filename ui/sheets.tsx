@@ -25,11 +25,11 @@ export function InterestSheet({ c }: { c: Card }) {
     <div className="acts"><Btn cls="pri big" icon="heart" act={async () => { await api('POST', 'interests', { to: c.id, msg: msg.trim() }); closeSheet(); await done(T(`Interest sent to ${famOf(c)}`, `${c.first} को रिश्ता भेजा`)); }}>{T('Send interest', 'रिश्ता भेजें')}</Btn><NotNow /></div></>;
 }
 export const MoreSheet = ({ c, now }: { c: Card; now?: Room }) => <div className="menu">
-  {now && chatsOf(c).filter(r => r !== now).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Chat with ${chatName(c, r)}`, `${chatName(c, r)} से बात करें`)}</Row>)}
+  {now && chatsOf(c).filter(r => r !== now).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Chat with ${chatName(c, r)}`, `${chatName(c, r, true)} से बात करें`)}</Row>)}
   <Row icon="star" act={() => mark(c, 'fav', !c.fav)}>{c.fav ? T('Remove from favourites', 'मनपसंद से हटाएँ') : T('Add to favourites', 'मनपसंद में रखें')}</Row>
   <Row icon="bookmark" act={() => mark(c, 'short', !c.short)}>{c.short ? T('Remove from shortlist', 'सूची से हटाएँ') : T('Shortlist', 'सूची में रखें')}</Row>
   <Row icon="note" act={() => openNotes(c)}>{solo() ? T('Add a note', 'नोट लिखें') : T('Add a family note', 'घर का नोट लिखें')}</Row>
-  {c.g !== S.me!.profile.gender && <>{!now && chatsOf(c).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Message ${chatName(c, r)}`, `${chatName(c, r)} को संदेश`)}</Row>)}
+  {c.g !== S.me!.profile.gender && <>{!now && chatsOf(c).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Message ${chatName(c, r)}`, `${chatName(c, r, true)} को संदेश`)}</Row>)}
   <Row icon="phone" act={() => openContact(c)}>{T('Contact number', 'नंबर')}</Row></>}
   <Row icon="clock" act={() => openSheet(T('What has happened so far', 'अब तक क्या हुआ'), <HistSheet id={c.id} />)}>{T('History', 'अब तक क्या हुआ')}</Row>
   <Row icon="share" act={() => openShare(c)}>{T('Share profile', 'प्रोफ़ाइल भेजें')}</Row>

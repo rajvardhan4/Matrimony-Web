@@ -7,7 +7,7 @@ All 8 parts of `docs/PROMPT-website.md`: setup and permission layer; register, l
 
 - Start on this computer: `npm run site` (http://localhost:3100). New sample families: `npm run db:seed -- --reset`. Stop the database: `npm run db:stop`.
 - Admin → Import: profiles from a CSV file (sample file, every row checked first, then saved in steps of 100). Admin → a member → Add photo.
-- Tests: `npm test`. Upload ZIP: `git archive --format=zip -o sambandh-site.zip HEAD`.
+- Tests: `npm test`. Upload ZIP: `git archive --format=zip -o mahesh-milan-site.zip HEAD`.
 - Going live: `DEPLOY-VERCEL.md` or `DEPLOY-HOSTINGER.md`.
 - On Vercel files live in the table `filebox`, the database is TiDB Cloud, timed work runs once a day. Every push runs all tests on MariaDB, MySQL and TiDB (GitHub Actions).
 

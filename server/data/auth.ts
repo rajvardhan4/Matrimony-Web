@@ -77,7 +77,7 @@ export async function reset(id: string, m: number, pass: string, net: Net): Prom
   const o = await verified(id, 'reset'), r = await one(sql`${MEMBERS} AND m.id = ${m} AND m.phone = ${o.target}`); if (!r) throw wrong();
   goodPass(pass); const h = await hashPass(pass); await useCode(id); await exec(sql`UPDATE member SET pass = ${h} WHERE id = ${m}`); await endMember(m); return enter([r], net);
 }
-export function goodPass(p: string) { if (p.length < 8) bad('The password needs at least 8 characters', 'पासवर्ड में कम से कम 8 अक्षर रखें'); if (p.length > 128) bad('The password is too long'); if (/^(.)\1+$/.test(p) || /^(12345678|123456789|1234567890|password|password1|qwertyui|sambandh)$/i.test(p)) bad('This password is too easy to guess', 'यह पासवर्ड बहुत आसान है'); }
+export function goodPass(p: string) { if (p.length < 8) bad('The password needs at least 8 characters', 'पासवर्ड में कम से कम 8 अक्षर रखें'); if (p.length > 128) bad('The password is too long'); if (/^(.)\1+$/.test(p) || /^(12345678|123456789|1234567890|password|password1|qwertyui|sambandh|mahesh ?milan)$/i.test(p)) bad('This password is too easy to guess', 'यह पासवर्ड बहुत आसान है'); }
 
 /* ---------- register ---------- */
 export interface Reg {

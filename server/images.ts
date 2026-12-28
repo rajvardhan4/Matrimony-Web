@@ -22,6 +22,12 @@ export function squares(input: Buffer): Promise<Pics> {
     return { full, card: await small(480, 82), face: await small(160, 82), blur: await sharp(tiny).resize(240, 240, { kernel: 'cubic' }).blur(9).jpeg({ quality: 70 }).toBuffer() };
   });
 }
+/** A photo sent in a chat keeps its shape: one to open, and a small one for the conversation. */
+export const chatPic = (input: Buffer) => oneByOne(async () => {
+  const no = () => bad('Please choose a photo (JPG, PNG, WebP) or a PDF', 'कृपया फ़ोटो (JPG, PNG, WebP) या PDF चुनें');
+  try { const m = await sharp(input, { limitInputPixels: 60e6 }).metadata(); if (!['jpeg', 'png', 'webp'].includes(m.format || '')) return no(); const at = (n: number, q: number) => sharp(input, { limitInputPixels: 60e6 }).rotate().resize(n, n, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: q, mozjpeg: true }).toBuffer(); return { full: await at(1600, 82), small: await at(520, 76) }; }
+  catch (e) { if ((e as { status?: number }).status) throw e; return no(); }
+});
 export const wide = (input: Buffer) => oneByOne(async () => { // couple photos in success stories keep their shape
   try { const m = await sharp(input, { limitInputPixels: 60e6 }).metadata(); if (!['jpeg', 'png', 'webp'].includes(m.format || '') || Math.min(m.width!, m.height!) < 200) return bad('Please choose a larger JPG, PNG or WebP photo', 'कृपया बड़ी JPG, PNG या WebP फ़ोटो चुनें'); return await sharp(input, { limitInputPixels: 60e6 }).rotate().resize(1000, 1000, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 82 }).toBuffer(); }
   catch (e) { if ((e as { status?: number }).status) throw e; return bad('This photo could not be read', 'यह फ़ोटो पढ़ी नहीं जा सकी'); }

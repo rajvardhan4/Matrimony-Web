@@ -5,7 +5,7 @@ import { drop } from '../files.ts';
 import { sendMail } from '../services/mail.ts';
 import { sendSms } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
-import { mine } from './access.ts';
+import { mine, readersOf } from './access.ts';
 import { config } from './config.ts';
 import { EXT, wipe } from './family.ts';
 import { tell } from './notify.ts';
@@ -18,7 +18,7 @@ const fmt = (t: string) => `${+t.slice(0, 2) % 12 || 12}:${t.slice(3)} ${+t.slic
 
 export async function hourly() {
   const t = now(), d = day(), out: Record<string, number> = {};
-  out.meetings = await each(await all(sql`SELECT x.*, a.first af, b.first bf FROM meeting x JOIN profile a ON a.id = x.from_id JOIN profile b ON b.id = x.to_id WHERE x.status = 'ok' AND x.day BETWEEN ${d} AND ${day(t + DAY)} LIMIT 500`), async x => { if (!await once(`meet:${x.id}:${x.day}`)) return; const when = `${x.day === d ? 'today' : 'tomorrow'}, ${fmt(x.time)}`; await tell(x.from_id, x.room, null, 'meet_soon', { type: x.type, when, n: x.bf }, 'meets'); await tell(x.to_id, x.room, null, 'meet_soon', { type: x.type, when, n: x.af }, 'meets'); });
+  out.meetings = await each(await all(sql`SELECT x.*, a.first af, b.first bf FROM meeting x JOIN profile a ON a.id = x.from_id JOIN profile b ON b.id = x.to_id WHERE x.status = 'ok' AND x.day BETWEEN ${d} AND ${day(t + DAY)} LIMIT 500`), async x => { if (!await once(`meet:${x.id}:${x.day}`)) return; const when = `${x.day === d ? 'today' : 'tomorrow'}, ${fmt(x.time)}`; await tell(x.from_id, readersOf(x.room, x.from_id, x.to_id), null, 'meet_soon', { type: x.type, when, n: x.bf }, 'meets'); await tell(x.to_id, readersOf(x.room, x.to_id, x.from_id), null, 'meet_soon', { type: x.type, when, n: x.af }, 'meets'); });
   out.premium = await each(await all(sql`SELECT id, premium_until u FROM profile WHERE premium_until BETWEEN ${t} AND ${t + 7 * DAY} LIMIT 1000`), async x => { const step = x.u - t < DAY ? 'last' : 'week'; if (await once(`prem:${x.id}:${x.u}:${step}`)) await tell(x.id, 'all', null, 'prem_end', { till: till(x.u) }, 'plan'); });
   out.ended = await each(await all(sql`SELECT id, premium_until u FROM profile WHERE premium_until BETWEEN ${t - 3 * DAY} AND ${t} LIMIT 1000`), async x => { if (await once(`premoff:${x.id}:${x.u}`)) await tell(x.id, 'all', null, 'prem_off', {}, 'plan'); });
   out.waiting = await each(await all(sql`SELECT i.id, i.to_id, p.first FROM interest i JOIN profile p ON p.id = i.from_id AND p.status = 'active' WHERE i.status = 'pending' AND i.created BETWEEN ${t - 10 * DAY} AND ${t - 3 * DAY} AND NOT EXISTS (SELECT 1 FROM mark b WHERE b.kind = 'block' AND ((b.profile_id = i.to_id AND b.other_id = i.from_id) OR (b.profile_id = i.from_id AND b.other_id = i.to_id))) LIMIT 1000`), async x => { if (await once(`int:${x.id}`)) await tell(x.to_id, 'all', null, 'pending', { n: x.first }, 'interests'); });

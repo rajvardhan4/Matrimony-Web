@@ -53,7 +53,8 @@ const isFirst = async (r: Record<string, any>) => (await one<{ id: string }>(sql
 /** Decides which file this person gets. A blurred family always means the blurred file, whatever the address says. */
 export async function photoFor(v: Viewer, id: string, size: Size) {
   const r = await ROW(id); if (!r) return none(); if (r.profile_id === v.pid) return { data: await read('photo', `${id}.${size}.jpg`), blur: false };
-  if (r.status !== 'ok') return none(); const o = await other(v, r.profile_id).catch(none);
+  if (r.status !== 'ok') return none(); const o = await other(v, r.profile_id, true).catch(none);
+  if (o.shut) return !r.member_id && await isFirst(r) ? { data: await read('photo', `${id}.blur.jpg`), blur: true } : none(); // not approved yet: only the blurred main photo
   if (r.member_id) return { data: await read('photo', `${id}.${size === 'full' ? 'card' : size}.jpg`), blur: false };
   const blur = !!r.priv && !o.connected && await addon('blur'); if ((blur || (!v.prem && !o.connected)) && !await isFirst(r)) return none();
   return { data: await read('photo', `${id}.${blur ? 'blur' : size}.jpg`), blur };

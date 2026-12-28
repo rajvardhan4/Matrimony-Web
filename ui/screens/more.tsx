@@ -13,8 +13,8 @@ import { Ic } from '../icons.tsx';
 import { ago, inr, LG, poss, rs, T, W, when } from '../lang.ts';
 import { closeSheet, fail, go, openSheet, S, say, setCmp, useStore } from '../store.ts';
 import { A, Actions, addPhotos, Area, Btn, byline, done, Empty, Face, famOf, Head, Ib, LinkBtn, on, Ready, relWord, Seg, SeeMatches, Sel, Sw, useAct, Votes, WFace } from '../parts.tsx';
-import { ChangeSheet, DeleteSheet, PasswordSheet } from '../sheets.tsx';
-import { MeetState, whoMeets } from './chat.tsx';
+import { ChangeSheet, DeleteSheet, PasswordSheet, whoMeets } from '../sheets.tsx';
+import { MeetState } from './chat.tsx';
 
 const dstamp = (t: number) => new Date(t).toLocaleDateString(LG === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -27,7 +27,7 @@ export function Compare() {
 
 export function Meets() {
   const r = useApi<Awaited<ReturnType<typeof meetsF>>>('meets');
-  return <><Head t={T('Meetings and calls', 'मुलाक़ात और कॉल')} /><Ready of={r}>{l => l.length ? <div className="ints">{l.map(m => <article key={m.id} className={'mt box' + (m.past ? ' past' : '')}><Face src={m.with.pic} s={56} /><div><h3>{m.with.solo ? T(`${m.type} with ${m.with.first}`, `${m.with.first} से ${W(m.type)}`) : T(`${m.type} with ${poss(m.with.first)} family`, `${m.with.first} के परिवार से ${W(m.type)}`)}</h3><p className="fx">{when(m.day, m.time)}, {whoMeets(m)}</p><p className="mut">{T('Proposed by', 'किसने कहा:')} {byline(m.by)}</p><MeetState m={m} /></div><LinkBtn to={`/chat/${m.with.id}/${m.who}`} icon="chat">{T('Open chat', 'बात करें')}</LinkBtn></article>)}</div> : <Empty t={T('No meetings planned', 'कोई मुलाक़ात तय नहीं')} d={T('Open a chat and tap the calendar.', 'बातचीत खोलकर कैलेंडर दबाएँ।')}><LinkBtn to="/chats" cls="pri" icon="chat">{T('Open messages', 'संदेश खोलें')}</LinkBtn></Empty>}</Ready></>;
+  return <><Head t={T('Meetings and calls', 'मुलाक़ात और कॉल')} /><Ready of={r}>{l => l.length ? <div className="ints">{l.map(m => <article key={m.id} className={'mt box' + (m.past ? ' past' : '')}><Face src={m.with.pic} s={56} /><div><h3>{m.who === 'person' ? T(`${m.type} with ${m.with.first}`, `${m.with.first} से ${W(m.type)}`) : T(`${m.type} with ${poss(m.with.first)} family`, `${m.with.first} के परिवार से ${W(m.type)}`)}</h3><p className="fx">{when(m.day, m.time)}, {whoMeets(m, m.with.first)}</p><p className="mut">{T('Proposed by', 'किसने कहा:')} {byline(m.by)}</p><MeetState m={m} /></div><LinkBtn to={`/chat/${m.with.id}/${m.who}`} icon="chat">{T('Open chat', 'बात करें')}</LinkBtn></article>)}</div> : <Empty t={T('No meetings planned', 'कोई मुलाक़ात तय नहीं')} d={T('Open a chat and tap the calendar.', 'बातचीत खोलकर कैलेंडर दबाएँ।')}><LinkBtn to="/chats" cls="pri" icon="chat">{T('Open messages', 'संदेश खोलें')}</LinkBtn></Empty>}</Ready></>;
 }
 
 type NF = Awaited<ReturnType<typeof notifF>>;
@@ -85,7 +85,8 @@ export function Settings() {
 /* ---------- help ---------- */
 const FAQ = (b: string, lim: string): [string, string, string, string][] => [
   ['How does the other family know who is writing?', 'Every family member has their own login on the same Profile ID. The name and relation come from that login, so nobody can write as someone else.', 'सामने वाले को कैसे पता चलेगा कि कौन लिख रहा है?', 'परिवार के हर सदस्य का एक ही प्रोफ़ाइल आईडी पर अपना लॉगिन है। नाम और रिश्ता उसी लॉगिन से आता है, इसलिए कोई दूसरे के नाम से नहीं लिख सकता।'],
-  ['Can my parents read my private chat?', 'No. Messages in “Just us two” are visible only to the two candidates. Parents can see their own room and the shared room.', 'क्या माता-पिता मेरी निजी बातचीत पढ़ सकते हैं?', 'नहीं। “सिर्फ़ हम दोनों” के संदेश सिर्फ़ वर और वधू को दिखते हैं। माता-पिता अपना कमरा और साझा कमरा देख सकते हैं।'],
+  ['Who can read my chat?', 'With every profile you have two separate chats. In the personal chat only the two of you read the messages, no parents. In the family chat you write to the parents, and the bride or groom does not see it.', 'मेरी बातचीत कौन पढ़ सकता है?', 'हर प्रोफ़ाइल के साथ दो अलग बातचीत होती हैं। निजी बातचीत सिर्फ़ आप दोनों पढ़ते हैं, माता-पिता नहीं। परिवार वाली बातचीत में आप माता-पिता को लिखते हैं, और वह लड़की या लड़के को नहीं दिखती।'],
+  ['Why are some profiles blurred?', 'Until our team has approved your own profile, only a few profiles are open. After approval all photos and details open. A single blurred photo later means that this family shows it only after an accepted interest.', 'कुछ प्रोफ़ाइल धुंधले क्यों हैं?', 'जब तक हमारी टीम आपका प्रोफ़ाइल मंज़ूर नहीं करती, सिर्फ़ कुछ प्रोफ़ाइल खुले रहते हैं। मंज़ूरी के बाद सब फ़ोटो और जानकारी खुल जाती है। उसके बाद भी कोई फ़ोटो धुंधली हो, तो वह परिवार उसे रिश्ता स्वीकार होने पर ही दिखाता है।'],
   ['What is an interest?', 'It tells the other family you would like to take things forward. They can accept or decline. Sending one is free.', 'रिश्ता भेजना क्या है?', 'इससे सामने वाले परिवार को पता चलता है कि आप बात आगे बढ़ाना चाहते हैं। वे हाँ या ना कह सकते हैं। यह मुफ़्त है।'],
   ['What are reverse matches?', 'Profiles whose partner criteria you fit. They are already looking for someone like you, so they reply more often.', '“जिन्हें आप पसंद हैं” क्या है?', 'जिनकी पसंद की शर्तों में आप आते हैं। वे आप जैसे को ही ढूँढ रहे हैं, इसलिए जवाब ज़्यादा आता है।'],
   ['How many contact details can I view?', `Premium members can view ${lim} a month. The count resets on the first of every month.`, 'मैं कितने नंबर देख सकता हूँ?', `प्रीमियम सदस्य महीने में ${lim} नंबर देख सकते हैं। गिनती हर महीने की पहली तारीख़ से फिर शुरू होती है।`],

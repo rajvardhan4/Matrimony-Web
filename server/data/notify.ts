@@ -4,13 +4,12 @@ import { afterSave, all, exec, one, sql } from '../db.ts';
 import { now, parse } from '../util.ts';
 import { sendPush, pushOn } from '../services/push.ts';
 import { notifText, type NData } from '../../lib/notif.ts';
-import type { Room } from '../../lib/lists.ts';
 import { config } from './config.ts';
 import { bump, type Viewer } from './session.ts';
 import { label, people } from './people.ts';
 
-/** all = the whole family, self/us = only the candidate, elders = everyone except the candidate */
-export type Aud = Room | 'self';
+/** all = the whole family, self = only the candidate, elders = everyone except the candidate */
+export type Aud = 'all' | 'self' | 'elders';
 const audSql = (a: Aud) => a === 'all' ? sql`` : a === 'elders' ? sql`AND m.rel <> 'self'` : sql`AND m.rel = 'self'`;
 export const listeners = async (pid: number, aud: Aud, but: number | null = null) => (await all<{ id: number }>(sql`SELECT m.id FROM member m JOIN profile p ON p.id = m.profile_id WHERE m.profile_id = ${pid} AND m.status = 'active' AND (p.solo = 0 OR m.rel = 'self') ${audSql(aud)} ${but ? sql`AND m.id <> ${but}` : sql``}`)).map(x => x.id);
 
@@ -27,7 +26,7 @@ export async function tellMembers(ids: number[], by: number | null, kind: string
 }
 export async function tell(pid: number, aud: Aud, by: number | null, kind: string, data: NData = {}, route = '', merge = false) { await tellMembers(await listeners(pid, aud, by), by, kind, data, route, merge); }
 /** Something a family member did: goes into "At home" and to the others in the family. */
-export async function home(v: Viewer, aud: 'all' | 'self' | 'elders', kind: string, data: NData = {}, route = '') {
+export async function home(v: Viewer, aud: Aud, kind: string, data: NData = {}, route = '') {
   await exec(sql`INSERT INTO activity (profile_id, aud, by_member, kind, data, route, created) VALUES (${v.pid}, ${aud}, ${v.mid}, ${kind}, ${JSON.stringify(data)}, ${route}, ${now()})`);
   await tell(v.pid, aud, v.mid, kind, data, route);
 }

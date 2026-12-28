@@ -22,6 +22,7 @@ import * as jobs from './data/jobs.ts';
 import * as kund from './data/kundali.ts';
 import { limit } from './data/limits.ts';
 import * as marks from './data/marks.ts';
+import { ready } from './data/migrate.ts';
 import * as notify from './data/notify.ts';
 import { peek } from './data/outbox.ts';
 import * as own from './data/own.ts';
@@ -52,7 +53,7 @@ const net = (c: Ctx): auth.Net => ({ ip: c.ip, ua: c.ua, client: c.app ? 'app' :
 function entered(c: Ctx, a: auth.LoginAnswer | { invited: string; code: string }) { if ('token' in a) { if (c.app) return { token: a.token, code: a.code }; c.out.append('set-cookie', cookie(NAME, a.token, a.life)); return { code: a.code }; } return a; }
 
 /* ---------- shapes that are used more than once ---------- */
-const room = oneOf(['all', 'us', 'elders'] as const, 'all'), PASS = str(200, 1), NEWPASS = str(200, 1), REL = oneOf(L.RELS), LANG = oneOf(['en', 'hi'] as const, 'en'), CODE = str(8, 4, /^\d+$/), OTP = str(40, 10, /^[a-f0-9]+$/);
+const room = oneOf(['person', 'family'] as const, 'person'), PASS = str(200, 1), NEWPASS = str(200, 1), REL = oneOf(L.RELS), LANG = oneOf(['en', 'hi'] as const, 'en'), CODE = str(8, 4, /^\d+$/), OTP = str(40, 10, /^[a-f0-9]+$/);
 const heightC = int(48, 84), cat = (l: readonly string[]) => oneOf(['', ...l] as string[], ''), URLC = str(200, 0, /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/[^\s<>"]*)?$/i);
 const id = (c: Ctx) => c.p.id, num = (c: Ctx, k = 'id') => int(1, 2 ** 48)(c.p[k], 'id'), page = int(0, 500, 0), SORTS = oneOf(['fit', 'active', 'new', 'unseen'] as const, 'fit');
 const PDF = { about: str(4000), hobbies: str(400), relatives: str(2000) };
@@ -91,7 +92,7 @@ R('POST', 'invites/:token', 'public', async c => { await limit('inv:' + c.ip, 60
 
 /* ---------- me ---------- */
 R('GET', 'me', 'member', async c => homeD.me(c.v));
-R('GET', 'pulse', 'member', async c => { const b = Q(c, { chat: int(0, 2 ** 40, 0), room, two: bool }); return homeD.pulse(c.v, b.chat, b.room, b.two); });
+R('GET', 'pulse', 'member', async c => { const b = Q(c, { chat: int(0, 2 ** 40, 0), room }); return homeD.pulse(c.v, b.chat, b.room); });
 R('GET', 'home', 'member', async c => homeD.homePage(c.v));
 R('POST', 'logout', 'member', async c => { await endSession(c.v.hash); c.out.append('set-cookie', cookie(NAME, '', 0)); return OK; });
 R('POST', 'logout/others', 'member', async c => { await endOthers(c.v.mid, c.v.hash); return OK; });
@@ -133,12 +134,14 @@ R('POST', 'interests/:id/decline', 'member', async c => ({ result: await inter.a
 
 /* ---------- chat and meetings ---------- */
 R('GET', 'chats', 'member', async c => chat.chats(c.v));
-R('GET', 'chats/:id', 'member', async c => { const b = Q(c, { room, before: int(0, 2 ** 48, 0) }); return chat.thread(c.v, id(c), b.room, b.before); });
+R('GET', 'chats/:id', 'member', async c => { const b = Q(c, { room: oneOf(['person', 'family', ''] as const, ''), before: int(0, 2 ** 48, 0) }); return chat.thread(c.v, id(c), b.room, b.before); });
 R('POST', 'chats/:id/messages', 'member', async c => { const b = B(c, { room, text: str(4000, 1) }); return chat.say(c.v, id(c), b.room, b.text); });
 R('POST', 'chats/:id/voice', 'member', async c => { const b = Q(c, { room, secs: int(1, 300, 1) }); return chat.voice(c.v, id(c), b.room, b.secs, c.raw); }, 4 * MB);
+R('POST', 'chats/:id/files', 'member', async c => { const b = Q(c, { room, name: str(200, 0) }); return chat.attach(c.v, id(c), b.room, b.name, c.raw); }, 4 * MB);
 R('POST', 'chats/:id/typing', 'member', async c => { await chat.typing(c.v, id(c), B(c, { room }).room); return OK; });
 R('POST', 'chats/:id/read', 'member', async c => { await chat.read(c.v, id(c), B(c, { room }).room); return OK; });
 R('GET', 'voice/:id', 'member', async c => { const f = await chat.voiceFile(c.v, num(c)); return new File(f.data, f.mime, 'private, max-age=600'); });
+R('GET', 'files/:id', 'member', async c => { const b = Q(c, { small: bool, save: bool }), f = await chat.chatFile(c.v, num(c), b.small); return new File(f.data, f.mime, 'private, max-age=600', f.pdf || b.save ? f.name : undefined); });
 R('GET', 'meets', 'member', async c => chat.meets(c.v));
 R('POST', 'chats/:id/meets', 'member', async c => chat.propose(c.v, id(c), B(c, { type: oneOf(L.MEET), day: date, time, who: room })));
 R('POST', 'meets/:id/:st', 'member', async c => { await chat.meetAnswer(c.v, num(c), oneOf(['ok', 'change', 'off'] as const)(c.p.st, 'answer')); return OK; });
@@ -253,6 +256,7 @@ const fail = (e: AppError, h: Headers) => new Response(JSON.stringify({ error: {
 export async function handle(req: Request, path: string[]): Promise<Response> {
   const out = new Headers();
   try {
+    await ready();
     const url = new URL(req.url), { r, p } = match(req.method === 'HEAD' ? 'GET' : req.method, path.map(s => { try { return decodeURIComponent(s); } catch { return s; } })), write = !['GET', 'HEAD'].includes(req.method), tok = bearer(req);
     /* Forged requests: another website can make a browser send our cookie, but it cannot add this header or fake the Origin. */
     if (write && r.who !== 'hook' && !tok) { const o = req.headers.get('origin'); if (req.headers.get('x-app') !== '1' || (o && new URL(o).host !== (req.headers.get('x-forwarded-host') || req.headers.get('host') || url.host) && o !== SITE_URL)) deny('This request did not come from our website', 'यह अनुरोध हमारी वेबसाइट से नहीं आया', 'forged'); }

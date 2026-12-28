@@ -8,6 +8,7 @@ import { SITE_URL } from '../env.ts';
 import { later } from '../later.ts';
 import { clearLimit, limit } from './limits.ts';
 import { config } from './config.ts';
+import { readersOf, type Place } from './access.ts';
 import { home, tell } from './notify.ts';
 import { startSession, endMember, type Viewer } from './session.ts';
 import type { Rel } from '../../lib/lists.ts';
@@ -142,7 +143,10 @@ export async function acceptInvite(t: string, name: string, pass: string, lang: 
       if (w) await exec(sql`UPDATE member SET first = ${n.first}, name = ${full}, pass = ${h}, lang = ${lang}, last_active = ${at} WHERE id = ${w.id}`);
       const m = w || await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${i.profile_id}, ${i.rel}, ${n.first}, ${full}, ${i.phone}, ${h}, ${lang}, ${at}, ${at})`);
       const v = { pid: i.profile_id, mid: m.id } as Viewer; await home(v, 'all', 'joined', {}, 'family');
-      if (self) for (const c of await all(sql`SELECT IF(lo = ${i.profile_id}, hi, lo) o FROM chat WHERE lo = ${i.profile_id} OR hi = ${i.profile_id}`)) await tell(c.o, 'all', m.id, 'joined', {}, `chat/${code(i.profile_id)}`);
+      // Only those hear it who know about the contact: everyone after an interest, otherwise just the side that has talked with this family.
+      if (self) for (const c of await all(sql`SELECT IF(c.lo = ${i.profile_id}, c.hi, c.lo) o, EXISTS (SELECT 1 FROM interest z WHERE z.lo = c.lo AND z.hi = c.hi) known, (SELECT GROUP_CONCAT(DISTINCT m.room) FROM message m WHERE m.chat_id = c.id) rooms FROM chat c WHERE c.lo = ${i.profile_id} OR c.hi = ${i.profile_id}`)) {
+        const who = new Set((String(c.rooms || '').split(',').filter(x => x && x !== 'all') as Place[]).map(p => readersOf(p, c.o, i.profile_id))); if (c.known || who.size) await tell(c.o, c.known || who.size > 1 ? 'all' : [...who][0], m.id, 'joined', {}, `chat/${code(i.profile_id)}`);
+      }
       return { ...await startSession({ member: m.id }, net.client, net.ip, net.ua), code: code(i.profile_id) };
     });
   } catch (e) { if (isDup(e)) bad('This person already has a login on this profile. Please log in.', 'इस व्यक्ति का लॉगिन पहले से है। कृपया लॉगिन करें।', 'already'); throw e; }

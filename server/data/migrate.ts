@@ -1,7 +1,7 @@
 /* Makes and updates the tables. Every file in db/migrations runs once, in order. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, TIDB } from '../env.ts';
+import { LIVE_VERCEL, ROOT, TIDB } from '../env.ts';
 import { all, alone, exec, join, one, rawFile, sql } from '../db.ts';
 import { total } from '../../lib/koot.ts';
 const DIR = () => path.join(/* turbopackIgnore: true */ ROOT, 'db', 'migrations');
@@ -19,4 +19,11 @@ export const migrate = (say: (s: string) => void = () => { }): Promise<number> =
   if ((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM guna`))!.n !== 108 * 108) { say('kundali table'); for (let b = 0; b < 108; b += 6) await exec(sql`REPLACE INTO guna (b, g, total) VALUES ${join(rows(b, b + 6).map(r => sql`(${r[0]}, ${r[1]}, ${r[2]})`), ', ')}`); }
   return w.length;
 });
+/** On Vercel nobody can run a command, so a new version brings its table updates with it: the first request of a new server waits for them. Only on the live site, and only after the setup page has made the first tables. */
+let done: Promise<void> | undefined;
+export const ready = () => LIVE_VERCEL ? done ||= update().catch(e => { console.error('The tables could not be updated:', (e as Error).message); setTimeout(() => { done = undefined; }, 60e3).unref(); }) : undefined;
+export async function update() {
+  const had = await all<{ name: string }>(sql`SELECT name FROM migration`).catch(e => { if ((e as { errno?: number }).errno === 1146) return []; throw e; }); // 1146: no tables yet
+  if (had.length && files().some(f => !had.some(x => x.name === f))) console.log('Tables updated:', await migrate());
+}
 export function rows(from = 0, to = 108) { const o: number[][] = []; for (let b = from; b < to; b++) for (let g = 0; g < 108; g++) o.push([b, g, total(b, g)]); return o; }

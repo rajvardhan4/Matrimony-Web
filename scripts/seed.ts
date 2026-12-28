@@ -7,14 +7,14 @@ if (!TEST_MODE) { console.error('Sample families can be made only on your own co
 await localDb();
 const SAMPLE_PASSWORD = 'Sample-family-1', ADMIN = { email: 'admin@example.com', password: 'Sample-admin-1' };
 const { all, closePool, exec, one, rawFile, sql } = await import('../server/db.ts'), { migrate } = await import('../server/data/migrate.ts'), { squares, wide } = await import('../server/images.ts'), { put, photoFiles } = await import('../server/files.ts');
-const { hashPass, rid, DAY, day, now, pair } = await import('../server/util.ts'), { star } = await import('../server/data/own.ts'), { findPlace } = await import('../server/places.ts');
+const { hashPass, rid, DAY, day, now, pair } = await import('../server/util.ts'), { star } = await import('../server/data/own.ts'), { findPlace } = await import('../server/places.ts'), { placeOf, readersOf } = await import('../server/data/access.ts');
 const D = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'sample.json'), 'utf8')), IMG = path.resolve(import.meta.dirname, '../../mockup/img'), T = now(), n = (c: string) => +c.slice(2);
 const old = await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile`).catch(() => null);
 if (old?.n && !process.argv.includes('--reset')) { console.log('There are already families in the local database. To delete them all and start again: npm run db:seed -- --reset'); await closePool(); process.exit(0); }
 if (!fs.existsSync(IMG)) { console.error('The sample pictures are missing: ' + IMG); process.exit(1); }
 const tables = (await all<{ t: string }>(sql`SELECT table_name t FROM information_schema.tables WHERE table_schema = DATABASE()`)).map(x => x.t);
 if (tables.length) await rawFile('SET FOREIGN_KEY_CHECKS=0;\nDROP TABLE IF EXISTS ' + tables.map(t => '`' + t + '`').join(', ') + ';\nSET FOREIGN_KEY_CHECKS=1;\n');
-for (const f of ['photo', 'voice', 'bio', 'story']) fs.rmSync(path.join(UPLOAD_DIR, f), { recursive: true, force: true });
+for (const f of ['photo', 'voice', 'chat', 'bio', 'story']) fs.rmSync(path.join(UPLOAD_DIR, f), { recursive: true, force: true });
 await migrate();
 const pass = await hashPass(SAMPLE_PASSWORD), iso = (s: string) => new Date(s + ' UTC').toISOString().slice(0, 10), mid: Record<string, number> = {};
 async function photo(file: string, pid: number, by: number, o: { face?: number; st?: string; main?: number } = {}) {
@@ -41,7 +41,11 @@ for (const i of [...D.interests].sort((a, b) => b.t - a.t)) {
   const self = i.by.endsWith(':self'), kid = D.people.find((p: any) => p.id === i.from).first; for (const m of D.members.filter((x: any) => x.pid === i.to && (!D.solo[i.to] || x.rel === 'self'))) await exec(sql`INSERT INTO notif (member_id, by_member, kind, data, route, is_read, created) VALUES (${mid[m.id]}, ${mid[i.by]}, 'in', ${JSON.stringify({ n: self ? '' : kid })}, ${'profile/' + i.from}, ${i.t > DAY ? 1 : 0}, ${T - i.t})`);
   if (w) await exec(sql`INSERT INTO notif (member_id, by_member, kind, data, route, created) VALUES (${mid[i.to + ':self']}, ${mid[w.by]}, 'needok', ${JSON.stringify({ n: D.people.find((p: any) => p.id === i.from).name })}, 'interests', ${T - w.t})`);
 }
-for (const m of [...D.msgs].sort((a, b) => b.t - a.t)) { if (m.kind !== 'text') continue; const c = await chatOf(m.from, m.to), room = D.solo[m.from] && D.solo[m.to] ? 'us' : m.room, r = await exec(sql`INSERT INTO message (chat_id, room, from_id, by_member, kind, text, created) VALUES (${c}, ${room}, ${n(m.from)}, ${mid[m.by]}, 'text', ${m.text}, ${T - m.t})`); for (const x of m.read) if (mid[x]) await exec(sql`INSERT INTO read_mark (chat_id, room, member_id, last_id, at) VALUES (${c}, ${room}, ${mid[x]}, ${r.id}, ${T - m.t + 6e5}) ON DUPLICATE KEY UPDATE last_id = ${r.id}, at = ${T - m.t + 6e5}`); }
+const side = (by: string) => ({ self: by.endsWith(':self'), pid: n(by.split(':')[0]) });
+for (const m of [...D.msgs].sort((a, b) => b.t - a.t)) {
+  if (m.kind !== 'text') continue; const c = await chatOf(m.from, m.to), a = n(m.from), b = n(m.to), place = placeOf(side(m.by), b, m.room), r = await exec(sql`INSERT INTO message (chat_id, room, from_id, by_member, kind, text, created) VALUES (${c}, ${place}, ${a}, ${mid[m.by]}, 'text', ${m.text}, ${T - m.t})`);
+  for (const x of m.read) { const w = side(x); if (mid[x] && readersOf(place, w.pid, w.pid === a ? b : a) === (w.self ? 'self' : 'elders')) await exec(sql`INSERT INTO read_mark (chat_id, room, member_id, last_id, at) VALUES (${c}, ${place}, ${mid[x]}, ${r.id}, ${T - m.t + 6e5}) ON DUPLICATE KEY UPDATE last_id = ${r.id}, at = ${T - m.t + 6e5}`); }
+}
 let sun = T + DAY; while (new Date(day(sun)).getUTCDay() !== 0) sun += DAY;
 for (const m of D.meets) { const c = await chatOf(m.from, m.to), r = await exec(sql`INSERT INTO meeting (chat_id, room, from_id, to_id, by_member, type, day, time, status, answer_by, created) VALUES (${c}, 'elders', ${n(m.from)}, ${n(m.to)}, ${mid[m.by]}, ${m.type}, ${day(sun)}, '15:30', ${m.status}, ${mid[m.rby]}, ${T - m.t})`); await exec(sql`INSERT INTO message (chat_id, room, from_id, by_member, kind, meet_id, created) VALUES (${c}, 'elders', ${n(m.from)}, ${mid[m.by]}, 'meet', ${r.id}, ${T - m.t})`); }
 for (const [p, ks] of Object.entries<any>(D.marks)) for (const [k, l] of Object.entries<any>(ks)) for (const [o, by] of Object.entries<string>(l)) await exec(sql`INSERT INTO mark (profile_id, other_id, kind, by_member, created) VALUES (${n(p)}, ${n(o)}, ${k}, ${mid[by]}, ${T - 2 * DAY})`);

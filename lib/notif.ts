@@ -22,6 +22,7 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'note': return t(`added a note on ${n}`, `ने ${n} पर नोट लिखा`);
     case 'msg': return Number(d.c) > 1 ? t(`wrote ${d.c} messages: ${d.text}`, `ने ${d.c} संदेश लिखे: ${d.text}`) : t(`wrote: ${d.text}`, `ने लिखा: ${d.text}`);
     case 'voice': return t('sent a voice note', 'ने आवाज़ संदेश भेजा');
+    case 'file': return d.pic ? t('sent a photo', 'ने फ़ोटो भेजी') : t('sent a file', 'ने फ़ाइल भेजी');
     case 'meet': return t(`proposed: ${low(m)}, ${d.when}`, `ने समय बताया: ${MT[m] || m}, ${d.when}`);
     case 'meet_ok': return t(`confirmed the ${low(m)}`, `ने पक्का किया: ${MT[m] || m}`);
     case 'meet_change': return t('asked for another time', 'ने दूसरा समय माँगा');
@@ -38,7 +39,7 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'photo_team': return t('added a photo to your profile. You can remove it any time.', 'ने आपके प्रोफ़ाइल में फ़ोटो जोड़ी। आप इसे कभी भी हटा सकते हैं।');
     case 'photo_ok': return t('approved your new photo', 'ने आपकी नई फ़ोटो मंज़ूर की');
     case 'photo_no': return t('could not approve your new photo. Please upload one with only your face.', 'आपकी नई फ़ोटो मंज़ूर नहीं कर सकी। सिर्फ़ अपने चेहरे वाली फ़ोटो डालें।');
-    case 'live': return t('approved your profile. Other families can see it now.', 'ने आपका प्रोफ़ाइल मंज़ूर किया। अब दूसरे परिवार देख सकते हैं।');
+    case 'live': return t('approved your profile. All profiles are open for you now, and other families can see yours.', 'ने आपका प्रोफ़ाइल मंज़ूर किया। अब आपके लिए सब प्रोफ़ाइल खुल गए हैं, और दूसरे परिवार आपका देख सकते हैं।');
     case 'sent_back': return t(`sent your profile back. ${d.text || 'Please check the details.'}`, `ने आपका प्रोफ़ाइल वापस भेजा। ${d.text || 'कृपया जानकारी जाँचें।'}`);
     case 'warn': return t('sent you a warning about your messages. Please read the rules.', 'ने आपके संदेशों पर चेतावनी दी है। कृपया नियम पढ़ें।');
     case 'report_done': return t(`checked your report about ${n}. Thank you.`, `ने ${n} की शिकायत जाँच ली। धन्यवाद।`);

@@ -1,15 +1,15 @@
 /* Profiles as other families see them: rows, lists, search, the profile page. Everything here goes through visible() from the permission layer. */
 import { all, and, exec, join, none, one, sql, type Sql } from '../db.ts';
 import { ageOn, code, DAY, day, idOf, MIN, now } from '../util.ts';
-import { height, type Room } from '../../lib/lists.ts';
-import { addon, fitsMe, gunaSql, iFit, mine, missMe, other, readable, shownName, visible, type Crit, type Me } from './access.ts';
+import { height } from '../../lib/lists.ts';
+import { addon, fitsMe, gunaSql, iFit, mayRead, mine, missMe, other, PEEK, shownName, shutSql, visible, type Crit, type Me } from './access.ts';
 import { people, pic, type Who } from './people.ts';
-import type { Viewer } from './session.ts';
+import { peeked, type Viewer } from './session.ts';
 
 export interface Interest { id: number; mine: boolean; by: Who; st: 'pending' | 'accepted' | 'declined'; msg: string; t: number; ans: Who | null; at: number | null; wait: Who | null; rem: number }
 export interface Card {
-  id: string; name: string; first: string; g: string; age: number; h: number; marital: string; city: string; state: string; country: string; job: string; inc: number; edu: string; ver: boolean; solo: boolean; alone: boolean; seen: number | null; made: number;
-  pic: string | null; blur: boolean; asked: boolean; pct: number; guna: number | null; fav: boolean; short: boolean; ignore: boolean; block: boolean; votes: { w: Who; v: string }[]; i: Interest | null; community: string; gotra: string; manglik: string; fam: string; fjob: string;
+  id: string; name: string; first: string; g: string; age: number; h: number; marital: string; city: string; state: string; country: string; job: string; inc: number; edu: string; ver: boolean; solo: boolean; joined: boolean; alone: boolean; seen: number | null; made: number;
+  pic: string | null; blur: boolean; asked: boolean; pct: number; guna: number | null; fav: boolean; short: boolean; ignore: boolean; block: boolean; votes: { w: Who; v: string }[]; i: Interest | null; community: string; gotra: string; manglik: string; fam: string; fjob: string; /** Still closed, because our team has not approved the family that looks. */ locked: boolean;
 }
 const PIC = sql`(SELECT f.id FROM photo f WHERE f.profile_id = p.id AND f.member_id IS NULL AND f.status = 'ok' ORDER BY f.is_main DESC, f.created LIMIT 1)`;
 const pctSql = (m: Me) => sql`GREATEST(30, ROUND(100 - ${missMe(m)} * 14 - (36 - IFNULL(IF(p.set_horo = 1, ${gunaSql(m)}, NULL), 26)) * 0.9))`;
@@ -17,18 +17,28 @@ const markSql = (v: Viewer, k: string) => sql`EXISTS (SELECT 1 FROM mark k WHERE
 const noIgnore = (v: Viewer) => sql`NOT ${markSql(v, 'ignore')}`;
 const hasInt = (v: Viewer) => sql`EXISTS (SELECT 1 FROM interest i WHERE i.lo = LEAST(p.id, ${v.pid}) AND i.hi = GREATEST(p.id, ${v.pid}))`;
 
+const opp = (v: Viewer) => sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'}`;
+/** Picks the open profiles of a family that waits for approval: the best matches with a photo. A pick is kept, so changing the wishes never opens more. Free places are filled when new families join. */
+async function firstLook(v: Viewer, m: Me) {
+  if (v.peek.length >= PEEK) return;
+  const l = await all<{ id: number }>(sql`SELECT p.id, ${fitsMe(m)} fit, ${PIC} IS NOT NULL photo, ${pctSql(m)} pct FROM profile p WHERE ${visible(v, m)} AND ${opp(v)} AND ${noIgnore(v)} AND ${shutSql(v)} ORDER BY fit DESC, photo DESC, pct DESC, p.id LIMIT ${PEEK - v.peek.length}`); if (!l.length) return;
+  const next = [...v.peek, ...l.map(x => x.id)], r = await exec(sql`UPDATE profile SET peek = ${next.join(',')} WHERE id = ${v.pid} AND peek = ${v.peek.join(',')}`);
+  v.peek = r.n ? next : peeked((await one<{ peek: string }>(sql`SELECT peek FROM profile WHERE id = ${v.pid}`))!.peek); // two pages at the same moment: the first one wins
+}
 export interface Ask { where: Sql; order: Sql; limit: number; offset?: number; join?: Sql; base?: Sql }
 /** The one query that makes rows. `where` can only make the result smaller, never larger, than what this family may see. */
 export async function cards(v: Viewer, m: Me, a: Ask): Promise<Card[]> {
-  const r = await all(sql`SELECT p.*, ${PIC} pic, ${pctSql(m)} pct, IF(p.set_horo = 1, ${gunaSql(m)}, NULL) guna, EXISTS (SELECT 1 FROM photo_ask q WHERE q.from_id = ${v.pid} AND q.to_id = p.id) asked,
+  const wait = v.status !== 'active'; if (wait) await firstLook(v, m);
+  const r = await all(sql`SELECT p.*, ${PIC} pic, ${pctSql(m)} pct, IF(p.set_horo = 1, ${gunaSql(m)}, NULL) guna, EXISTS (SELECT 1 FROM photo_ask q WHERE q.from_id = ${v.pid} AND q.to_id = p.id) asked, EXISTS (SELECT 1 FROM member w WHERE w.profile_id = p.id AND w.rel = 'self' AND w.status = 'active') js, ${shutSql(v)} shut,
       (SELECT GROUP_CONCAT(k.kind) FROM mark k WHERE k.profile_id = ${v.pid} AND k.other_id = p.id) marks
-    FROM profile p ${a.join || none} WHERE ${a.base || visible(v, m)} AND ${a.where} ORDER BY ${a.order} LIMIT ${a.limit} OFFSET ${a.offset || 0}`);
+    FROM profile p ${a.join || none} WHERE ${a.base || visible(v, m)} AND ${a.where} ORDER BY ${wait ? sql`shut,` : none} ${a.order} LIMIT ${a.limit} OFFSET ${a.offset || 0}`);
   if (!r.length) return [];
   const ids = r.map(x => x.id as number), int = await interestsWith(v, ids), votes = await votesOn(v, ids), blurOn = await addon('blur');
   return r.map(x => {
+    if (x.shut) return { id: code(x.id), name: code(x.id), first: code(x.id), g: x.gender, age: ageOn(x.dob), h: x.height, marital: '', city: x.country === 'India' ? x.state : x.country, state: '', country: '', job: '', inc: 0, edu: '', ver: false, solo: false, joined: false, alone: false, seen: null, made: x.approved_at || x.created, pic: pic(x.pic, 'card', true), blur: true, asked: false, pct: x.pct, guna: null, fav: false, short: false, ignore: false, block: false, votes: [], i: null, community: '', gotra: '', manglik: '', fam: '', fjob: '', locked: true };
     const i = int.get(x.id) || null, n = shownName(x as never, v.prem, !!i), mk = String(x.marks || '').split(','), con = i?.st === 'accepted', blur = blurOn && !!x.set_photo_priv && !con;
-    return { id: code(x.id), name: n.name, first: n.first, g: x.gender, age: ageOn(x.dob), h: x.height, marital: x.marital, city: x.city, state: x.state, country: x.country, job: x.job, inc: x.income, edu: x.edu, ver: !!x.verified, solo: !!x.solo, alone: !!x.solo, seen: x.set_hide_login || !x.last_active ? null : x.last_active, made: x.approved_at || x.created,
-      pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, community: x.community, gotra: x.gotra, manglik: x.manglik, fam: [x.f_type, x.f_value].filter(Boolean).join(', '), fjob: x.father_job };
+    return { id: code(x.id), name: n.name, first: n.first, g: x.gender, age: ageOn(x.dob), h: x.height, marital: x.marital, city: x.city, state: x.state, country: x.country, job: x.job, inc: x.income, edu: x.edu, ver: !!x.verified, solo: !!x.solo, joined: !!x.js, alone: !!x.solo, seen: x.set_hide_login || !x.last_active ? null : x.last_active, made: x.approved_at || x.created,
+      pic: pic(x.pic, 'card', blur), blur, asked: !!x.asked, pct: x.pct, guna: x.guna === null ? null : Number(x.guna), fav: mk.includes('fav'), short: mk.includes('short'), ignore: mk.includes('ignore'), block: mk.includes('block'), votes: votes.get(x.id) || [], i, community: x.community, gotra: x.gotra, manglik: x.manglik, fam: [x.f_type, x.f_value].filter(Boolean).join(', '), fjob: x.father_job, locked: false };
   });
 }
 export async function count(v: Viewer, m: Me, where: Sql, j: Sql = none) { return (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile p ${j} WHERE ${visible(v, m)} AND ${where}`))!.n; }
@@ -46,7 +56,6 @@ async function votesOn(v: Viewer, ids: number[]) {
 }
 
 /* ---------- lists ---------- */
-const opp = (v: Viewer) => sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'}`;
 const SORT = (v: Viewer, m: Me, s: string, first: Sql = none) => s === 'active' ? sql`IF(p.set_hide_login = 1, 0, p.last_active) DESC, p.id` : s === 'new' ? sql`GREATEST(p.approved_at, p.created) DESC, p.id` : sql`${first} ${pctSql(m)} DESC, p.last_active DESC, p.id`;
 const visJoin = (v: Viewer, to: boolean) => to ? sql`JOIN (SELECT from_id x, MAX(at) at FROM visit WHERE to_id = ${v.pid} AND shared = 1 GROUP BY from_id) z ON z.x = p.id` : sql`JOIN (SELECT to_id x, MAX(at) at FROM visit WHERE from_id = ${v.pid} GROUP BY to_id) z ON z.x = p.id`;
 const markJoin = (v: Viewer, k: string) => sql`JOIN mark z ON z.profile_id = ${v.pid} AND z.other_id = p.id AND z.kind = ${k}`;
@@ -98,9 +107,9 @@ const like = (s: string) => s.replace(/[\\%_]/g, c => '\\' + c);
 function find(v: Viewer, m: Me, q: Query): Sql {
   const w: Sql[] = [], eq: [unknown, Sql][] = [[q.country, sql`p.country`], [q.state, sql`p.state`], [q.f_type, sql`p.f_type`], [q.f_status, sql`p.f_status`], [q.f_value, sql`p.f_value`], [q.mt, sql`p.mt`], [q.religion, sql`p.religion`], [q.community, sql`p.community`], [q.culture, sql`p.culture`], [q.diet, sql`p.diet`], [q.drink, sql`p.drink`], [q.smoke, sql`p.smoke`], [q.complexion, sql`p.complexion`], [q.body, sql`p.body`], [q.physical, sql`p.physical`], [q.manglik, sql`p.manglik`], [q.by, sql`p.created_by`]];
   const t = (q.text || '').trim();
-  if (t) { // a hidden name cannot be found by typing it
+  if (t) { // a hidden name cannot be found by typing it, nor the name of a profile that is still closed
     const id = idOf(t) || (/^\d{3,9}$/.test(t) ? +t : 0), any = '%' + like(t) + '%', start = like(t.split(/\s+/)[0]) + '%';
-    w.push(sql`(p.id = ${id} OR ((p.set_name = 'all' ${v.prem ? sql`OR p.set_name = 'premium'` : none} OR ${hasInt(v)}) AND CONCAT(p.first, ' ', p.last) LIKE ${any}) OR (p.set_name = 'premium' AND p.first LIKE ${start} AND ${!/\s/.test(t)}))`);
+    w.push(sql`(p.id = ${id} OR (NOT ${shutSql(v)} AND (((p.set_name = 'all' ${v.prem ? sql`OR p.set_name = 'premium'` : none} OR ${hasInt(v)}) AND CONCAT(p.first, ' ', p.last) LIKE ${any}) OR (p.set_name = 'premium' AND p.first LIKE ${start} AND ${!/\s/.test(t)}))))`);
   } else w.push(sql`p.gender = ${q.g || (v.gender === 'F' ? 'M' : 'F')}`);
   if (q.a1) w.push(sql`TIMESTAMPDIFF(YEAR, p.dob, ${day()}) >= ${q.a1}`); if (q.a2) w.push(sql`TIMESTAMPDIFF(YEAR, p.dob, ${day()}) <= ${q.a2}`); if (q.h1) w.push(sql`p.height >= ${q.h1}`); if (q.h2) w.push(sql`p.height <= ${q.h2}`);
   if (q.marital) w.push(q.marital === 'again' ? sql`p.marital <> 'Unmarried'` : sql`p.marital = ${q.marital}`);
@@ -151,6 +160,6 @@ export async function history(v: Viewer, id: string) {
   const o = await other(v, id), i = (await interestsWith(v, [o.id])).get(o.id), ev: { t: number; k: string; w: Who | null; n?: number }[] = [];
   if (i) { ev.push({ t: i.t, k: 'sent', w: i.by }); const r = await all(sql`SELECT by_member b, at FROM interest_remind WHERE interest_id = ${i.id}`), w = await people(v.pid, r.map(x => x.b)); r.forEach(x => ev.push({ t: x.at, k: 'remind', w: w.get(x.b)! })); if (i.ans && i.at) ev.push({ t: i.at, k: i.st, w: i.ans }); }
   const vs = await all(sql`SELECT member_id b, at FROM visit WHERE (from_id = ${v.pid} AND to_id = ${o.id}) OR (from_id = ${o.id} AND to_id = ${v.pid} AND shared = 1 AND ${v.visits})`), w = await people(v.pid, vs.map(x => x.b)); vs.forEach(x => ev.push({ t: x.at, k: 'visit', w: w.get(x.b)! }));
-  const ms = await one(sql`SELECT COUNT(*) n, MAX(m.created) t FROM message m JOIN chat c ON c.id = m.chat_id WHERE c.lo = ${Math.min(o.id, v.pid)} AND c.hi = ${Math.max(o.id, v.pid)} AND m.room IN (${readable(v) as Room[]})`); if (ms?.n) ev.push({ t: ms.t, k: 'msgs', w: null, n: ms.n });
+  const ms = await one(sql`SELECT COUNT(*) n, MAX(m.created) t FROM message m JOIN chat c ON c.id = m.chat_id WHERE c.lo = ${Math.min(o.id, v.pid)} AND c.hi = ${Math.max(o.id, v.pid)} AND ${mayRead(v)}`); if (ms?.n) ev.push({ t: ms.t, k: 'msgs', w: null, n: ms.n });
   return ev.sort((a, b) => b.t - a.t);
 }

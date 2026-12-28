@@ -5,7 +5,7 @@ import type { Rel } from '../../lib/lists.ts';
 
 export interface Viewer {
   hash: string; mid: number; pid: number; rel: Rel; self: boolean; first: string; name: string; lang: 'en' | 'hi'; pulse: number; joined: number;
-  status: string; solo: boolean; gender: 'M' | 'F'; kid: string; prem: boolean; premUntil: number;
+  status: string; solo: boolean; gender: 'M' | 'F'; kid: string; prem: boolean; premUntil: number; /** The few profiles that are open before our team has approved this family. */ peek: number[];
   can: { send: boolean; answer: boolean; ask: boolean; contact: boolean }; visits: boolean; day?: string;
 }
 export interface Staff { hash: string; id: number; name: string; email: string; role: string }
@@ -15,7 +15,8 @@ export async function startSession(who: { member?: number; staff?: number }, kin
   await exec(sql`INSERT INTO session (hash, member_id, staff_id, kind, ip, ua, created, seen, expires) VALUES (${sha(t)}, ${who.member ?? null}, ${who.staff ?? null}, ${kind}, ${ip.slice(0, 45)}, ${ua.slice(0, 200)}, ${n}, ${n}, ${n + life})`);
   return { token: t, life };
 }
-const VIEW = sql`SELECT s.hash, s.seen, m.id mid, m.profile_id pid, m.rel, m.first, m.name, m.lang, m.pulse, m.created joined, m.last_active la, p.status, p.solo, p.gender, p.first kid, p.premium_until pu, p.fam_send, p.fam_answer, p.fam_ask, p.fam_contact, p.set_visits
+export const peeked = (s: string) => s ? s.split(',').map(Number) : [];
+const VIEW = sql`SELECT s.hash, s.seen, m.id mid, m.profile_id pid, m.rel, m.first, m.name, m.lang, m.pulse, m.created joined, m.last_active la, p.status, p.solo, p.gender, p.first kid, p.premium_until pu, p.fam_send, p.fam_answer, p.fam_ask, p.fam_contact, p.set_visits, p.peek
   FROM session s JOIN member m ON m.id = s.member_id JOIN profile p ON p.id = m.profile_id`;
 /** One lookup by primary keys. Closed family logins and suspended profiles get nothing, whatever their cookie says. */
 export async function viewer(tok: string): Promise<Viewer | null> {
@@ -25,7 +26,7 @@ export async function viewer(tok: string): Promise<Viewer | null> {
   if (t - r.la > 2 * MIN) { await exec(sql`UPDATE member SET last_active = ${t} WHERE id = ${r.mid}`); await exec(sql`UPDATE profile SET last_active = ${t} WHERE id = ${r.pid}`); }
   if (t - r.seen > DAY) await exec(sql`UPDATE session SET seen = ${t}, expires = ${t + 90 * DAY} WHERE hash = ${h}`);
   const self = r.rel === 'self';
-  return { hash: h, mid: r.mid, pid: r.pid, rel: r.rel, self, first: r.first, name: r.name, lang: r.lang, pulse: r.pulse, joined: r.joined, status: r.status, solo: !!r.solo, gender: r.gender, kid: r.kid, prem: r.pu > t, premUntil: r.pu, can: { send: self || !!r.fam_send, answer: self || !!r.fam_answer, ask: !!r.fam_ask, contact: self || !!r.fam_contact }, visits: !!r.set_visits };
+  return { hash: h, mid: r.mid, pid: r.pid, rel: r.rel, self, first: r.first, name: r.name, lang: r.lang, pulse: r.pulse, joined: r.joined, status: r.status, solo: !!r.solo, gender: r.gender, kid: r.kid, prem: r.pu > t, premUntil: r.pu, can: { send: self || !!r.fam_send, answer: self || !!r.fam_answer, ask: !!r.fam_ask, contact: self || !!r.fam_contact }, visits: !!r.set_visits, peek: peeked(r.peek) };
 }
 export async function staffOf(tok: string): Promise<Staff | null> {
   if (!tok || tok.length > 100) return null;

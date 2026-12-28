@@ -5,7 +5,7 @@ import { DAY, idOf, now } from '../util.ts';
 import { birth } from '../kundali/sky.ts';
 import { findPlace } from '../places.ts';
 import { koots } from '../../lib/koot.ts';
-import { mine, other, shownName, type Me } from './access.ts';
+import { mine, other, shownName, shutSql, type Me } from './access.ts';
 import { limit } from './limits.ts';
 import type { Viewer } from './session.ts';
 import { cards } from './view.ts';
@@ -13,7 +13,7 @@ import { cards } from './view.ts';
 const ready = (m: Me) => m.who.np === null ? bad('Please fill in the date, time and place of birth in “Edit profile” first', 'पहले “प्रोफ़ाइल बदलें” में जन्म तिथि, समय और स्थान भरें', 'birth') : m.who.np;
 export async function kundali(v: Viewer) {
   const m = await mine(v), saved = await all(sql`SELECT id, name, dob, total FROM kundali_saved WHERE profile_id = ${v.pid} ORDER BY id DESC LIMIT 50`);
-  const best = m.who.np === null ? [] : await cards(v, m, { where: sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'} AND p.np IS NOT NULL AND p.set_horo = 1`, order: sql`guna DESC, p.id`, limit: 6 });
+  const best = m.who.np === null ? [] : await cards(v, m, { where: sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'} AND p.np IS NOT NULL AND p.set_horo = 1 AND NOT ${shutSql(v)}`, order: sql`guna DESC, p.id`, limit: 6 });
   return { ready: m.who.np !== null, saved: saved.map(x => ({ id: x.id as number, name: x.name as string, dob: x.dob as string, total: Number(x.total) })), best };
 }
 export async function match(v: Viewer, d: { name: string; date: string; time: string; place: string }) {

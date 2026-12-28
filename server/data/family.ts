@@ -4,7 +4,7 @@ import { AppError, bad, deny, gone } from '../errors.ts';
 import { cap, checkPass, code, hashPass, HR, now, phone } from '../util.ts';
 import { needSms, sendSms, smsOn } from '../services/sms.ts';
 import { sendMail } from '../services/mail.ts';
-import { drop, photoFiles } from '../files.ts';
+import { chatFiles, drop, photoFiles } from '../files.ts';
 import { candidateJoined, onlyCandidate } from './access.ts';
 import { goodPass, invite, makeCode, checkCode, useCode } from './auth.ts';
 import { config } from './config.ts';
@@ -90,13 +90,13 @@ export async function deleteProfile(v: Viewer, pass: string) {
   if (!v.self && await candidateJoined(v.pid)) onlyCandidate(v); await myPass(v, pass); await wipe(v.pid);
 }
 export async function wipe(pid: number) {
-  const ph = await all<{ id: string }>(sql`SELECT id FROM photo WHERE profile_id = ${pid}`), vo = await all<{ file: string }>(sql`SELECT m.file FROM message m JOIN chat c ON c.id = m.chat_id WHERE (c.lo = ${pid} OR c.hi = ${pid}) AND m.file IS NOT NULL`), bi = await all(sql`SELECT id, mime FROM biodata WHERE profile_id = ${pid}`), others = (await all<{ o: number }>(sql`SELECT IF(lo = ${pid}, hi, lo) o FROM chat WHERE lo = ${pid} OR hi = ${pid}`)).map(x => x.o);
+  const ph = await all<{ id: string }>(sql`SELECT id FROM photo WHERE profile_id = ${pid}`), vo = await all<{ kind: string; file: string }>(sql`SELECT m.kind, m.file FROM message m JOIN chat c ON c.id = m.chat_id WHERE (c.lo = ${pid} OR c.hi = ${pid}) AND m.file IS NOT NULL`), bi = await all(sql`SELECT id, mime FROM biodata WHERE profile_id = ${pid}`), others = (await all<{ o: number }>(sql`SELECT IF(lo = ${pid}, hi, lo) o FROM chat WHERE lo = ${pid} OR hi = ${pid}`)).map(x => x.o);
   await tx(async () => {
-    await exec(sql`DELETE FROM notif WHERE by_member IN (SELECT id FROM member WHERE profile_id = ${pid})`); await exec(sql`DELETE FROM notif WHERE route IN (${['profile/' + code(pid), ...['all', 'us', 'elders'].map(r => `chat/${code(pid)}/${r}`), 'chat/' + code(pid)]})`); await exec(sql`DELETE FROM activity WHERE route = ${'profile/' + code(pid)}`);
+    await exec(sql`DELETE FROM notif WHERE by_member IN (SELECT id FROM member WHERE profile_id = ${pid})`); await exec(sql`DELETE FROM notif WHERE route IN (${['profile/' + code(pid), ...['person', 'family'].map(r => `chat/${code(pid)}/${r}`), 'chat/' + code(pid)]})`); await exec(sql`DELETE FROM activity WHERE route = ${'profile/' + code(pid)}`);
     await exec(sql`DELETE t FROM typing t JOIN chat c ON c.id = t.chat_id WHERE c.lo = ${pid} OR c.hi = ${pid}`); await exec(sql`DELETE FROM report WHERE about_id = ${pid} OR by_profile = ${pid}`); await exec(sql`UPDATE story SET profile_id = NULL WHERE profile_id = ${pid}`);
     await exec(sql`DELETE FROM profile WHERE id = ${pid}`); if (others.length) await bumpProfiles(others);
   });
-  await drop('photo', ph.flatMap(x => photoFiles(x.id))); await drop('voice', vo.map(x => x.file)); await drop('bio', bi.map(x => `${x.id}.${EXT[x.mime] || 'bin'}`));
+  await drop('photo', ph.flatMap(x => photoFiles(x.id))); await drop('voice', vo.filter(x => x.kind === 'voice').map(x => x.file)); await drop('chat', vo.filter(x => x.kind === 'file').flatMap(x => chatFiles(x.file))); await drop('bio', bi.map(x => `${x.id}.${EXT[x.mime] || 'bin'}`));
 }
 export const EXT: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export { tell };

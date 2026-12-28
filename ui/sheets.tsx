@@ -8,7 +8,7 @@ import { api, useApi } from './api.ts';
 import { Ic } from './icons.tsx';
 import { ago, dstr, longDay, phoneShow, poss, T, today, tstr, W } from './lang.ts';
 import { closeSheet, go, openSheet, S, say } from './store.ts';
-import { LinkOut, A, Area, Btn, byline, done, famOf, Fld, Inp, LinkBtn, live, mark, may, on, Pass, Ready, relCls, relWord, Sel, useAct, WFace, outside } from './parts.tsx';
+import { LinkOut, A, Area, Btn, byline, chatName, chatsOf, done, famOf, Fld, Inp, LinkBtn, live, mark, may, on, Pass, Ready, relCls, relWord, Sel, useAct, WFace, outside } from './parts.tsx';
 
 type Ref = { id: string; name: string; first: string; solo: boolean };
 const me = () => S.me!.me, prem = () => S.me!.profile.prem, solo = () => S.me!.profile.solo;
@@ -24,11 +24,12 @@ export function InterestSheet({ c }: { c: Card }) {
     {prem() ? <><Area label={T('Add a message (optional)', 'संदेश लिखें (ज़रूरी नहीं)')} v={msg} set={set} max={1000} rows={3} ph={T('Say why you liked this profile', 'लिखें कि प्रोफ़ाइल क्यों पसंद आया')} /><div className="chips">{quick.map(q => <button key={q} type="button" className="chip" onClick={() => set(q)}>{q}</button>)}</div></> : <p className="lockrow"><Ic n="lock" /> {T('Personal messages need Premium. The interest itself is free.', 'संदेश के लिए प्रीमियम चाहिए। रिश्ता भेजना मुफ़्त है।')}</p>}
     <div className="acts"><Btn cls="pri big" icon="heart" act={async () => { await api('POST', 'interests', { to: c.id, msg: msg.trim() }); closeSheet(); await done(T(`Interest sent to ${famOf(c)}`, `${c.first} को रिश्ता भेजा`)); }}>{T('Send interest', 'रिश्ता भेजें')}</Btn><NotNow /></div></>;
 }
-export const MoreSheet = ({ c }: { c: Card }) => <div className="menu">
+export const MoreSheet = ({ c, now }: { c: Card; now?: Room }) => <div className="menu">
+  {now && chatsOf(c).filter(r => r !== now).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Chat with ${chatName(c, r)}`, `${chatName(c, r)} से बात करें`)}</Row>)}
   <Row icon="star" act={() => mark(c, 'fav', !c.fav)}>{c.fav ? T('Remove from favourites', 'मनपसंद से हटाएँ') : T('Add to favourites', 'मनपसंद में रखें')}</Row>
   <Row icon="bookmark" act={() => mark(c, 'short', !c.short)}>{c.short ? T('Remove from shortlist', 'सूची से हटाएँ') : T('Shortlist', 'सूची में रखें')}</Row>
   <Row icon="note" act={() => openNotes(c)}>{solo() ? T('Add a note', 'नोट लिखें') : T('Add a family note', 'घर का नोट लिखें')}</Row>
-  {c.g !== S.me!.profile.gender && <><Row icon="chat" act={() => go('/chat/' + c.id)}>{T('Message', 'संदेश')}</Row>
+  {c.g !== S.me!.profile.gender && <>{!now && chatsOf(c).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Message ${chatName(c, r)}`, `${chatName(c, r)} को संदेश`)}</Row>)}
   <Row icon="phone" act={() => openContact(c)}>{T('Contact number', 'नंबर')}</Row></>}
   <Row icon="clock" act={() => openSheet(T('What has happened so far', 'अब तक क्या हुआ'), <HistSheet id={c.id} />)}>{T('History', 'अब तक क्या हुआ')}</Row>
   <Row icon="share" act={() => openShare(c)}>{T('Share profile', 'प्रोफ़ाइल भेजें')}</Row>
@@ -82,15 +83,16 @@ function ContactSheet({ c }: { c: Ref }) {
 }
 
 /* ---------- meeting ---------- */
-export const ROOMN = (r: Room, one: boolean, both: boolean) => both || r === 'us' ? T('Just us two', 'सिर्फ़ हम दोनों') : r === 'elders' ? T('Parents', 'माता-पिता') : one ? T('With family', 'परिवार के साथ') : T('Both families', 'दोनों परिवार');
-export const openMeet = (id: string, rooms: Room[], room: Room, one: boolean, both: boolean) => openSheet(T('Plan a meeting', 'मिलने का समय तय करें'), <MeetSheet {...{ id, rooms, room, one, both }} />);
-function MeetSheet({ id, rooms, room, one, both }: { id: string; rooms: Room[]; room: Room; one: boolean; both: boolean }) {
+/** Who comes to a meeting, as this login sees it. */
+export const whoMeets = (m: { who: Room }, first: string) => me().self ? m.who === 'person' ? T(`you and ${first}`, `आप और ${first}`) : T(`you and ${chatName({ first }, 'family')}`, `आप और ${chatName({ first }, 'family')}`) : m.who === 'person' ? T(`your family and ${first}`, `आपका परिवार और ${first}`) : T('both families', 'दोनों परिवार');
+export const openMeet = (id: string, first: string, room: Room) => openSheet(T('Plan a meeting', 'मिलने का समय तय करें'), <MeetSheet {...{ id, first, room }} />);
+function MeetSheet({ id, first, room }: { id: string; first: string; room: Room }) {
   const days = Array.from({ length: 21 }, (_, i) => { const t = Date.now() + (i + 1) * 864e5, d = new Date(t + 198e5).toISOString().slice(0, 10); return [d, i ? dstr(d, { weekday: 'short', day: 'numeric', month: 'long' }) : T('Tomorrow', 'कल') + ', ' + dstr(d, { weekday: 'long', day: 'numeric', month: 'short' })] as [string, string]; });
-  const [f, set] = useState({ type: 'Phone call', day: days[(6 - new Date(Date.now() + 198e5).getUTCDay() + 6) % 7][0], time: '16:00', who: room }), [other, so] = useState(false), times = Array.from({ length: 27 }, (_, i) => { const m = 480 + i * 30, t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`; return [t, tstr(t)] as [string, string]; });
-  return <><div className="grid2"><Sel label={T('What', 'कैसे')} v={f.type} set={type => set({ ...f, type })} o={[...L.MEET]} /><Sel label={T('Who', 'कौन')} v={f.who} set={who => set({ ...f, who: who as Room })} o={rooms.map(r => [r, ROOMN(r, one, both)])} />
+  const [f, set] = useState({ type: 'Phone call', day: days[(6 - new Date(Date.now() + 198e5).getUTCDay() + 6) % 7][0], time: '16:00' }), [other, so] = useState(false), times = Array.from({ length: 27 }, (_, i) => { const m = 480 + i * 30, t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`; return [t, tstr(t)] as [string, string]; });
+  return <><p className="st"><Ic n={room === 'family' ? 'users' : 'user'} /> <span>{T(`For ${whoMeets({ who: room }, first)}.`, `${whoMeets({ who: room }, first)}।`)}</span></p><div className="grid2"><Sel wide label={T('What', 'कैसे')} v={f.type} set={type => set({ ...f, type })} o={[...L.MEET]} />
     {other ? <Inp type="date" label={T('Day', 'दिन')} v={f.day} min={today()} set={day => set({ ...f, day })} /> : <Sel label={T('Day', 'दिन')} v={f.day} set={d => d ? set({ ...f, day: d }) : so(true)} o={[...days, ['', T('Another date…', 'कोई और तारीख़…')]]} />}<Sel label={T('Time', 'समय')} v={f.time} set={time => set({ ...f, time })} o={times} /></div>
-    <p className="mut sm">{T('The other family confirms it or asks for another time.', 'सामने वाला परिवार पक्का करेगा या दूसरा समय माँगेगा।')}</p>
-    <div className="acts"><Btn cls="pri big" icon="cal" act={async () => { await api('POST', `chats/${id}/meets`, f); closeSheet(); await done(T('Sent. You will hear when they answer.', 'भेज दिया। जवाब आते ही बताएँगे।')); }}>{T('Send for approval', 'पूछने के लिए भेजें')}</Btn></div></>;
+    <p className="mut sm">{T('They confirm it or ask for another time.', 'वे पक्का करेंगे या दूसरा समय माँगेंगे।')}</p>
+    <div className="acts"><Btn cls="pri big" icon="cal" act={async () => { await api('POST', `chats/${id}/meets`, { ...f, who: room }); closeSheet(); await done(T('Sent. You will hear when they answer.', 'भेज दिया। जवाब आते ही बताएँगे।')); }}>{T('Send for approval', 'पूछने के लिए भेजें')}</Btn></div></>;
 }
 
 /* ---------- family invite, password, email, delete ---------- */

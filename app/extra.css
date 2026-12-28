@@ -42,15 +42,26 @@ h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0
 .from{position:relative}.from>.ib{position:absolute;right:4px;top:4px}.from:has(>.ib)>div::before{content:'';float:right;width:38px;height:36px}}
 @media (max-width:480px){.tag{white-space:normal;max-width:100%}.dv .fld :is(input,select){padding-inline:.55em}
 .fmem li{flex-wrap:wrap}.fmem li>span:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding-left:66px}.fmem li>span:last-child br{display:none}}
-@media (max-width:400px){.dv .rooms :is(button,a)>.ic{display:none}.dv .upl{gap:14px}.dv .upl .pic{width:80px;height:80px}.dv .upl .btn{white-space:nowrap;padding-inline:.7em}}
+@media (max-width:400px){.dv .upl{gap:14px}.dv .upl .pic{width:80px;height:80px}.dv .upl .btn{white-space:nowrap;padding-inline:.7em}}
 input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[tabindex="-1"]:focus-visible{outline:0}.cmpb{max-width:calc(100% - 16px)}
 @media (max-width:374px){.dv .grid2{grid-template-columns:minmax(0,1fr)}.cmpb{padding:8px 10px;gap:8px}.cmpb>span:not(.face){display:none}.dv .pc>footer .acts .btn{padding-inline:.5em}.dv .seg.tabs :is(button,a){font-size:.86em;padding-inline:.35em}.ltop .btn{padding-inline:8px;font-size:13px}.ltop .lg b,.ltop b{font-size:16px}.dv .lhero{padding:24px 18px}}
 .lg b{white-space:nowrap}
 @media (max-width:374px){.ahdr{gap:8px;padding-inline:6px 12px}.ahdr .lg{font-size:.92em}.ahdr .mut{font-size:.88em}.dtop{gap:12px}.dtop>:first-child{width:64px;height:64px}.dtop :is(h2,h3){font-size:1.05em}.drawer{padding-inline:16px}}
 @media (max-width:359px){.dv .land{padding-inline:12px}.land .ltop{flex-wrap:wrap}}
 /* A phone held sideways: keep room for the messages and the box to write in. */
-@media (max-height:500px){.wrap:has(.p-chat) .hdr,.cmpz .qk,.dv .rooms small,.dv .rooms :is(button,a)>.ic{display:none}.dv .th{padding-block:3px}.dv .rooms{padding-block:4px}.dv .rooms :is(button,a){min-height:38px;padding-block:4px}.dv .cmpz{padding-block:6px;gap:5px}.dv .cmpz .ci .ib{height:44px}.dv .cmpz .ci textarea{min-height:44px;max-height:66px}.dv .cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}.dv .p-chat,.dv .p-chats{padding-block:8px}}
+@media (max-height:500px){.wrap:has(.p-chat) .hdr,.cmpz .qk,.whor{display:none}.dv .th{padding-block:3px}.dv .cmpz{padding-block:6px;gap:5px}.dv .cmpz .ci .ib{height:44px}.dv .cmpz .ci textarea{min-height:44px;max-height:66px}.dv .cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}.dv .p-chat,.dv .p-chats{padding-block:8px}}
 /* A card without a photo: "Ask for a photo" sits on the empty circle, not hidden behind it. */
 .dv .pc .pic>.mini,.dv .int .pic>.mini{position:absolute;inset:0;margin:auto;width:auto;height:44px;min-height:0;border:0;background:none;box-shadow:none;padding:0 8px;font-size:13px;line-height:1.2;font-weight:700;color:var(--ac);white-space:normal;text-align:center;justify-content:center;align-items:center;display:flex}
 /* The name in the top bar stays clear of the buttons beside it on the smallest phones. */
 @media (max-width:374px){:is(.atop,.ahdr,.mtop,.ltop) .lg{gap:6px}:is(.atop,.mtop) .lg b{font-size:18px;letter-spacing:-.02em}}
+/* ---------- two chats with every profile: the person and the family ---------- */
+.chf{position:relative;flex:none;display:inline-flex}.chf>.ic{position:absolute;right:-2px;bottom:-1px;width:23px;height:23px;padding:3px;border-radius:50%;background:var(--parent);color:#fff;border:2px solid var(--sf);stroke-width:2.2}
+.whor{flex:none;display:flex;gap:9px;align-items:center;padding:7px 18px;border-bottom:1px solid var(--ln);background:var(--sf);color:var(--mut);font-size:.9em;line-height:1.35}.whor .ic{width:18px;height:18px;flex:none}@media (max-width:759px){.dv .whor{padding:6px 14px}}
+.acts.two .btn{white-space:normal}.pc>footer .acts.two .btn{white-space:normal}
+/* ---------- photos and files in a chat ---------- */
+.cpic{display:block;width:min(230px,54vw);aspect-ratio:1;border:0;padding:0;margin:2px 0 4px;border-radius:14px;overflow:hidden;background:var(--soft)}.cpic img{display:block;width:100%;height:100%;object-fit:cover}
+.cfl{display:flex;align-items:center;gap:11px;padding:10px 12px;margin:2px 0 4px;border-radius:14px;background:var(--soft);color:var(--ink);text-decoration:none}.our .bb .cfl{background:#ffffffb3}.cfl>span{display:grid;line-height:1.3;min-width:0;flex:1}.cfl b{overflow-wrap:anywhere}.cfl small{color:var(--mut)}.cfl .ic{width:26px;height:26px;flex:none}.cfl .ic:last-child{width:20px;height:20px;color:var(--mut)}
+.cbig{display:block;max-width:100%;max-height:56vh;margin-inline:auto;border-radius:16px;object-fit:contain;background:var(--soft)}
+.cmpz .ci .ib.att{width:48px;padding:0;justify-content:center}
+/* ---------- a profile that opens after approval ---------- */
+.hid{display:block;height:.8em;width:72%;margin:.3em 0;border-radius:6px;background:var(--mut);opacity:.38;filter:blur(4px)}.hid.s{width:46%}.pcl .hid{flex:1 1 auto;max-width:72%}.pcl .hid.s{max-width:46%}.pc.shut .nophoto{height:100%}

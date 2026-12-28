@@ -8,6 +8,8 @@ const hostOf = (u: string) => { try { return new URL(u).hostname; } catch { retu
 
 /** On Vercel the address comes from Vercel itself, so SITE_URL is only needed for a domain of our own. */
 export const VERCEL = E.VERCEL === '1';
+/** The live site itself, not a preview of another branch. */
+export const LIVE_VERCEL = VERCEL && E.VERCEL_ENV === 'production';
 const VURL = VERCEL ? (E.VERCEL_ENV === 'production' && E.VERCEL_PROJECT_PRODUCTION_URL) || E.VERCEL_URL || '' : '';
 export const SITE_URL = (E.SITE_URL || (VURL ? 'https://' + VURL : 'http://localhost:3100')).replace(/\/+$/, '');
 export const HTTPS = SITE_URL.startsWith('https://');

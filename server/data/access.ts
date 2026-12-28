@@ -38,14 +38,18 @@ const noBlock = (me: number) => sql`NOT EXISTS (SELECT 1 FROM mark b WHERE b.kin
 const talked = (me: number) => sql`(EXISTS (SELECT 1 FROM interest i WHERE i.lo = LEAST(p.id, ${me}) AND i.hi = GREATEST(p.id, ${me})) OR EXISTS (SELECT 1 FROM chat h WHERE h.lo = LEAST(p.id, ${me}) AND h.hi = GREATEST(p.id, ${me})))`;
 /** Put this in every query on "profile p" that is about other people. Blocked, suspended, unapproved and restricted profiles drop out here. */
 export const visible = (v: Viewer, m: Me) => sql`(p.id <> ${v.pid} AND p.status = 'active' AND ${noBlock(v.pid)} AND (p.set_vis = 'all' OR ${talked(v.pid)} OR ${iFit(m)}))`;
-export interface Other { id: number; code: string; first: string; last: string; gender: string; solo: boolean; connected: boolean; interest: number | null; joinedSelf: boolean; receipts: boolean; row: Record<string, any> }
-/** Loads one other profile, or answers "not available". It never says why. */
-export async function other(v: Viewer, id: number | string): Promise<Other> {
+/** Before our team has approved a family, it sees only PEEK profiles in full. Of all others the server sends a blurred photo and a few numbers, nothing more (see cards in view.ts).
+    Families that already talked with each other stay open. For an approved family this is always 0. */
+export const PEEK = 3;
+export const shutSql = (v: Viewer) => v.status === 'active' ? sql`0` : sql`(p.id NOT IN (${v.peek.length ? v.peek : [0]}) AND NOT ${talked(v.pid)})`;
+export interface Other { id: number; code: string; first: string; last: string; gender: string; solo: boolean; connected: boolean; interest: number | null; joinedSelf: boolean; receipts: boolean; shut: boolean; row: Record<string, any> }
+/** Loads one other profile, or answers "not available". It never says why. `shut` = also a profile that is still closed for a family waiting for approval. */
+export async function other(v: Viewer, id: number | string, shut = false): Promise<Other> {
   const n = typeof id === 'number' ? id : idOf(id); if (!n || n === v.pid) return gone();
   const { lo, hi } = pair(n, v.pid);
-  const r = await one(sql`SELECT p.*, (SELECT status FROM interest WHERE lo = ${lo} AND hi = ${hi}) ist, EXISTS (SELECT 1 FROM member WHERE profile_id = p.id AND rel = 'self' AND status = 'active') js FROM profile p WHERE p.id = ${n} AND ${visible(v, await mine(v))}`);
-  if (!r) return gone();
-  return { id: n, code: code(n), first: r.first, last: r.last, gender: r.gender, solo: !!r.solo, connected: r.ist === 'accepted', interest: r.ist ? 1 : null, joinedSelf: !!r.js, receipts: !!r.set_receipts, row: r };
+  const r = await one(sql`SELECT p.*, (SELECT status FROM interest WHERE lo = ${lo} AND hi = ${hi}) ist, EXISTS (SELECT 1 FROM member WHERE profile_id = p.id AND rel = 'self' AND status = 'active') js, ${shutSql(v)} shut FROM profile p WHERE p.id = ${n} AND ${visible(v, await mine(v))}`);
+  if (!r) return gone(); if (r.shut && !shut) deny('This profile opens as soon as our team has approved yours.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही यह प्रोफ़ाइल खुल जाएगा।', 'locked');
+  return { id: n, code: code(n), first: r.first, last: r.last, gender: r.gender, solo: !!r.solo, connected: r.ist === 'accepted', interest: r.ist ? 1 : null, joinedSelf: !!r.js, receipts: !!r.set_receipts, shut: !!r.shut, row: r };
 }
 /** Before a family can write to, or call, anyone, our team must have approved its own profile. */
 export function mustBeLive(v: Viewer) { if (v.status !== 'active') deny('Our team is still checking your profile. You can do this as soon as it is live.', 'हमारी टीम आपका प्रोफ़ाइल जाँच रही है। मंज़ूरी मिलते ही यह कर सकेंगे।', 'in_review'); }
@@ -57,9 +61,20 @@ export function familyMay(v: Viewer, k: 'send' | 'answer' | 'contact') {
 /** Is there a candidate who can give the final yes? If the candidate has not joined, the parents' yes counts. */
 export async function candidateJoined(pid: number) { return !!await one(sql`SELECT 1 x FROM member WHERE profile_id = ${pid} AND rel = 'self' AND status = 'active'`); }
 
-/* ---------- chat rooms ---------- */
-/** Rooms this login may read. The couple's room is only for the candidates, the parents' room for everyone except them. */
-export const readable = (v: { self: boolean }): Room[] => v.self ? ['all', 'us'] : ['all', 'elders'];
+/* ---------- the two chats: with the person, with the family ---------- */
+/** Where a message is kept. us = the two candidates. elders = the two families, without the candidates.
+    lo and hi = the candidate of the profile with the lower (higher) number, with the family of the other profile. Nobody else can read it, also not the candidate whose family is written to. */
+export type Place = 'us' | 'elders' | 'lo' | 'hi';
+type Side = { self: boolean; pid: number };
+export const placeOf = (v: Side, other: number, to: Room): Place => v.self ? to === 'person' ? 'us' : v.pid < other ? 'lo' : 'hi' : to === 'family' ? 'elders' : v.pid < other ? 'hi' : 'lo';
+/** The same as SQL, for a query that has the chat as c. */
+export const placeSql = (v: Side, to: Room): Sql => v.self ? to === 'person' ? sql`'us'` : sql`IF(c.lo = ${v.pid}, 'lo', 'hi')` : to === 'family' ? sql`'elders'` : sql`IF(c.lo = ${v.pid}, 'hi', 'lo')`;
+/** How this login calls that place. */
+export const roomOf = (v: { self: boolean }, p: Place): Room => (v.self ? p === 'us' : p !== 'elders') ? 'person' : 'family';
+/** Who of profile `pid` reads this place: only the candidate, or everyone else in the family? */
+export const readersOf = (p: Place, pid: number, other: number): 'self' | 'elders' => p === 'us' ? 'self' : p === 'elders' ? 'elders' : (p === 'lo') === (pid < other) ? 'self' : 'elders';
+/** May this login read a row with this room? For every query on messages and meetings m of a chat c. */
+export const mayRead = (v: Side, room = sql`m.room`): Sql => sql`${room} IN (${placeSql(v, 'person')}, ${placeSql(v, 'family')})`;
 export async function addon(k: string) { return !!(await config()).addons[k]; }
 export async function needAddon(k: string) { if (!await addon(k)) deny('This is switched off at the moment', 'यह सुविधा अभी बंद है', 'off'); }
 

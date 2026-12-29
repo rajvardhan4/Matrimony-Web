@@ -53,7 +53,7 @@ async function post(v: Viewer, id: string, to: Room, m: { kind: Msg['kind']; tex
   const w = ready || await writer(v, id, to), t = now(), c = w.chat || await newChat(v.pid, w.o.id);
   const r = await exec(sql`INSERT INTO message (chat_id, room, from_id, by_member, kind, text, file, secs, name, size, created) VALUES (${c}, ${w.place}, ${v.pid}, ${v.mid}, ${m.kind}, ${m.text || ''}, ${m.file || null}, ${m.secs || null}, ${m.name || ''}, ${m.size || 0}, ${t})`);
   await exec(sql`DELETE FROM typing WHERE chat_id = ${c} AND member_id = ${v.mid}`); await mark(v, c, w.place, r.id);
-  await tell(w.o.id, readersOf(w.place, w.o.id, v.pid), v.mid, x, m.text ? { text: m.text.slice(0, 80) } : data, `chat/${code(v.pid)}/${v.self ? 'person' : 'family'}`, x === 'msg'); await bump(await listeners(v.pid, readersOf(w.place, v.pid, w.o.id), v.mid)); return { id: r.id, t };
+  await tell(w.o.id, readersOf(w.place, w.o.id, v.pid), v.mid, x, m.text ? { text: [...m.text].slice(0, 80).join('') } : data, `chat/${code(v.pid)}/${v.self ? 'person' : 'family'}`, x === 'msg'); await bump(await listeners(v.pid, readersOf(w.place, v.pid, w.o.id), v.mid)); return { id: r.id, t };
 }
 export const say = async (v: Viewer, id: string, to: Room, text: string) => { await limit('msg:' + v.mid, 40, MIN, 'You are writing very fast. Please wait a moment.', 'आप बहुत तेज़ लिख रहे हैं। ज़रा रुकें।'); return tx(() => post(v, id, to, { kind: 'text', text })); };
 

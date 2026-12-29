@@ -9,19 +9,26 @@ import { Ic } from '../icons.tsx';
 import { clock, dayOf, T } from '../lang.ts';
 import { chatOpen } from '../live.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, Btn, byline, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, TabIn, Tag, useAct, WFace } from '../parts.tsx';
+import { A, Btn, byline, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, pickFiles, Ready, relCls, relWord, shrink, speak, TabIn, Tag, useAct, WFace } from '../parts.tsx';
 import { MoreSheet } from '../sheets.tsx';
+import { EMOJI, onlyEmoji } from '../emoji.ts';
 import type { Card } from '../../server/data/view.ts';
 import { ChatCards } from './home.tsx';
 
 const ChatList = ({ cur }: { cur?: string }) => { const r = useApi<ChatRow[]>('chats'); return <nav className="clist" aria-label={T('Messages', 'संदेश')}><Ready of={r}>{l => l.length ? <ChatCards l={l} cur={cur} /> : <Empty t={T('No chats yet', 'अभी कोई बातचीत नहीं')} d={T('When an interest is accepted, you can write here to the person or to the family.', 'रिश्ता स्वीकार होने पर यहाँ उनसे या उनके परिवार से बात कर सकेंगे।')} />}</Ready></nav>; };
 export function Chats() {
   const l = useApi<ChatRow[]>('chats').data;
-  return S.narrow ? <><Head t={T('Messages', 'संदेश')} /><ChatList /></> : <div className="cw"><ChatList /><section className="thr none"><Empty t={T('Choose a conversation', 'बातचीत चुनें')} d={l?.length ? T('Write to the person, or to the family. Each chat is separate.', 'उनसे बात करें, या उनके परिवार से। दोनों बातचीत अलग हैं।') : T('Accept an interest to start.', 'रिश्ता स्वीकार करके शुरू करें।')} /></section></div>;
+  return S.narrow ? <><Head t={T('Messages', 'संदेश')} /><ChatList /></> : <div className="cw"><ChatList /><section className="thr none"><NoChat any={!!l?.length} /></section></div>;
 }
+/** Nothing is open: what the two tabs mean, and the ways on. */
+const NoChat = ({ any }: { any: boolean }) => <div className="nochat"><div className="nccard"><span className="ncart" aria-hidden="true"><i className="a"><Ic n="user" /></i><i className="b"><Ic n="users" /></i></span><h2>{any ? T('Choose a name to chat', 'बात करने के लिए नाम चुनें') : T('No chats yet', 'अभी कोई बातचीत नहीं')}</h2>
+  {any ? <ul><li className="person"><b>{T('Self', 'स्वयं')}</b> {T('You talk to the person', 'सीधे उनसे बात')}</li><li className="family"><b>{T('Family', 'परिवार')}</b> {T('You talk to their parents', 'उनके माता-पिता से बात')}</li></ul> : <p>{T('Accept an interest to start.', 'रिश्ता स्वीकार करके शुरू करें।')}</p>}</div>
+  <div className="ncgo">{([['matches', 'users', T('Matches', 'रिश्ते')], ['interests', 'heart', T('Interests', 'इंटरेस्ट')], ['search', 'search', T('Search', 'खोजें')], ['help', 'help', T('Help', 'मदद')]] as const).map(([to, i, t]) => <A key={to} to={'/' + to}><i><Ic n={i} /></i>{t}</A>)}</div></div>;
+/** Escape closes the open chat, as people know it from WhatsApp. An open window, the emoji and other fields use Escape for themselves first. */
+function useEsc() { useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key !== 'Escape' || e.isComposing || e.repeat || document.querySelector('.sheet,.emo')) return; const f = document.activeElement; if (f?.matches('input,textarea,select') && !f.closest('.thr')) return; go('/chats'); }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true); }, []); }
 /** Old links used other names for the chats. */
 const asRoom = (x: string): Room | '' => !x || x === 'person' || x === 'family' ? x as Room | '' : x === 'elders' || (x === 'all' && !S.me!.me.self) ? 'family' : 'person';
-export const Chat = ({ id, room }: { id: string; room: string }) => { const want = asRoom(room), box = <ThreadBox key={id} id={id} want={want} />; return S.narrow ? box : <div className="cw"><ChatList cur={id + '/' + want} />{box}</div>; };
+export const Chat = ({ id, room }: { id: string; room: string }) => { useEsc(); const want = asRoom(room), box = <ThreadBox key={id} id={id} want={want} />; return S.narrow ? box : <div className="cw"><ChatList cur={id + '/' + want} />{box}</div>; };
 
 /* ---------- voice notes ---------- */
 let playing: HTMLAudioElement | null = null; const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -64,14 +71,7 @@ function SendFile({ id, room, first, sent, b, pdf, name }: { id: string; room: R
 }
 
 /* ---------- the conversation ---------- */
-/** A few words under the name: who sees this chat? */
-function whoSees(t: Thread, room: Room) {
-  const f = t.first, { me, profile: p } = S.me!; if (t.nobody) return T('Not joined yet', 'अभी जुड़े नहीं हैं');
-  if (room === 'person') return me.self ? T('Only you two see this', 'सिर्फ़ आप दोनों को दिखता है') : T(`Only ${f} and your family`, `सिर्फ़ ${f} और आपका परिवार`);
-  const not = [t.joined && f, !me.self && p.joined && p.first].filter(Boolean) as string[];
-  return not.length ? T(`${not.join(' and ')} ${not.length > 1 ? 'do' : 'does'} not see this`, `${not.join(' और ')} को नहीं दिखता`) : T('Parents and family', 'माता-पिता और परिवार');
-}
-/** The same in one or two plain sentences, at the start of the chat. */
+/** Who reads this chat, in one or two plain sentences. Shown the first time only. */
 function whoReads(t: Thread, room: Room) {
   const f = t.first, self = S.me!.me.self, k = S.me!.profile.first, fam = chatName({ first: f }, 'family');
   if (t.nobody) return room === 'family' ? T(`${fam} has no login yet. They read this when they join.`, `${fam} अभी जुड़ा नहीं है। जुड़ने पर पढ़ेगा।`) : T(`${f} has no login at the moment.`, `${f} का लॉगिन अभी नहीं है।`);
@@ -81,8 +81,8 @@ function whoReads(t: Thread, room: Room) {
 }
 const Bubble = memo(function Bubble({ m, w, cont, seen, first }: { m: Msg; w: Who; cont: boolean; seen: string[]; first: string }) {
   return <div className={`m ${m.mine ? 'our' : 'their'} ${relCls(w)} ${m.own ? 'own' : ''} ${cont ? 'cont' : ''}`}>{cont ? <span className="mfs" /> : <WFace w={w} s={38} />}<div className="bb">{!cont && <header><b>{m.own ? T('You', 'आप') : w.n}</b> <Tag w={w} t={m.own ? relWord(w.r) : undefined} /></header>}
-    {m.kind === 'voice' ? <Voice m={m} /> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className="pre">{m.text}</p>}
-    <footer><small>{clock(m.t)}</small>{m.own && <small className={'sn ' + (seen.length ? 'ok' : '')}><Ic n="check" s={15} /> {seen.length ? `${T('Seen by', 'देखा:')} ${seen.join(', ')}` : T('Sent', 'भेज दिया')}</small>}{!m.mine && m.kind === 'text' && on('voice') && <button type="button" className="lis" onClick={() => speak(m.text)}><Ic n="speaker" s={16} />{T('Listen', 'सुनें')}</button>}</footer></div></div>;
+    {m.kind === 'voice' ? <Voice m={m} /> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className={'pre' + (onlyEmoji(m.text) ? ' bigem' : '')}>{m.text}</p>}
+    <footer><small>{clock(m.t)}</small>{m.own && <small className={'sn ' + (seen.length ? 'ok' : '')}><Ic n="check" s={15} /> {seen.length ? `${T('Seen by', 'देखा:')} ${seen.join(', ')}` : T('Sent', 'भेज दिया')}</small>}{!m.mine && m.kind === 'text' && !onlyEmoji(m.text) && on('voice') && <button type="button" className="lis" onClick={() => speak(m.text)}><Ic n="speaker" s={16} />{T('Listen', 'सुनें')}</button>}</footer></div></div>;
 }, (a, b) => a.cont === b.cont && a.w === b.w && a.seen.join() === b.seen.join() && JSON.stringify(a.m) === JSON.stringify(b.m));
 
 /** What the name and the tabs were a moment ago, so that they stay in place while the other tab loads. */
@@ -90,17 +90,17 @@ const heads = new Map<string, Thread>();
 function ThreadBox({ id, want }: { id: string; want: Room | '' }) {
   const r = useApi<Thread>(`chats/${id}?room=${want}`), t = r.data || heads.get(id), room = r.data?.room || want || t?.room; useEffect(() => { if (r.data) heads.set(id, r.data); }, [id, r.data]);
   if (!t || !room || r.err && !r.data) return <Ready of={r}>{() => null}</Ready>;
-  return <section className={'thr ' + room} aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} sees={r.data ? whoSees(r.data, room) : ''} /><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></section>;
+  return <section className={'thr ' + room} aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} /><div className="pane"><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></div></section>;
 }
-/** One name, and under it the two tabs with the number of new messages in each. */
-function ThreadHead({ id, t, room, sees }: { id: string; t: Thread; room: Room; sees: string }) {
+/** One name, and under it on the right two folder tabs with the number of new messages in each. The open tab and the box below it are one piece with one colour. */
+function ThreadHead({ id, t, room }: { id: string; t: Thread; room: Room }) {
   const none = (r: Room) => say(r === 'family' ? T(`${t.first} uses this profile alone.`, `${t.first} यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} has no login yet. Please write to the family.`, `${t.first} का लॉगिन अभी नहीं है। कृपया परिवार को लिखें।`));
   return <div className="thh"><header className="th">{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room="person" s={46} /><span><b>{t.name}</b><small>{T('See profile', 'प्रोफ़ाइल देखें')}</small></span></A>
     <Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(t.name, <MoreSheet c={c} inChat />); }} /></header>
-    <div className="rbar"><p>{sees}</p><div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}>{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go(`/chat/${id}/${r}`, true); }}><TabIn r={r} n={r === room ? 0 : x?.unread || 0} lock={!x} /></button>; })}</div></div></div>;
+    <div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}>{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go(`/chat/${id}/${r}`, true); }}><TabIn r={r} n={r === room ? 0 : x?.unread || 0} lock={!x} /></button>; })}</div></div>;
 }
 function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Thread }) {
-  const room = t.room, [old, so] = useState<{ msgs: Msg[]; who: Record<number, Who>; more: boolean } | null>(null), [ty, sty] = useState<Who[]>([]), box = useRef<HTMLDivElement>(null), end = useRef(true), grow = useRef(0), me = S.me!.me;
+  const room = t.room, [old, so] = useState<{ msgs: Msg[]; who: Record<number, Who>; more: boolean } | null>(null), [ty, sty] = useState<Who[]>([]), box = useRef<HTMLDivElement>(null), end = useRef(true), grow = useRef(0);
   useEffect(() => { if (asked !== room) go(`/chat/${id}/${room}`, true); }, [asked, room, id]);
   useEffect(() => chatOpen({ chat: t.chat, room, typing: w => sty(o => o.length === w.length && o.every((x, i) => x.i === w[i].i) ? o : w) }), [t.chat, room]);
   const last = t.msgs.at(-1)?.id || 0; useEffect(() => { const f = () => { if (!document.hidden && t.rooms.find(x => x.k === room)?.unread) void api('POST', `chats/${id}/read`, { room }).then(refresh).catch(() => { }); }; f(); document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [last, room, id]); // eslint-disable-line
@@ -115,22 +115,32 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
       {ty.map(w => <div key={w.i} className={'ty ' + relCls(w)}><WFace w={w} s={28} /><b>{byline(w)}</b> {T('is typing', 'लिख रहे हैं')}<i /><i /><i /></div>)}</div>
     {info?.closed ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {room === 'family' ? T(`${t.first} now uses this profile alone.`, `${t.first} अब यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} no longer has a login.`, `${t.first} का लॉगिन अब नहीं है।`)}</p>{alt && <LinkBtn to={`/chat/${id}/${alt.k}`} cls="pri" icon={alt.k === 'family' ? 'users' : 'chat'}>{T(`Write to ${chatName(t, alt.k)}`, `${chatName(t, alt.k, true)} को लिखें`)}</LinkBtn>}</div>
       : !t.live ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('You can write as soon as our team approves your profile.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही आप लिख सकेंगे।')}</p></div>
-      : t.can ? <Composer key={id + room} id={id} room={room} first={t.first} sent={() => { end.current = true; }} me={me} /> : <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।')}</p><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></div>}</>;
+      : t.can ? <Composer key={id + room} id={id} room={room} first={t.first} sent={() => { end.current = true; }} /> : <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।')}</p><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></div>}</>;
 }
 const ThreadPic = ({ id, room, s }: { id: string; room: Room; s: number }) => { const l = useApi<ChatRow[]>('chats').data?.find(x => x.id === id), p = useApi<{ card: Card | null }>(l || room === 'family' ? null : 'profiles/' + id).data; return <ChatPic room={room} src={l ? l.pic : p?.card?.pic || null} s={s} />; };
-/** The start of every chat says in plain words who reads it, and with a family also who they are: name and relation. */
-const Start = ({ id, t, room, empty }: { id: string; t: Thread; room: Room; empty: boolean }) => <div className="cin">{empty && <><ThreadPic id={id} room={room} s={84} /><b>{chatName(t, room)}</b></>}{room === 'family' && t.people.length > 0 && <ul>{t.people.map(w => <li key={w.i}><WFace w={w} s={28} /><span>{w.n} <small>{relWord(w.r)}</small></span></li>)}</ul>}<p>{whoReads(t, room)}</p>{empty && <p>{T('No messages here yet. Say namaste.', 'यहाँ अभी कोई संदेश नहीं। नमस्ते कहें।')}</p>}</div>;
+/** Who reads this chat is said once, the first time a login opens it on this device, and as long as nobody on the other side can read it. */
+function firstTime(id: string, room: Room) { const k = `met:${S.me!.me.i}:${id}:${room}`; try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, '1'); } catch { /* private window */ } return true; }
+function Start({ id, t, room, empty }: { id: string; t: Thread; room: Room; empty: boolean }) {
+  const [first, set] = useState(false), done = useRef(false); useEffect(() => { if (!done.current) { done.current = true; if (firstTime(id, room)) set(true); } }, [id, room]);
+  const tell = first || t.nobody; if (!tell && !empty) return null;
+  return <div className="cin">{empty && <><ThreadPic id={id} room={room} s={84} /><b>{chatName(t, room)}</b></>}{room === 'family' && t.people.length > 0 && <ul>{t.people.map(w => <li key={w.i}><WFace w={w} s={28} /><span>{w.n} <small>{relWord(w.r)}</small></span></li>)}</ul>}{tell && <p>{whoReads(t, room)}</p>}{empty && <p>{T('No messages here yet. Say namaste.', 'यहाँ अभी कोई संदेश नहीं। नमस्ते कहें।')}</p>}</div>;
+}
 const drafts = new Map<string, string>();
-function Composer({ id, room, first, sent, me }: { id: string; room: Room; first: string; sent: () => void; me: Who }) {
-  const k = `${S.me!.me.i}:${id}:${room}`, [v, sv] = useState(() => drafts.get(k) || ''), last = useRef(0), inp = useRef<HTMLTextAreaElement>(null), set = (x: string) => { drafts.set(k, x); sv(x); };
-  const quick = me.r === 'self' && room === 'family' ? [T('Namaste ji', 'नमस्ते जी'), T('When can our families talk?', 'हमारे परिवार कब बात कर सकते हैं?')] : me.r === 'self' ? [T('Hi, how was your week?', 'नमस्ते, हफ़्ता कैसा रहा?'), T('Shall we talk this weekend?', 'इस वीकेंड बात करें?')] : [T('Namaste ji', 'नमस्ते जी'), T('We will discuss at home and tell you.', 'घर में बात करके बताएँगे।'), T('Please send the birth details.', 'कृपया जन्म की जानकारी भेजें।')];
+/** The emoji open above the box to write in and stay open, so that several can be chosen. */
+function Emojis({ pick, close }: { pick: (e: string) => void; close: () => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }); // eslint-disable-line
+  return <div className="emo" role="group" aria-label={T('Emoji', 'इमोजी')}>{EMOJI.map(e => <button key={e} type="button" onClick={() => pick(e)}>{e}</button>)}</div>;
+}
+function Composer({ id, room, first, sent }: { id: string; room: Room; first: string; sent: () => void }) {
+  const k = `${S.me!.me.i}:${id}:${room}`, [v, sv] = useState(() => drafts.get(k) || ''), last = useRef(0), inp = useRef<HTMLTextAreaElement>(null), set = (x: string) => { drafts.set(k, x); sv(x); }, [emo, semo] = useState(false), caret = useRef<number | null>(null);
   useLayoutEffect(() => { const fit = () => { const i = inp.current; if (i) { i.style.height = 'auto'; i.style.height = Math.min(150, i.scrollHeight + 2) + 'px'; } }; fit(); addEventListener('resize', fit); return () => removeEventListener('resize', fit); }, [v]);
   const rec = useRecorder(async (b, secs) => { await api('POST', `chats/${id}/voice?room=${room}&secs=${secs}`, b); sent(); await refresh(); });
-  const { run, busy } = useAct(async () => { const x = v.trim(); if (!x) { inp.current?.focus(); return; } set(''); try { await api('POST', `chats/${id}/messages`, { room, text: x }); } catch (e) { set(x); throw e; } last.current = 0; sent(); await refresh(); inp.current?.focus(); });
+  const { run, busy } = useAct(async () => { const x = v.trim(); if (!x) { inp.current?.focus(); return; } set(''); semo(false); try { await api('POST', `chats/${id}/messages`, { room, text: x }); } catch (e) { set(x); throw e; } last.current = 0; sent(); await refresh(); inp.current?.focus(); });
   const type = (x: string) => { set(x); if (x && Date.now() - last.current > 3000) { last.current = Date.now(); void api('POST', `chats/${id}/typing`, { room }).catch(() => { }); } };
+  const put = (e: string) => { const i = inp.current, a = i?.selectionStart ?? v.length, b = i?.selectionEnd ?? a; if (v.length + e.length > 4000) return; caret.current = a + e.length; type(v.slice(0, a) + e + v.slice(b)); };
+  useLayoutEffect(() => { const i = inp.current; if (caret.current === null || !i) return; i.setSelectionRange(caret.current, caret.current); caret.current = null; if (!matchMedia('(pointer:coarse)').matches) i.focus(); }, [v]); // on a phone the keyboard stays away while emoji are open
   const to = chatName({ first }, room, true);
-  return <div className={'cmpz ' + relCls(me)}>{!v && rec.secs < 0 && <div className="qk">{quick.map(q => <button type="button" key={q} className="chip" onClick={() => { set(q); inp.current?.focus(); }}>{q}</button>)}</div>}
-    <p className="as"><span>{T('They will see this from', 'उन्हें यह नाम दिखेगा:')} <b>{me.n}, {outside(me)}</b></span></p>
+  return <div className="cmpz">{emo && rec.secs < 0 && <Emojis pick={put} close={() => { semo(false); inp.current?.focus(); }} />}
     <form className="ci" onSubmit={e => { e.preventDefault(); void run(); }}>{rec.secs >= 0 ? <><span className="recl" role="status"><i />{T('Recording', 'रिकॉर्ड हो रहा है')} {mmss(rec.secs)}</span><button type="button" className="ib" onClick={rec.cancel} aria-label={T('Throw away', 'हटाएँ')}><Ic n="x" /></button><button type="button" className="ib rec" onClick={rec.stop} aria-label={T('Stop and send', 'रोकें और भेजें')}><Ic n="send" /><span>{T('Stop and send', 'रोककर भेजें')}</span></button></>
-      : <><button type="button" className="ib att" onClick={() => void chooseFile(id, room, first, sent).catch(fail)} aria-label={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')} title={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')}><Ic n="clip" /></button><textarea ref={inp} rows={1} value={v} maxLength={4000} enterKeyHint="send" placeholder={innerWidth < 1000 ? T('Message', 'संदेश') : T(`Write to ${to}`, `${to} को लिखें`)} aria-label={T(`Write to ${to}`, `${to} को लिखें`)} onChange={e => type(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} />{on('voice') && !v && <button type="button" className="ib" onClick={() => void rec.start()} aria-label={T('Voice note', 'आवाज़ से')} title={T('Voice note', 'आवाज़ से')}><Ic n="mic" /><span>{T('Speak', 'बोलें')}</span></button>}<button type="submit" className="ib sendb" aria-label={T('Send', 'भेजें')} aria-busy={busy}><Ic n="send" /><span>{T('Send', 'भेजें')}</span></button></>}</form></div>;
+      : <><button type="button" className="ib att" onClick={() => void chooseFile(id, room, first, sent).catch(fail)} aria-label={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')} title={T('Send a photo or PDF', 'फ़ोटो या PDF भेजें')}><Ic n="clip" /></button><span className="wr"><button type="button" className={'emb' + (emo ? ' on' : '')} onClick={() => semo(!emo)} aria-expanded={emo} aria-label={T('Emoji', 'इमोजी')} title={T('Emoji', 'इमोजी')}><Ic n="smile" /></button><textarea ref={inp} rows={1} value={v} maxLength={4000} enterKeyHint="send" placeholder={innerWidth < 1000 ? T('Message', 'संदेश') : T(`Write to ${to}`, `${to} को लिखें`)} aria-label={T(`Write to ${to}`, `${to} को लिखें`)} onChange={e => type(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void run(); } }} /></span>{on('voice') && !v && <button type="button" className="ib micb" onClick={() => void rec.start()} aria-label={T('Voice note', 'आवाज़ से')} title={T('Voice note', 'आवाज़ से')}><Ic n="mic" /><span>{T('Speak', 'बोलें')}</span></button>}<button type="submit" className="ib sendb" aria-label={T('Send', 'भेजें')} aria-busy={busy}><Ic n="send" /><span>{T('Send', 'भेजें')}</span></button></>}</form></div>;
 }

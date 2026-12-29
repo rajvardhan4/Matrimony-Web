@@ -89,7 +89,7 @@ function Quick6({ m, up, acts, can }: { m: Msg; up: boolean; acts: Acts; can: bo
   useEffect(() => { const off = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.parentElement?.contains(e.target as Node)) acts.bar(0, up); }; addEventListener('keydown', off); addEventListener('pointerdown', off); return () => { removeEventListener('keydown', off); removeEventListener('pointerdown', off); }; }, [acts, up]);
   return <div ref={box} className={'rxb' + (up ? ' up' : '')} role="group" aria-label={T('Message options', 'संदेश के विकल्प')}>{can && <div>{l.map(e => <button key={e} type="button" className={e === mine ? 'on' : ''} aria-pressed={e === mine} aria-label={e === mine ? T(`Take back ${e}`, `${e} हटाएँ`) : T(`React with ${e}`, `${e} से रिएक्ट करें`)} onClick={() => acts.set(m, e === mine ? '' : e)}>{e}</button>)}<button type="button" className="pl" aria-label={T('More emoji', 'और इमोजी')} onClick={() => acts.more(m)}><Ic n="plus" /></button></div>}{m.kind === 'text' && <button type="button" className="cp" onClick={copy}>{T('Copy message', 'संदेश कॉपी करें')}</button>}</div>;
 }
-/** Press and hold: the time in the bubble and the quick answers. A finger that moves is scrolling, and the tap that ends the hold opens nothing. */
+/** Press and hold: the time beside the bubble and the quick answers. A finger that moves is scrolling, and the tap that ends the hold opens nothing. */
 function useHold(f: (el: HTMLElement) => void) {
   const t = useRef(0), at = useRef([0, 0]), held = useRef(false), off = () => { clearTimeout(t.current); t.current = 0; }; useEffect(() => () => clearTimeout(t.current), []);
   return {
@@ -99,6 +99,12 @@ function useHold(f: (el: HTMLElement) => void) {
     onClickCapture: (e: React.MouseEvent) => { if (held.current) { held.current = false; e.preventDefault(); e.stopPropagation(); } },
     onContextMenu: (e: React.MouseEvent) => { if (held.current || t.current) e.preventDefault(); },
   };
+}
+/** Text that breaks into lines leaves an empty strip on the right, because a box keeps the full width it was given. This makes every text as wide as its longest line. The lines and the height stay the same. */
+function fit(box: HTMLElement) {
+  const l = [...box.querySelectorAll<HTMLElement>('.mw p.pre')]; for (const p of l) p.style.width = '';
+  const w = l.map(p => { const r = document.createRange(); r.selectNodeContents(p); const c = [...r.getClientRects()]; return c.length < 2 ? 0 : Math.ceil(Math.max(...c.map(x => x.right)) - Math.min(...c.map(x => x.left))) + 1; });
+  l.forEach((p, i) => { if (w[i]) p.style.width = w[i] + 'px'; });
 }
 const Bubble = memo(function Bubble({ m, w, name, cont, last, acts, can, bar }: { m: Msg; w: Who; name: boolean; cont: boolean; last: boolean; acts: Acts; can: boolean; bar: '' | 'up' | 'down' }) {
   const kinds = [...new Set(m.re.map(x => x.e))], open = (el: HTMLElement) => acts.bar(m.id, el.getBoundingClientRect().top - el.closest('.msgs')!.getBoundingClientRect().top > 70), hold = useHold(open);
@@ -138,6 +144,8 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
   useLayoutEffect(() => { const b = box.current!; if (grow.current) { b.scrollTop += b.scrollHeight - grow.current; grow.current = 0; } else if (end.current) b.scrollTop = 1e7; });
   const first = t.msgs[0]?.id || 0, before = (old?.msgs || []).filter(m => m.id < first), msgs = [...before, ...t.msgs], who: Record<number, Thread['who'][number]> = { ...old?.who, ...t.who }, more = old ? old.more : t.more;
   const older = async () => { const o = await api<Thread>('GET', `chats/${id}?room=${room}&before=${msgs[0].id}`); grow.current = box.current!.scrollHeight; so({ msgs: [...o.msgs, ...before], who: { ...old?.who, ...o.who }, more: o.more }); };
+  const lastId = msgs.at(-1)?.id, firstId = msgs[0]?.id; useLayoutEffect(() => { fit(box.current!); }, [firstId, lastId, msgs.length]);
+  useEffect(() => { const b = box.current!; let w = b.clientWidth; const o = new ResizeObserver(() => { if (b.clientWidth !== w) { w = b.clientWidth; fit(b); } }); o.observe(b); void document.fonts?.ready.then(() => { if (b.isConnected) fit(b); }); return () => o.disconnect(); }, []);
   const groups = msgs.map((m, i) => { const p = msgs[i - 1], sep = !p || dayOf(p.t) !== dayOf(m.t); return { m, sep, cont: !sep && p.by === m.by && m.t - p.t < 3e5 }; }), info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed);
   const [bar, sbar] = useState<{ id: number; up: boolean }>({ id: 0, up: true }), [pick, spick] = useState<Msg | null>(null), can = t.live && t.can && !info?.closed, acts = useRef<Acts>(null!), stable = useRef<Acts>({ bar: (i, u) => acts.current.bar(i, u), set: (m, e) => acts.current.set(m, e), more: m => acts.current.more(m), who: m => acts.current.who(m) });
   acts.current = {

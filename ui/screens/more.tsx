@@ -1,5 +1,5 @@
 /* Notifications, Premium, settings, help, and the "Me" menu. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import type { notifs as notifF } from '../../server/data/notify.ts';
 import type { plan as planF } from '../../server/data/premium.ts';
 import type { settings as setF } from '../../server/data/family.ts';
@@ -8,19 +8,23 @@ import * as L from '../../lib/lists.ts';
 import { notifText } from '../../lib/notif.ts';
 import { api, forget, refresh, useApi } from '../api.ts';
 import { Ic } from '../icons.tsx';
-import { ago, LG, poss, rs, T, W } from '../lang.ts';
+import { ago, clock, dayOf, LG, poss, rs, T, W } from '../lang.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, addPhotos, Area, Btn, byline, done, famOf, Head, Ready, relWord, Seg, Sel, Sw, useAct, WFace } from '../parts.tsx';
+import { A, addPhotos, Area, Btn, byline, done, famOf, Head, Ready, relWord, Seg, Sel, Sw, tagText, useAct, WFace } from '../parts.tsx';
 import { ChangeSheet, DeleteSheet, PasswordSheet } from '../sheets.tsx';
 
 const dstamp = (t: number) => new Date(t).toLocaleDateString(LG === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
 type NF = Awaited<ReturnType<typeof notifF>>;
 export function Notifs() {
-  const [n, set] = useState([0]); return <><Head t={T('Notifications', 'सूचनाएँ')}>{!!S.me!.badge.notif && <Btn icon="check" act={async () => { await api('POST', 'notifs/read', {}); await done(); }}>{T('Mark all as read', 'सब पढ़ा हुआ')}</Btn>}</Head><ul className="feed box">{n.map((b, i) => <NPage key={b} before={b} more={i === n.length - 1 ? x => set([...n, x]) : undefined} />)}</ul></>;
+  const [n, set] = useState([{ id: 0, t: 0 }]); return <div className="npage"><Head t={T('Notifications', 'सूचनाएँ')}>{!!S.me!.badge.notif && <Btn icon="check" act={async () => { await api('POST', 'notifs/read', {}); await done(); }}>{T('Mark all as read', 'सब पढ़ा हुआ')}</Btn>}</Head><ul className="nlist box">{n.map((b, i) => <NPage key={b.id} before={b} more={i === n.length - 1 ? x => set([...n, x]) : undefined} />)}</ul></div>;
 }
-function NPage({ before, more }: { before: number; more?: (id: number) => void }) {
-  const r = useApi<NF>('notifs' + (before ? '?before=' + before : '')); return <Ready of={r}>{d => <>{d.list.map(x => <li key={x.id} className={x.read ? '' : 'new'}><button type="button" onClick={() => { go('/' + (x.route || '')); if (!x.read) void api('POST', 'notifs/read', { id: x.id }).then(refresh).catch(() => { }); }}><WFace w={x.by} s={42} /><span><b>{byline(x.by)}</b> {notifText(x.kind, x.data, LG === 'hi')}<small>{ago(x.t)}{!x.read && <span className="sr">, {T('new', 'नया')}</span>}</small></span></button></li>)}{!d.list.length && !before && <li className="p16">{T('Nothing new', 'कुछ नया नहीं')}</li>}{more && d.more && <li className="acts"><Btn icon="down" act={() => more(d.list.at(-1)!.id)}>{T('Show more', 'और दिखाएँ')}</Btn></li>}</>}</Ready>;
+/** One day under one heading. The bride or groom is just a name, a family member also has the relation. New ones have a dot. */
+function NPage({ before, more }: { before: { id: number; t: number }; more?: (last: { id: number; t: number }) => void }) {
+  const r = useApi<NF>('notifs' + (before.id ? '?before=' + before.id : '')), today = T('Today', 'आज');
+  return <Ready of={r}>{d => <>{d.list.map((x, i) => { const day = dayOf(x.t), was = i ? d.list[i - 1].t : before.t; return <Fragment key={x.id}>{(!was || dayOf(was) !== day) && <li className="nday">{day}</li>}
+    <li className={x.read ? '' : 'new'}><button type="button" onClick={() => { go('/' + (x.route || '')); if (!x.read) void api('POST', 'notifs/read', { id: x.id }).then(refresh).catch(() => { }); }}><WFace w={x.by} s={44} /><span className="ntx"><b>{x.by ? x.by.n : byline(null)}</b>{x.by && x.by.r !== 'self' && <i>{tagText(x.by)}</i>} {notifText(x.kind, x.data, LG === 'hi')}</span><span className="ntm">{day === today ? ago(x.t) : clock(x.t)}{!x.read && <em><span className="sr">{T('new', 'नया')}</span></em>}</span></button></li></Fragment>; })}
+    {!d.list.length && !before.id && <li className="nday">{T('Nothing new', 'कुछ नया नहीं')}</li>}{more && d.more && <li className="acts"><Btn icon="down" act={() => more({ id: d.list.at(-1)!.id, t: d.list.at(-1)!.t })}>{T('Show more', 'और दिखाएँ')}</Btn></li>}</>}</Ready>;
 }
 
 /* ---------- Premium ---------- */

@@ -79,6 +79,15 @@ test('5b. without Premium the first message is not possible, a reply in the same
   const A = aP.code, X = x.code; ok(await x.post('interests', { to: A })); no(await x.post(`chats/${A}/messages`, { room: 'family', text: 'hi' }), 403, 'premium'); await premium(aP); ok(await aP.post(`chats/${X}/messages`, { room: 'family', text: 'Namaste' })); await premium(aP, false); assert.equal(ok(await x.get(`chats/${A}?room=family`)).can, true); assert.equal(ok(await x.get(`chats/${A}?room=person`)).can, false);
   no(await x.post(`chats/${A}/messages`, { room: 'person', text: 'And to her' }), 403, 'premium'); ok(await x.post(`chats/${A}/messages`, { room: 'family', text: 'Thank you' }));
 });
+test('5d. a reaction is seen and set only by those who share that chat', async () => {
+  const A = aP.code, B = bP.code, say = async (p: Person, o: string, r: string) => ok(await p.post(`chats/${o}/messages`, { room: r, text: 'react to me' })).id, re = async (p: Person, o: string, r: string, i: number) => ok(await p.get(`chats/${o}?room=${r}`)).msgs.find((m: any) => m.id === i)?.re, put = (p: Person, o: string, r: string, msg: number, e: string) => p.post(`chats/${o}/react`, { room: r, msg, e });
+  const i = await say(bC, A, 'person'), f = await say(bC, A, 'family'); assert.deepEqual(await re(aC, B, 'person', i), []);
+  ok(await put(aC, B, 'person', i, '❤️')); ok(await put(bC, A, 'person', i, '🙏🏽')); assert.deepEqual((await re(bC, A, 'person', i)).map((r: any) => r.e), ['❤️', '🙏🏽']); ok(await put(aC, B, 'person', i, '👨‍👩‍👧')); assert.deepEqual((await re(bC, A, 'person', i)).map((r: any) => r.e), ['👨‍👩‍👧', '🙏🏽'], 'one for each login');
+  const v = ok(await aC.get('pulse')).v; ok(await put(aP, B, 'person', f, '👍')); assert.deepEqual((await re(bC, A, 'family', f)).map((r: any) => r.e), ['👍']); assert.equal(ok(await aC.get('pulse')).v, v, 'she is not told that something happened in the family chat');
+  for (const [p, o, r, m] of [[aC, B, 'person', f], [aC, B, 'family', f], [aP, B, 'person', i], [aP, B, 'family', i], [bP, A, 'person', i], [bP, A, 'family', f], [bC, A, 'person', f], [bC, A, 'family', i]] as [Person, string, string, number][]) no(await put(p, o, r, m, '👍'), 404);
+  for (const e of ['x', '👍👍', '<b>', '1']) no(await put(aC, B, 'person', i, e), 400); no(await put(new Person(), B, 'person', i, '👍'), 401); no(await put(boss, B, 'person', i, '👍'), 401);
+  ok(await put(aC, B, 'person', i, '')); assert.deepEqual((await re(aC, B, 'person', i)).map((r: any) => r.e), ['🙏🏽']);
+});
 test('5c. photos and PDF files in a chat are only for the two sides', async () => {
   const A = aP.code, B = bP.code, put = (p: Person, o: string, room: string, name: string, d: Buffer) => p.post(`chats/${o}/files?room=${room}&name=${encodeURIComponent(name)}`, d), last = async (p: Person, o: string, r: string) => ok(await p.get(`chats/${o}?room=${r}`)).msgs.at(-1);
   const id = ok(await put(bC, A, 'person', 'IMG_20261228 our house.jpg', await picture('#335577', true))).id, m = await last(aC, B, 'person'); assert.equal(m.id, id); assert.equal(m.kind, 'file'); assert.deepEqual([m.file.pic, m.file.name], [true, '']);

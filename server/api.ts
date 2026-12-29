@@ -137,6 +137,7 @@ R('GET', 'chats/:id', 'member', async c => { const b = Q(c, { room: oneOf(['pers
 R('POST', 'chats/:id/messages', 'member', async c => { const b = B(c, { room, text: str(4000, 1) }); return chat.say(c.v, id(c), b.room, b.text); });
 R('POST', 'chats/:id/voice', 'member', async c => { const b = Q(c, { room, secs: int(1, 300, 1) }); return chat.voice(c.v, id(c), b.room, b.secs, c.raw); }, 4 * MB);
 R('POST', 'chats/:id/files', 'member', async c => { const b = Q(c, { room, name: str(200, 0) }); return chat.attach(c.v, id(c), b.room, b.name, c.raw); }, 4 * MB);
+R('POST', 'chats/:id/react', 'member', async c => { const b = B(c, { room, msg: int(1, 2 ** 48), e: str(40, 0) }); await chat.react(c.v, id(c), b.room, b.msg, b.e); return OK; });
 R('POST', 'chats/:id/typing', 'member', async c => { await chat.typing(c.v, id(c), B(c, { room }).room); return OK; });
 R('POST', 'chats/:id/read', 'member', async c => { await chat.read(c.v, id(c), B(c, { room }).room); return OK; });
 R('GET', 'voice/:id', 'member', async c => { const f = await chat.voiceFile(c.v, num(c)); return new File(f.data, f.mime, 'private, max-age=600'); });

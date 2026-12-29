@@ -35,17 +35,17 @@ async function writer(v: Viewer, id: string, to: Room) {
   if (!await mayWrite(v, o, c, place)) deny('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।', 'premium');
   return { o, chat: c, place };
 }
-export interface Msg { id: number; by: number; mine: boolean; own: boolean; kind: 'text' | 'voice' | 'file'; text: string; secs: number | null; file: { name: string; size: number; pic: boolean } | null; t: number }
+export interface Msg { id: number; by: number; mine: boolean; own: boolean; kind: 'text' | 'voice' | 'file'; text: string; secs: number | null; file: { name: string; size: number; pic: boolean } | null; t: number; re: { by: number; e: string }[] }
 
 export async function thread(v: Viewer, id: string, want: Room | '', before = 0) {
   const o = await other(v, id), c = await chatId(v.pid, o.id), rs = await rooms(v, o, c), room = (rs.find(r => r.k === want) || rs[0]).k, P = placeOf(v, o.id, room), n = 50;
-  const ms = c ? (await all(sql`SELECT * FROM message WHERE chat_id = ${c} AND room = ${P} ${before ? sql`AND id < ${before}` : sql``} ORDER BY id DESC LIMIT ${n}`)).reverse() : [];
+  const ms = c ? (await all(sql`SELECT * FROM message WHERE chat_id = ${c} AND room = ${P} ${before ? sql`AND id < ${before}` : sql``} ORDER BY id DESC LIMIT ${n}`)).reverse() : [], re = ms.length ? await all<{ i: number; m: number; e: string }>(sql`SELECT message_id i, member_id m, emoji e FROM reaction WHERE message_id IN (${ms.map(m => m.id)}) ORDER BY created, member_id`) : [];
   const theirs = await listeners(o.id, readersOf(P, o.id, v.pid)), marks = o.receipts && c && theirs.length ? await all(sql`SELECT member_id m, last_id l FROM read_mark WHERE chat_id = ${c} AND room = ${P} AND member_id IN (${theirs})`) : [];
-  const known = o.interest !== null || ms.length > 0 || !!before && !!c && !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${c} AND room = ${P} LIMIT 1`), w = await people(v.pid, [v.mid, ...(known ? theirs : []), ...ms.map(m => m.by_member)]); // before any contact in this chat the other names stay hidden. That somebody wrote to the family is not told to the person.
+  const known = o.interest !== null || ms.length > 0 || !!before && !!c && !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${c} AND room = ${P} LIMIT 1`), w = await people(v.pid, [v.mid, ...(known ? theirs : []), ...ms.map(m => m.by_member), ...re.map(x => x.m)]); // before any contact in this chat the other names stay hidden. That somebody wrote to the family is not told to the person.
   return {
     chat: c, id: o.code, ...pick(shownName(o.row as never, v.prem, known)), solo: o.solo, joined: o.joinedSelf, connected: o.connected, can: await mayWrite(v, o, c, P), live: v.status === 'active', room, rooms: rs, nobody: !theirs.length, people: theirs.map(x => w.get(x)!).filter(Boolean), who: Object.fromEntries(w), more: ms.length === n,
     seen: marks.map(x => ({ n: w.get(x.m)?.n || '', last: x.l as number })),
-    msgs: ms.map((m): Msg => ({ id: m.id, by: m.by_member, mine: m.from_id === v.pid, own: m.by_member === v.mid, kind: m.kind, text: m.text, secs: m.secs, file: m.kind === 'file' ? { name: m.name, size: m.size, pic: m.file.endsWith('.jpg') } : null, t: m.created }))
+    msgs: ms.map((m): Msg => ({ id: m.id, by: m.by_member, mine: m.from_id === v.pid, own: m.by_member === v.mid, kind: m.kind, text: m.text, secs: m.secs, file: m.kind === 'file' ? { name: m.name, size: m.size, pic: m.file.endsWith('.jpg') } : null, t: m.created, re: re.filter(x => x.i === m.id && w.has(x.m)).map(x => ({ by: x.m, e: x.e })) }))
   };
 }
 export type Thread = Awaited<ReturnType<typeof thread>>;
@@ -79,6 +79,16 @@ export async function attach(v: Viewer, id: string, to: Room, name: string, data
   try { if (p) { await put('chat', file, p.full); await put('chat', k + '.small.jpg', p.small); } else await put('chat', file, data); return await tx(() => post(v, id, to, { kind: 'file', file, name: title, size: (p?.full || data).length }, 'file', p ? { pic: '1' } : {}, w)); } catch (e) { await drop('chat', chatFiles(file)); throw e; }
 }
 export async function chatFile(v: Viewer, id: number, small: boolean) { const m = await sent(v, id, 'file'), l = chatFiles(m.file), pdf = l.length < 2; return { data: await readFile('chat', small && !pdf ? l[1] : l[0]), mime: pdf ? 'application/pdf' : 'image/jpeg', name: pdf ? m.name : `photo-${id}.jpg`, pdf }; }
+
+/* ---------- reactions ---------- */
+const EMOJI = new RegExp('^\\p{RGI_Emoji}$', 'v');
+/** An emoji on one message, or '' to take mine back. Only where this login may also write, and only on a message of exactly that chat. */
+export async function react(v: Viewer, id: string, to: Room, msg: number, e: string) {
+  if (e && !EMOJI.test(e)) bad('Please choose one emoji', 'कृपया एक इमोजी चुनें'); await limit('react:' + v.mid, 60, MIN); const w = await writer(v, id, to);
+  if (!w.chat || !await one(sql`SELECT 1 x FROM message WHERE id = ${msg} AND chat_id = ${w.chat} AND room = ${w.place}`)) return gone('This message is not available', 'यह संदेश उपलब्ध नहीं है');
+  if (e) await exec(sql`INSERT INTO reaction (message_id, member_id, emoji, created) VALUES (${msg}, ${v.mid}, ${e}, ${now()}) ON DUPLICATE KEY UPDATE emoji = ${e}`); else await exec(sql`DELETE FROM reaction WHERE message_id = ${msg} AND member_id = ${v.mid}`);
+  await bump([...await listeners(w.o.id, readersOf(w.place, w.o.id, v.pid)), ...await listeners(v.pid, readersOf(w.place, v.pid, w.o.id), v.mid)]);
+}
 
 /* ---------- typing and seen ---------- */
 export async function typing(v: Viewer, id: string, to: Room) { const o = await other(v, id), c = await chatId(v.pid, o.id); if (!c || !(await rooms(v, o, c)).some(r => r.k === to && !r.closed)) return; const P = placeOf(v, o.id, to), u = now() + 5000; await exec(sql`INSERT INTO typing (chat_id, member_id, room, \`until\`) VALUES (${c}, ${v.mid}, ${P}, ${u}) ON DUPLICATE KEY UPDATE room = ${P}, \`until\` = ${u}`); }

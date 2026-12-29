@@ -32,6 +32,8 @@ export function useApi<R>(path: string | null, body?: unknown): Got<R> & { reloa
   useEffect(() => { if (key) { const e = get(); if (!e.busy && Date.now() - e.t > 1500) void load(e); } }, [key, get]);
   return { ...s, reload: () => key ? load(get()) : Promise.resolve() };
 }
+/** Reads an address ahead, so that it opens at once later. */
+export const warm = (path: string) => { const e = entry(path + '|', () => api('GET', path)); if (e.data === undefined && !e.busy) void load(e); };
 export const seed = (path: string, data: unknown) => { const e = entry(path + '|', () => api('GET', path)); e.data = data; e.t = Date.now(); e.snap = { data }; e.subs.forEach(f => f()); };
 export const peekData = <R,>(path: string) => cache.get(path + '|')?.data as R | undefined;
 /** After every action and whenever the server says something changed: everything on the screen is read again. */

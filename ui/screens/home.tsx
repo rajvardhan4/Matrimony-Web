@@ -12,10 +12,10 @@ import { go, keep, S } from '../store.ts';
 import { A, Actions, Btn, byline, Card, CardPic, ChatPic, Empty, facts, Head, Ib, LinkBtn, on, Pages, Ready, Seg, SeeMatches, speak, Tag, Ver, Votes, WFace } from '../parts.tsx';
 
 /** One line for each profile, the newest first: photo, name and, only when something is new, the number of new messages. A tap opens the chat with news. */
-export function ChatCards({ l, cur }: { l: ChatRow[]; cur?: string }) {
+export function ChatCards({ l, cur, max }: { l: ChatRow[]; cur?: string; max?: number }) {
   const m = new Map<string, ChatRow[]>(); for (const c of l) m.set(c.id, [...m.get(c.id) || [], c]);
-  return <>{[...m].map(([id, g]) => { const c = g.find(x => x.unread) || g[0], n = g.reduce((s, x) => s + x.unread, 0), on1 = !!cur?.startsWith(id + '/');
-    return <A key={id} to={`/chat/${id}/${c.room}`} className={`cl ${on1 ? 'on' : ''} ${n ? 'un' : ''}`} aria-current={on1 ? 'page' : undefined}><ChatPic room="person" src={c.pic} /><b>{(g.find(x => x.room === 'person') || c).name}</b>{n > 0 && <i className="cnt" aria-label={T(`${n} new`, `${n} नए`)}>{n > 99 ? '99+' : n}</i>}</A>; })}</>;
+  return <>{[...m].slice(0, max).map(([id, g]) => { const c = g.find(x => x.unread) || g[0], n = g.reduce((s, x) => s + x.unread, 0), on1 = !!cur?.startsWith(id + '/');
+    return <A key={id} to={`/chat/${id}/${c.room}`} className={`cl ${on1 ? 'on' : ''} ${n ? 'un' : ''}`} aria-current={on1 ? 'page' : undefined}><ChatPic room="person" src={c.pic} /><b>{(g.find(x => x.room === 'person') || c).name}</b>{n > 0 && <i className="cnt" aria-label={T(`${n} new`, `${n} नए`)}>{n > 99 ? '99+' : n}</i>}{max && <Ic n="chat" />}</A>; })}</>;
 }
 
 function NeedOk({ c }: { c: C }) {
@@ -35,7 +35,7 @@ export function Home() {
         <p className="hl">{n ? T(`${n} ${n > 1 ? 'families are' : 'family is'} waiting for ${self ? 'your answer' : `an answer about ${k}`}.`, `${n} परिवार ${self ? 'आपके' : k + ' के'} जवाब की राह देख रहे हैं।`) : T(`Everyone has an answer. New matches for ${self ? 'you' : k} are below.`, 'सबको जवाब मिल गया। नए रिश्ते नीचे हैं।')}</p>
         <div className="acts">{n > 0 && <LinkBtn to="/interests" cls="pri" icon="heart">{T('Answer interests', 'जवाब दें')}</LinkBtn>}<LinkBtn to="/matches/partner" cls="glass" icon="users">{T('See matches', 'रिश्ते देखें')}</LinkBtn></div>
         <div className="hst">{st.map(x => <A key={x[0]} to={x[3]}><Ic n={x[0]} /><b>{x[2]}</b><span>{x[1]}</span></A>)}</div></section>
-      {h.chats.length > 0 && <section className="box"><div className="hrow"><h3>{T('Chats', 'बातचीत')}</h3><A className="lk" to="/chats">{T('See all', 'सब देखें')}</A></div><div className="cmini"><ChatCards l={h.chats} /></div></section>}
+      {h.chats.length > 0 && <section className="box"><div className="hrow"><h3>{T('Chats', 'बातचीत')}</h3><A className="lk" to="/chats">{T('See all', 'सब देखें')}</A></div><div className="cmini"><ChatCards l={h.chats} max={S.narrow ? 3 : 6} /></div></section>}
       {n > 0 && <section className="sec"><div className="hrow"><h2>{T('Waiting for an answer', 'जवाब बाकी है')} <i className="cnt">{n}</i></h2><A className="lk" to="/interests">{T('See all', 'सब देखें')}</A></div><div className="list">{h.wait.list.map(c => <Card key={c.id} c={c} int />)}</div></section>}
       {h.match.length > 0 && <section className="sec"><div className="hrow"><h2>{T(`Matches for ${self ? 'you' : k}`, self ? 'आपके लिए रिश्ते' : `${k} के लिए रिश्ते`)}</h2><A className="lk" to="/matches/partner">{T('See all', 'सब देखें')}</A></div><div className="list">{h.match.slice(0, S.narrow ? 4 : 6).map((c, i) => <Card key={c.id} c={c} best={!i} />)}</div></section>}
       <Feed l={h.feed} /><ScoreBox s={h.score} /></div>; }}</Ready>;

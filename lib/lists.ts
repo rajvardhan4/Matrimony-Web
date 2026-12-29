@@ -9,7 +9,7 @@ export const HI: Record<string, string> = {
   'Very fair': 'बहुत गोरा', Fair: 'गोरा', Wheatish: 'गेहुँआ', Dusky: 'साँवला', Slim: 'पतला', Average: 'सामान्य', Athletic: 'कसरती', Heavy: 'भारी', Normal: 'सामान्य', 'Some disability': 'कुछ शारीरिक चुनौती',
   Marwar: 'मारवाड़', Mewar: 'मेवाड़', Shekhawati: 'शेखावाटी', Bikaner: 'बीकानेर', Hadoti: 'हाड़ौती', Dhundhar: 'ढूँढाड़', Malwa: 'मालवा', Vidarbha: 'विदर्भ',
   Self: 'स्वयं', Parents: 'माता-पिता', Siblings: 'भाई-बहन', Relative: 'रिश्तेदार', India: 'भारत',
-  'Phone call': 'फ़ोन पर बात', 'Video call': 'वीडियो कॉल', 'Meeting at home': 'घर पर मिलना', 'Meeting outside': 'बाहर मिलना',
+ 
   'Fake profile or photo': 'नकली प्रोफ़ाइल या फ़ोटो', 'Asked for money': 'पैसे माँगे', 'Rude or improper messages': 'ग़लत संदेश', 'Already married': 'पहले से शादीशुदा',
   Feedback: 'सुझाव', 'Service issue': 'परेशानी', 'Report misuse': 'शिकायत', 'Change name or marital status': 'नाम या वैवाहिक स्थिति बदलनी है',
   Myself: 'मेरा अपना', Son: 'बेटा', Daughter: 'बेटी', Brother: 'भाई', Sister: 'बहन', 'Other relative': 'अन्य रिश्तेदार'
@@ -36,7 +36,6 @@ export const COMPLEXION = ['Very fair', 'Fair', 'Wheatish', 'Dusky'] as const;
 export const BODY = ['Slim', 'Average', 'Athletic', 'Heavy'] as const;
 export const PHYSICAL = ['Normal', 'Some disability'] as const;
 export const MADEBY = ['Self', 'Parents', 'Siblings', 'Relative'] as const;
-export const MEET = ['Phone call', 'Video call', 'Meeting at home', 'Meeting outside'] as const;
 export const REASONS = ['Fake profile or photo', 'Asked for money', 'Rude or improper messages', 'Already married'] as const;
 export const TICKETS = ['Feedback', 'Service issue', 'Report misuse', 'Change name or marital status'] as const;
 export const FOR = ['Myself', 'Son', 'Daughter', 'Brother', 'Sister', 'Relative'] as const;
@@ -48,7 +47,7 @@ export const SURNAMES = ['Agarwal', 'Aggarwal', 'Agiwal', 'Ahmed', 'Ahuja', 'Ajm
 /** Quick lists in the footer and on Search: label, Hindi, filter. */
 export const CATS: [string, string, Record<string, unknown>][] = [['Doctors', 'डॉक्टर', { edu: ['Doctor'] }], ['Engineers', 'इंजीनियर', { edu: ['B.E./B.Tech'] }], ['MBA', 'एमबीए', { edu: ['MBA'] }], ['CA, CS', 'सीए, सीएस', { edu: ['CA'] }], ['In business', 'व्यापार', { job: ['Self Employed', 'Medium Business', 'Large Business'] }], ['In service', 'नौकरी', { job: ['Private Service', 'Government Service', 'Civil Service'] }], ['Manglik', 'मांगलिक', { manglik: 'Yes' }], ['Remarriage', 'पुनर्विवाह', { marital: 'again' }], ['NRI', 'एनआरआई', { nri: '1' }]];
 export const LISTS: [string, string, string][] = [['partner', 'Partner matches', 'आपके लिए रिश्ते'], ['reverse', 'Reverse matches', 'जिन्हें आप पसंद हैं'], ['daily', 'Daily suggestions', 'आज के सुझाव'], ['recent', 'Recently added', 'नए प्रोफ़ाइल'], ['newphoto', 'New photos', 'नई फ़ोटो'], ['visitors', 'Recent visitors', 'किसने देखा'], ['visited', 'Profiles you visited', 'आपने देखे'], ['contacts', 'Contacts viewed', 'देखे गए नंबर'], ['fav', 'Favourites', 'मनपसंद'], ['short', 'Shortlisted', 'चुने हुए'], ['ignore', 'Ignored', 'छोड़े हुए'], ['block', 'Blocked', 'ब्लॉक']];
-export const ADDONS: [string, string, string][] = [['vote', 'Family opinion', 'Each family member votes on a profile. When a parent accepts an interest, the candidate must also say yes.'], ['meet', 'Plan a meeting', 'Propose a call or a visit inside the chat. The other family confirms or suggests a new time.'], ['voice', 'Listen and speak', 'Hear any message read aloud, or send a voice note.'], ['blur', 'Photo privacy', 'Photos stay blurred until an interest is accepted.']];
+export const ADDONS: [string, string, string][] = [['vote', 'Family opinion', 'Each family member votes on a profile. When a parent accepts an interest, the candidate must also say yes.'], ['voice', 'Listen and speak', 'Hear any message read aloud, or send a voice note.'], ['blur', 'Photo privacy', 'Photos stay blurred until an interest is accepted.']];
 export const height = (h: number) => `${Math.floor(h / 12)}′ ${h % 12}″`;
 /** The two chats that a login has with another profile: with the bride or groom, or with the family. */
 export type Room = 'person' | 'family';

@@ -12,7 +12,7 @@ import { Ic, Logo } from './icons.tsx';
 import { LG, poss, setLG, T, type Lang } from './lang.ts';
 import { startLive } from './live.ts';
 import { back, closeSheet, go, hideBanner, pop, popped, S, say, showBanner, useStore, whenPremium, type Cfg } from './store.ts';
-import { A, Btn, byline, Ib, LinkBtn, Loading, on, relWord, WFace } from './parts.tsx';
+import { A, Btn, byline, Ib, LinkBtn, Loading, relWord, WFace } from './parts.tsx';
 import { openPremium } from './sheets.tsx';
 import { Forgot, Join, Land, Register } from './screens/auth.tsx';
 import { Home, Interests, Matches } from './screens/home.tsx';
@@ -20,7 +20,7 @@ import { NoProfile, ProfilePage, PublicPage } from './screens/profile.tsx';
 import { Chat, Chats } from './screens/chat.tsx';
 import { Kundali, KundaliResult, Results, Search } from './screens/search.tsx';
 import { Criteria, Edit, Family, Photos } from './screens/own.tsx';
-import { Help, Meets, Menu, Notifs, Plan, setLang, Settings } from './screens/more.tsx';
+import { Help, Menu, Notifs, Plan, setLang, Settings } from './screens/more.tsx';
 import { Stories } from './screens/stories.tsx';
 import { Brand, LangBtn, LegalLinks } from './screens/auth.tsx';
 
@@ -40,7 +40,6 @@ function page(p: string): { k: string; t: string; el: ReactNode } {
     case 'edit': return { k: 'edit', t: T('Edit profile', 'प्रोफ़ाइल बदलें'), el: <Edit key={b} open={b} /> };
     case 'photos': return { k: 'photos', t: T('Photos', 'फ़ोटो'), el: <Photos /> };
     case 'family': return { k: 'family', t: T('Family', 'परिवार'), el: <Family /> };
-    case 'meets': return { k: 'meets', t: T('Meetings', 'मुलाक़ात'), el: <Meets /> };
     case 'notifs': return { k: 'notifs', t: T('Notifications', 'सूचनाएँ'), el: <Notifs /> };
     case 'plan': return { k: 'plan', t: T('Premium', 'प्रीमियम'), el: <Plan /> };
     case 'settings': return { k: 'settings', t: T('Settings', 'सेटिंग'), el: <Settings /> };
@@ -62,7 +61,7 @@ function Notice({ m, k }: { m: MeData; k: string }) {
   if (!p.joined && !p.solo && k === 'home') return <div className="note stat"><Ic n="user" /><span>{T(`${kid} has no login yet. Invite ${kid}, so the final yes is ${poss(kid)}.`, `${kid} का लॉगिन अभी नहीं है। न्योता भेजें, ताकि आख़िरी हाँ ${kid} की हो।`)}</span><LinkBtn to="/family" icon="users">{T('Open Family', 'परिवार खोलें')}</LinkBtn></div>; return null;
 }
 function Web({ m, k, children }: { m: MeData; k: string; children: ReactNode }) {
-  const b = m.badge, me = m.me, N: [string, string, string, number?][] = [['', T('Home', 'होम'), 'home'], ['matches', T('Matches', 'रिश्ते'), 'users'], ['interests', T('Interests', 'इंटरेस्ट'), 'heart', b.in], ['chats', T('Messages', 'संदेश'), 'chat', b.chat], ['search', T('Search', 'खोजें'), 'search'], ['kundali', T('Kundali', 'कुंडली'), 'kundali'], ...(on('meet') ? [['meets', T('Meetings', 'मुलाक़ात'), 'cal'] as [string, string, string]] : []), ['family', T('Family', 'परिवार'), 'shield'], ['plan', T('Premium', 'प्रीमियम'), 'crown'], ['settings', T('Settings', 'सेटिंग'), 'gear'], ['help', T('Help', 'मदद'), 'help']];
+  const b = m.badge, me = m.me, N: [string, string, string, number?][] = [['', T('Home', 'होम'), 'home'], ['matches', T('Matches', 'रिश्ते'), 'users'], ['interests', T('Interests', 'इंटरेस्ट'), 'heart', b.in], ['chats', T('Messages', 'संदेश'), 'chat', b.chat], ['search', T('Search', 'खोजें'), 'search'], ['kundali', T('Kundali', 'कुंडली'), 'kundali'], ['family', T('Family', 'परिवार'), 'shield'], ['plan', T('Premium', 'प्रीमियम'), 'crown'], ['settings', T('Settings', 'सेटिंग'), 'gear'], ['help', T('Help', 'मदद'), 'help']];
   const act = (x: string) => (x || 'home') === k || (x === 'chats' && k === 'chat') || (x === 'search' && k === 'results') || (x === 'kundali' && k === 'kres') || (x === 'matches' && k === 'profile');
   return <div className="wrap"><aside className="side"><A className="lg" to="/" aria-label={S.cfg.brand}><Logo s={38} /><b>{S.cfg.brand}</b></A><nav aria-label={T('Main menu', 'मुख्य मेन्यू')}>{N.map(n => <A key={n[0]} to={'/' + n[0]} className={act(n[0]) ? 'on' : ''} aria-current={act(n[0]) ? 'page' : undefined}><Ic n={n[2]} /><span>{n[1]}</span><Cnt n={n[3]} /></A>)}</nav></aside>
     <div className="col"><header className="hdr"><Quick /><span className="gap" /><Btn cls="quiet" lang={LG === 'en' ? 'hi' : 'en'} act={() => setLang(LG === 'en' ? 'hi' : 'en')}>{LG === 'en' ? 'हिंदी' : 'English'}</Btn><Bell n={b.notif} /><A to="/menu" className="acc" aria-label={`${me.n}: ${T('my menu', 'मेरा मेन्यू')}`}><WFace w={me} s={40} /><span><b>{me.n}</b><small>{me.self ? T('Self', 'स्वयं') : T(`${poss(me.k)} ${relWord(me.r)}`, `${me.k} ${me.r === 'sister' ? 'की' : 'के'} ${relWord(me.r)}`)}</small></span></A></header>

@@ -7,14 +7,13 @@ import { needSms, sendSms, smsOn } from '../services/sms.ts';
 import { SITE_URL } from '../env.ts';
 import { later } from '../later.ts';
 import { clearLimit, limit } from './limits.ts';
-import { config } from './config.ts';
 import { readersOf, type Place } from './access.ts';
 import { home, tell } from './notify.ts';
 import { startSession, endMember, type Viewer } from './session.ts';
 import type { Rel } from '../../lib/lists.ts';
 
 export interface Net { ip: string; ua: string; client: 'web' | 'app' }
-export type LoginAnswer = { token: string; life: number; code: string } | { choose: { m: number; name: string; code: string }[]; ticket: string };
+export type LoginAnswer = { token: string; life: number; code: string; other?: string; link?: string } | { choose: { m: number; name: string; code: string }[]; ticket: string };
 const wrong = () => new AppError(401, 'wrong_login', 'The details do not match. Please check and try again.', 'जानकारी मेल नहीं खाती। कृपया जाँचकर फिर कोशिश करें।');
 const wrongCode = () => new AppError(400, 'wrong_code', 'This code is not correct or too old. Please check it, or ask for a new one.', 'यह कोड सही नहीं है या पुराना है। जाँचें, या नया कोड माँगें।');
 const usable = (r: Record<string, any>) => { // told only after the password or code was right
@@ -52,6 +51,11 @@ export async function verifyCode(id: string, given: string, purpose: string) { c
 const verified = async (id: string, purpose: string) => { const o = await one(sql`SELECT * FROM otp WHERE id = ${id} AND purpose = ${purpose} AND ok = 1 AND used = 0 AND expires > ${now()}`); if (!o) throw wrongCode(); return o; };
 
 /* ---------- log in ---------- */
+/** The candidate and the family have separate logins. Whoever picked the wrong one is told so, but only after the password or code was right. */
+function ofKind(l: Record<string, any>[], rel?: string) {
+  if (!rel) return l; const self = rel === 'self', r = l.filter(x => (x.rel === 'self') === self); if (r.length) return r; const k = l[0].kid;
+  throw self ? new AppError(403, 'other_login', `This is a family login of ${k}. Please choose “Parents / Family” above.`, `यह ${k} के परिवार का लॉगिन है। कृपया ऊपर “माता-पिता / परिवार” चुनें।`) : new AppError(403, 'other_login', `This is ${k}’s own login. Please choose “Son / Daughter” above.`, `यह ${k} का अपना लॉगिन है। कृपया ऊपर “बेटा / बेटी” चुनें।`);
+}
 async function enter(l: Record<string, any>[], net: Net): Promise<LoginAnswer> {
   if (l.length > 1) { // one parent with two children: ask which profile, only after the password or code was right
     const ticket = sha(token()).slice(0, 32), t = now(); await exec(sql`INSERT INTO otp (id, target, purpose, hash, ok, expires, created) VALUES (${ticket}, ${l.map(x => x.id).join(',')}, 'choose', '', 1, ${t + 10 * MIN}, ${t})`);
@@ -65,9 +69,9 @@ export async function login(who: string, rel: 'self' | 'parents' | 'brother' | '
   if (pid && !rel) bad('Please choose who you are', 'कृपया चुनें कि आप कौन हैं');
   const l = pid ? await all(sql`${MEMBERS} AND m.profile_id = ${pid} AND m.rel IN (${rel === 'parents' ? ['parent', 'mother', 'father'] : [rel]}) ORDER BY m.id LIMIT 3`) : mail ? await byEmail(mail) : ph ? await byPhone(ph) : [];
   const ok: Record<string, any>[] = []; for (let i = 0; i < Math.max(rel === 'self' ? 1 : 2, l.length); i++) if (await checkPass(pass, l[i]?.pass || '') && l[i]) ok.push(l[i]); // the same work for unknown people
-  if (!ok.length) throw wrong(); await clearLimit('login:' + key); return enter(pid ? ok.slice(0, 1) : ok, net);
+  if (!ok.length) throw wrong(); await clearLimit('login:' + key); return enter(pid ? ok.slice(0, 1) : ofKind(ok, rel), net);
 }
-export async function loginCode(id: string, given: string, net: Net): Promise<LoginAnswer> { const o = await checkCode(id, given, ['login']), l = await byPhone(o.target); if (!l.length) throw wrongCode(); await useCode(id); return enter(l, net); }
+export async function loginCode(id: string, given: string, net: Net, rel?: 'self' | 'parents'): Promise<LoginAnswer> { const o = await checkCode(id, given, ['login']), a = await byPhone(o.target); if (!a.length) throw wrongCode(); const l = ofKind(a, rel); await useCode(id); return enter(l, net); }
 export async function choose(ticket: string, m: number, net: Net): Promise<LoginAnswer> {
   const o = await verified(ticket, 'choose'); if (!o.target.split(',').includes(String(m))) throw wrong();
   const r = await one(sql`${MEMBERS} AND m.id = ${m}`); if (!r) throw wrong(); usable(r); await useCode(ticket); return enter([r], net);
@@ -83,7 +87,7 @@ export function goodPass(p: string) { if (p.length < 8) bad('The password needs 
 /* ---------- register ---------- */
 export interface Reg {
   otp?: string; phone: string; email?: string; for: 'Myself' | 'Son' | 'Daughter' | 'Brother' | 'Sister' | 'Relative'; rel: Rel; me: string; name: string; gender: 'M' | 'F'; dob: string; height: number; marital: string; city: string; state: string; country: string;
-  edu: string; edu_cat: string; job: string; job_cat: string; income: number; religion: string; community: string; gotra: string; solo: boolean; kid_phone: string; password: string; lang: 'en' | 'hi'; biodata?: string; extra: Record<string, unknown>;
+  edu: string; edu_cat: string; job: string; job_cat: string; income: number; religion: string; community: string; gotra: string; solo: boolean; kid_phone: string; other_name?: string; other_phone?: string; password: string; lang: 'en' | 'hi'; biodata?: string; extra: Record<string, unknown>;
 }
 export function ageOk(dob: string, g: string) { const a = ageOn(dob); if (a < (g === 'F' ? 18 : 21)) bad('Women must be 18 and men 21 or older to have a profile', 'प्रोफ़ाइल के लिए लड़की की उम्र 18 और लड़के की 21 साल होनी चाहिए', 'too_young'); if (a > 80) bad('Please check the date of birth', 'कृपया जन्म तिथि जाँचें'); return a; }
 export const split = (n: string) => { const w = cap(n).split(' '); return { first: w.slice(0, Math.max(1, w.length - 1)).join(' ').slice(0, 60), last: w.length > 1 ? w.at(-1)!.slice(0, 60) : '' }; };
@@ -107,6 +111,9 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
   const me = my ? { first: n.first, name: `${n.first} ${n.last}` } : (() => { const x = split(r.me); if (!x.first) bad('Please write your own name', 'कृपया अपना नाम लिखें'); return { first: x.first, name: `${x.first} ${x.last || n.last}`.trim() }; })();
   const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
   if (kidPh && !free) needSms('invite');
+  // The second login, for the other side of the family: the son or daughter when a parent registers, a parent when they register themselves.
+  const two = !r.solo && !!r.other_phone, ph2 = two ? phone(r.other_phone!) : '', rel2: Rel = my ? 'parent' : 'self', n2 = my ? cap((r.other_name || '').trim()) : `${n.first} ${n.last}`;
+  if (two) { if (!ph2) bad('Please check the second mobile number', 'कृपया दूसरा मोबाइल नंबर जाँचें'); if (ph2 === ph) bad('Each login needs its own mobile number. Please write a different number for the second login.', 'हर लॉगिन का अपना मोबाइल नंबर होता है। दूसरे लॉगिन के लिए अलग नंबर लिखें।'); if (my && !n2) bad('Please write the name of your parent', 'कृपया माता या पिता का नाम लिखें'); if (!my && !free) needSms('invite'); }
   return tx(async () => {
     await useCode(r.otp!);
     const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, religion, community, gotra, flag, contact_phone, contact_name, created, last_active)
@@ -116,7 +123,8 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
     if (r.biodata) await exec(sql`UPDATE biodata SET profile_id = ${p.id} WHERE id = ${r.biodata} AND profile_id IS NULL`);
     if (kidPh) { const text = smsOn('invite'), link = await invite(p.id, null, 'self', `${n.first} ${n.last}`, kidPh, me.first, text); return { invited: n.first, code: code(p.id), ...(text ? {} : { link }) }; }
     const m = await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, email, al_email, pass, lang, last_active, created) VALUES (${p.id}, ${rel}, ${me.first}, ${me.name}, ${ph}, ${mail}, ${!mail}, ${h}, ${r.lang}, ${t}, ${t})`); // no alerts to an address that nobody has confirmed, until the family switches them on
-    return { ...await startSession({ member: m.id }, net.client, net.ip, net.ua), code: code(p.id) };
+    const text = smsOn('invite'), link = ph2 ? await invite(p.id, m.id, rel2, n2, ph2, me.first, text) : '';
+    return { ...await startSession({ member: m.id }, net.client, net.ip, net.ua), code: code(p.id), ...(ph2 ? { other: my ? n2.split(' ')[0] : n.first, ...(text ? {} : { link }) } : {}) };
   });
 }
 

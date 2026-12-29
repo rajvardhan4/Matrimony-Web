@@ -7,14 +7,14 @@ import { notifText, type NData } from '../../lib/notif.ts';
 import { useState } from 'react';
 import { api, useApi } from '../api.ts';
 import { Ic, Logo } from '../icons.tsx';
-import { ago, LG, longDay, T, when, W } from '../lang.ts';
+import { ago, LG, longDay, T } from '../lang.ts';
 import { go, keep, S } from '../store.ts';
-import { A, Actions, Btn, byline, Card, CardPic, chatName, ChatPic, Empty, facts, famOf, Head, Ib, LinkBtn, on, Pages, Ready, relCls, relWord, Seg, SeeMatches, speak, Tag, Ver, Votes, WFace } from '../parts.tsx';
+import { A, Actions, Btn, byline, Card, CardPic, chatName, ChatPic, Empty, facts, Head, Ib, LinkBtn, on, Pages, Ready, relCls, relWord, Seg, SeeMatches, speak, Tag, Ver, Votes, WFace } from '../parts.tsx';
 
 /** "Sunita (Parents): message". Who wrote last is always said, also in the list. */
 function LastLine({ c }: { c: ChatRow }) {
   const l = c.last, w = l?.by; if (!l || !w) return <span className="clm">{c.nobody ? T('Not joined yet', 'अभी जुड़े नहीं हैं') : T('Connected. Say namaste.', 'जुड़ गए। नमस्ते कहें।')}</span>;
-  return <span className="clm"><b className={relCls(w)}>{w.i === S.me!.me.i ? T('You', 'आप') : w.r === 'self' ? w.n : `${w.n} (${relWord(w.r)})`}:</b> {l.kind === 'voice' ? T('Voice note', 'आवाज़ संदेश') : l.kind === 'file' ? l.pic ? T('Photo', 'फ़ोटो') : T('PDF file', 'PDF फ़ाइल') : l.kind === 'meet' ? T('Proposed a meeting', 'मिलने का समय बताया') : l.text}</span>;
+  return <span className="clm"><b className={relCls(w)}>{w.i === S.me!.me.i ? T('You', 'आप') : w.r === 'self' ? w.n : `${w.n} (${relWord(w.r)})`}:</b> {l.kind === 'voice' ? T('Voice note', 'आवाज़ संदेश') : l.kind === 'file' ? l.pic ? T('Photo', 'फ़ोटो') : T('PDF file', 'PDF फ़ाइल') : l.text}</span>;
 }
 const ChatLine = ({ c, cur, alone }: { c: ChatRow; cur: boolean; alone: boolean }) => <A to={`/chat/${c.id}/${c.room}`} className={`cl ${c.room} ${cur ? 'on' : ''} ${c.unread ? 'un' : ''}`} aria-current={cur ? 'page' : undefined}><ChatPic room={c.room} src={c.pic} mini={alone} /><span className="clt"><span className="clr"><b>{chatName(c, c.room)}</b><small>{ago(c.t)}</small></span><span className="clr"><LastLine c={c} />{c.unread > 0 && <i className="cnt" aria-label={T(`${c.unread} unread`, `${c.unread} नए`)}>{c.unread}</i>}</span></span></A>;
 /** One card for each profile: on top the person with their photo, below it their family with the blue family sign. The card with the newest message comes first. */
@@ -42,7 +42,6 @@ export function Home() {
         <div className="hst">{st.map(x => <A key={x[0]} to={x[3]}><Ic n={x[0]} /><b>{x[2]}</b><span>{x[1]}</span></A>)}</div></section>
       {h.chats.length > 0 && <section className="box"><div className="hrow"><h3>{T('Latest messages', 'नए संदेश')}</h3><A className="lk" to="/chats">{T('See all', 'सब देखें')}</A></div><div className="cmini"><ChatCards l={h.chats} /></div></section>}
       {n > 0 && <section className="sec"><div className="hrow"><h2>{T('Waiting for an answer', 'जवाब बाकी है')} <i className="cnt">{n}</i></h2><A className="lk" to="/interests">{T('See all', 'सब देखें')}</A></div><div className="list">{h.wait.list.map(c => <Card key={c.id} c={c} int />)}</div></section>}
-      {h.meets.length > 0 && <section className="box nxt"><h3><Ic n="cal" />{T('Next meeting', 'अगली मुलाक़ात')}</h3>{h.meets.map(x => <A key={x.id} to="/meets"><b>{W(x.type)}, {when(x.day, x.time)}</b><span>{famOf(x.with)}, {x.st === 'ok' ? T('confirmed', 'पक्का') : T('needs your answer', 'जवाब बाकी')}</span></A>)}</section>}
       {h.match.length > 0 && <section className="sec"><div className="hrow"><h2>{T(`Matches for ${self ? 'you' : k}`, self ? 'आपके लिए रिश्ते' : `${k} के लिए रिश्ते`)}</h2><A className="lk" to="/matches/partner">{T('See all', 'सब देखें')}</A></div><div className="list">{h.match.slice(0, S.narrow ? 4 : 6).map((c, i) => <Card key={c.id} c={c} best={!i} />)}</div></section>}
       <Feed l={h.feed} /><ScoreBox s={h.score} /></div>; }}</Ready>;
 }

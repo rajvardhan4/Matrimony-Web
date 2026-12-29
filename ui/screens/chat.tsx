@@ -1,16 +1,16 @@
-/* Messages: the list of chats, the conversation, typing, seen, voice notes, photos, files and meeting cards.
+/* Messages: the list of chats, the conversation, typing, seen, voice notes, photos and files.
    With every profile there are two separate chats, with the person and with the family. There is no group chat. */
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ChatRow, Meet, Msg, Thread } from '../../server/data/chat.ts';
+import type { ChatRow, Msg, Thread } from '../../server/data/chat.ts';
 import type { Who } from '../../server/data/people.ts';
 import type { Room } from '../../lib/lists.ts';
 import { api, refresh, useApi } from '../api.ts';
 import { Ic } from '../icons.tsx';
-import { clock, dayOf, T, W, when } from '../lang.ts';
+import { clock, dayOf, T } from '../lang.ts';
 import { chatOpen } from '../live.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, Btn, byline, chatName, ChatPic, done, Empty, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, Tag, useAct, WFace } from '../parts.tsx';
-import { MoreSheet, openMeet, whoMeets } from '../sheets.tsx';
+import { A, Btn, byline, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, Tag, useAct, WFace } from '../parts.tsx';
+import { MoreSheet } from '../sheets.tsx';
 import type { Card } from '../../server/data/view.ts';
 import { ChatCards } from './home.tsx';
 
@@ -22,17 +22,6 @@ export function Chats() {
 /** Old links used other names for the chats. */
 const asRoom = (x: string): Room | '' => !x || x === 'person' || x === 'family' ? x as Room | '' : x === 'elders' || (x === 'all' && !S.me!.me.self) ? 'family' : 'person';
 export const Chat = ({ id, room }: { id: string; room: string }) => { const want = asRoom(room), box = <ThreadBox key={id + want} id={id} want={want} />; return S.narrow ? box : <div className="cw"><ChatList cur={id + '/' + want} />{box}</div>; };
-
-/* ---------- meeting card, also used on the Meetings page ---------- */
-export function MeetState({ m }: { m: Meet }) {
-  const say1 = (s: string, t: string) => async () => { await api('POST', `meets/${m.id}/${s}`); await done(t); };
-  const off = !m.past && (m.st === 'ok' || (m.st === 'wait' && m.mine)) && <Btn cls="quiet" icon="x" act={say1('off', T('Meeting cancelled', 'मुलाक़ात रद्द की'))}>{T('Cancel', 'रद्द करें')}</Btn>;
-  if (m.st === 'ok') return <><p className="st"><Ic n="check" /> <span>{T('Confirmed by', 'पक्का किया:')} {byline(m.ans)}</span></p>{off && <div className="acts">{off}</div>}</>;
-  if (m.st === 'off') return <p className="st no"><Ic n="x" /> <span>{T('Cancelled by', 'रद्द किया:')} {byline(m.ans)}</span></p>;
-  if (m.st === 'change') return <p className="st"><Ic n="clock" /> <span>{T(`Another time requested by ${byline(m.ans)}`, `दूसरा समय माँगा: ${byline(m.ans)}`)}</span></p>;
-  if (m.past) return <p className="st">{T('This day has passed', 'यह दिन निकल गया')}</p>;
-  return m.mine ? <><p className="st"><Ic n="clock" /> {T('Waiting for their answer', 'जवाब का इंतज़ार')}</p><div className="acts">{off}</div></> : <div className="acts"><Btn cls="pri" icon="check" act={say1('ok', T('Confirmed', 'पक्का किया'))}>{T('Confirm', 'पक्का करें')}</Btn><Btn act={say1('change', T('Asked for another time', 'दूसरा समय माँगा'))}>{T('Another time', 'दूसरा समय')}</Btn></div>;
-}
 
 /* ---------- voice notes ---------- */
 let playing: HTMLAudioElement | null = null; const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -92,7 +81,7 @@ function whoReads(t: Thread, room: Room) {
 }
 const Bubble = memo(function Bubble({ m, w, cont, seen, first }: { m: Msg; w: Who; cont: boolean; seen: string[]; first: string }) {
   return <div className={`m ${m.mine ? 'our' : 'their'} ${relCls(w)} ${m.own ? 'own' : ''} ${cont ? 'cont' : ''}`}>{cont ? <span className="mfs" /> : <WFace w={w} s={38} />}<div className="bb">{!cont && <header><b>{m.own ? T('You', 'आप') : w.n}</b> <Tag w={w} t={m.own ? relWord(w.r) : undefined} /></header>}
-    {m.kind === 'voice' ? <Voice m={m} /> : m.kind === 'meet' && m.meet ? <><div className="mc"><Ic n="cal" /><div><b>{W(m.meet.type)}</b><span>{when(m.meet.day, m.meet.time)}, {whoMeets(m.meet, first)}</span></div></div><MeetState m={m.meet} /></> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className="pre">{m.text}</p>}
+    {m.kind === 'voice' ? <Voice m={m} /> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className="pre">{m.text}</p>}
     <footer><small>{clock(m.t)}</small>{m.own && <small className={'sn ' + (seen.length ? 'ok' : '')}><Ic n="check" s={15} /> {seen.length ? `${T('Seen by', 'देखा:')} ${seen.join(', ')}` : T('Sent', 'भेज दिया')}</small>}{!m.mine && m.kind === 'text' && on('voice') && <button type="button" className="lis" onClick={() => speak(m.text)}><Ic n="speaker" s={16} />{T('Listen', 'सुनें')}</button>}</footer></div></div>;
 }, (a, b) => a.cont === b.cont && a.w === b.w && a.seen.join() === b.seen.join() && JSON.stringify(a.m) === JSON.stringify(b.m));
 
@@ -107,7 +96,7 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
   const older = async () => { const o = await api<Thread>('GET', `chats/${id}?room=${room}&before=${msgs[0].id}`); grow.current = box.current!.scrollHeight; so({ msgs: [...o.msgs, ...before], who: { ...old?.who, ...o.who }, more: o.more }); };
   const lastSeen = Object.fromEntries(t.seen.map(s => [s.n, s.last])); let lastDay = '', prev: Msg | null = null; const info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed), name = chatName(t, room);
   return <section className="thr" aria-label={T(`Chat with ${name}`, `${chatName(t, room, true)} से बातचीत`)}><header className={'th ' + room}>{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room={room} s={46} /><span><b>{name}</b><small>{whoSees(t, room)}</small></span></A>
-    {on('meet') && t.can && t.live && !info?.closed && <Ib icon="cal" label={T('Plan a meeting', 'समय तय करें')} act={() => openMeet(id, t.first, room)} />}<Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(name, <MoreSheet c={c} now={room} />); }} /></header>
+    <Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(name, <MoreSheet c={c} now={room} />); }} /></header>
     <div className="msgs" ref={box} tabIndex={0} role="log" aria-live="polite" aria-label={T('Messages', 'संदेश')} onScroll={e => { const b = e.currentTarget; end.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
       {more && <Btn cls="quiet" icon="undo" act={older}>{T('Show older messages', 'पुराने संदेश देखें')}</Btn>}{!more && !info?.closed && <Start id={id} t={t} room={room} empty={!msgs.length} />}
       {msgs.map(m => { const w = who[m.by], d = dayOf(m.t), sep = d !== lastDay, cont = !sep && !!prev && prev.by === m.by && m.t - prev.t < 3e5; lastDay = d; prev = m; return w && <div key={m.id} className="mw">{sep && <p className="day"><span>{d}</span></p>}<Bubble m={m} w={w} cont={cont} first={t.first} seen={m.own ? Object.keys(lastSeen).filter(n => n && lastSeen[n] >= m.id) : []} /></div>; })}

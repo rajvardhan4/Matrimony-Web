@@ -1,6 +1,5 @@
-/* Meetings, notifications, Premium, settings, help, and the "Me" menu. */
+/* Notifications, Premium, settings, help, and the "Me" menu. */
 import { useEffect, useState, type ReactNode } from 'react';
-import type { meets as meetsF } from '../../server/data/chat.ts';
 import type { notifs as notifF } from '../../server/data/notify.ts';
 import type { plan as planF } from '../../server/data/premium.ts';
 import type { settings as setF } from '../../server/data/family.ts';
@@ -9,18 +8,12 @@ import * as L from '../../lib/lists.ts';
 import { notifText } from '../../lib/notif.ts';
 import { api, forget, refresh, useApi } from '../api.ts';
 import { Ic } from '../icons.tsx';
-import { ago, LG, poss, rs, T, W, when } from '../lang.ts';
+import { ago, LG, poss, rs, T, W } from '../lang.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, addPhotos, Area, Btn, byline, done, Empty, Face, famOf, Head, LinkBtn, on, Ready, relWord, Seg, Sel, Sw, useAct, WFace } from '../parts.tsx';
-import { ChangeSheet, DeleteSheet, PasswordSheet, whoMeets } from '../sheets.tsx';
-import { MeetState } from './chat.tsx';
+import { A, addPhotos, Area, Btn, byline, done, famOf, Head, Ready, relWord, Seg, Sel, Sw, useAct, WFace } from '../parts.tsx';
+import { ChangeSheet, DeleteSheet, PasswordSheet } from '../sheets.tsx';
 
 const dstamp = (t: number) => new Date(t).toLocaleDateString(LG === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-
-export function Meets() {
-  const r = useApi<Awaited<ReturnType<typeof meetsF>>>('meets');
-  return <><Head t={T('Meetings and calls', 'मुलाक़ात और कॉल')} /><Ready of={r}>{l => l.length ? <div className="ints">{l.map(m => <article key={m.id} className={'mt box' + (m.past ? ' past' : '')}><Face src={m.with.pic} s={56} /><div><h3>{m.who === 'person' ? T(`${m.type} with ${m.with.first}`, `${m.with.first} से ${W(m.type)}`) : T(`${m.type} with ${poss(m.with.first)} family`, `${m.with.first} के परिवार से ${W(m.type)}`)}</h3><p className="fx">{when(m.day, m.time)}, {whoMeets(m, m.with.first)}</p><p className="mut">{T('Proposed by', 'किसने कहा:')} {byline(m.by)}</p><MeetState m={m} /></div><LinkBtn to={`/chat/${m.with.id}/${m.who}`} icon="chat">{T('Open chat', 'बात करें')}</LinkBtn></article>)}</div> : <Empty t={T('No meetings planned', 'कोई मुलाक़ात तय नहीं')} d={T('Open a chat and tap the calendar.', 'बातचीत खोलकर कैलेंडर दबाएँ।')}><LinkBtn to="/chats" cls="pri" icon="chat">{T('Open messages', 'संदेश खोलें')}</LinkBtn></Empty>}</Ready></>;
-}
 
 type NF = Awaited<ReturnType<typeof notifF>>;
 export function Notifs() {
@@ -96,7 +89,7 @@ export function Help() {
 /* ---------- the "Me" page of the phone, also behind the name at the top right ---------- */
 export function Menu() {
   const m = S.me!, me = m.me, { run } = useAct(() => addPhotos(false, !me.self)), { run: out } = useAct(logout);
-  const M: [string, string, string][] = [['user', T('My profile', 'मेरा प्रोफ़ाइल'), '/profile/' + m.profile.code], ['edit', T('Edit profile', 'प्रोफ़ाइल बदलें'), '/edit'], ['camera', T('Photos', 'फ़ोटो'), '/photos'], ['filter', T('Partner criteria', 'कैसा रिश्ता चाहिए'), '/criteria'], ['users', T('Family', 'परिवार'), '/family'], ['search', T('Search', 'खोजें'), '/search'], ['kundali', T('Kundali match', 'कुंडली मिलान'), '/kundali'], ...(on('meet') ? [['cal', T('Meetings', 'मुलाक़ात'), '/meets'] as [string, string, string]] : []), ['crown', T('Premium', 'प्रीमियम'), '/plan'], ['star', T('Success stories', 'सफल रिश्ते'), '/stories'], ['gear', T('Settings', 'सेटिंग'), '/settings'], ['help', T('Help', 'मदद'), '/help']];
+  const M: [string, string, string][] = [['user', T('My profile', 'मेरा प्रोफ़ाइल'), '/profile/' + m.profile.code], ['edit', T('Edit profile', 'प्रोफ़ाइल बदलें'), '/edit'], ['camera', T('Photos', 'फ़ोटो'), '/photos'], ['filter', T('Partner criteria', 'कैसा रिश्ता चाहिए'), '/criteria'], ['users', T('Family', 'परिवार'), '/family'], ['search', T('Search', 'खोजें'), '/search'], ['kundali', T('Kundali match', 'कुंडली मिलान'), '/kundali'], ['crown', T('Premium', 'प्रीमियम'), '/plan'], ['star', T('Success stories', 'सफल रिश्ते'), '/stories'], ['gear', T('Settings', 'सेटिंग'), '/settings'], ['help', T('Help', 'मदद'), '/help']];
   return <><div className="mehead"><button type="button" className="camf" onClick={run} aria-label={T('Change my photo', 'मेरी फ़ोटो बदलें')}><WFace w={me} s={72} /><i><Ic n="camera" s={16} /></i></button><div><h1>{me.name}</h1>{!me.self && <p>{T(`${poss(me.k)} ${relWord(me.r)}`, `${me.k} ${me.r === 'sister' ? 'की' : 'के'} ${relWord(me.r)}`)}</p>}<p className="mut">{m.profile.code}{m.profile.prem ? ', Premium' : ''}</p></div></div><div className="row lkk"><Btn lang={LG === 'en' ? 'hi' : 'en'} act={() => setLang(LG === 'en' ? 'hi' : 'en')}>{LG === 'en' ? 'हिंदी में देखें' : 'View in English'}</Btn></div>
     <nav className="menu box" aria-label={T('Me', 'मैं')}>{M.map(x => <A key={x[2]} to={x[2]}><Ic n={x[0]} />{x[1]}<i><Ic n="right" /></i></A>)}<button type="button" onClick={out}><Ic n="logout" />{T('Log out', 'लॉगआउट')}<i><Ic n="right" /></i></button></nav></>;
 }

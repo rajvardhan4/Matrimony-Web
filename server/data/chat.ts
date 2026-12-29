@@ -1,12 +1,12 @@
 /* Chat. A login has two separate chats with another profile: with the person, and with the family. There is no group chat.
-   Every read, count, typing line, meeting and file goes through the same place rule in access.ts. */
+   Every read, count, typing line and file goes through the same place rule in access.ts. */
 import { all, exec, one, sql, tx } from '../db.ts';
 import { bad, deny, gone } from '../errors.ts';
-import { code, day, DAY, MIN, now, pair, rid } from '../util.ts';
+import { code, DAY, MIN, now, pair, rid } from '../util.ts';
 import { chatFiles, drop, put, read as readFile } from '../files.ts';
 import { chatPic } from '../images.ts';
 import type { Room } from '../../lib/lists.ts';
-import { addon, mayRead, mine, mustBeLive, needAddon, other, pairOnly, placeOf, placeSql, readersOf, roomOf, shownName, visible, type Other, type Place } from './access.ts';
+import { addon, mayRead, mine, mustBeLive, needAddon, other, pairOnly, placeOf, placeSql, readersOf, shownName, visible, type Other, type Place } from './access.ts';
 import { limit } from './limits.ts';
 import { listeners, readRoute, tell } from './notify.ts';
 import { people, pic, type Who } from './people.ts';
@@ -35,25 +35,23 @@ async function writer(v: Viewer, id: string, to: Room) {
   if (!await mayWrite(v, o, c, place)) deny('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।', 'premium');
   return { o, chat: c, place };
 }
-export interface Msg { id: number; by: number; mine: boolean; own: boolean; kind: 'text' | 'voice' | 'meet' | 'file'; text: string; secs: number | null; meet: Meet | null; file: { name: string; size: number; pic: boolean } | null; t: number }
-export interface Meet { id: number; type: string; day: string; time: string; who: Room; st: 'wait' | 'ok' | 'change' | 'off'; mine: boolean; by: Who; ans: Who | null; past: boolean }
-const meetOf = (v: Viewer, x: Record<string, any>, w: Map<number, Who>): Meet => ({ id: x.id, type: x.type, day: x.day, time: x.time, who: roomOf(v, x.room), st: x.status, mine: x.from_id === v.pid, by: w.get(x.by_member)!, ans: w.get(x.answer_by) || null, past: x.day < day() });
+export interface Msg { id: number; by: number; mine: boolean; own: boolean; kind: 'text' | 'voice' | 'file'; text: string; secs: number | null; file: { name: string; size: number; pic: boolean } | null; t: number }
 
 export async function thread(v: Viewer, id: string, want: Room | '', before = 0) {
   const o = await other(v, id), c = await chatId(v.pid, o.id), rs = await rooms(v, o, c), room = (rs.find(r => r.k === want) || rs[0]).k, P = placeOf(v, o.id, room), n = 50;
   const ms = c ? (await all(sql`SELECT * FROM message WHERE chat_id = ${c} AND room = ${P} ${before ? sql`AND id < ${before}` : sql``} ORDER BY id DESC LIMIT ${n}`)).reverse() : [];
-  const mt = ms.some(m => m.meet_id) ? await all(sql`SELECT * FROM meeting WHERE id IN (${ms.map(m => m.meet_id).filter(Boolean)})`) : [], theirs = await listeners(o.id, readersOf(P, o.id, v.pid)), marks = o.receipts && c && theirs.length ? await all(sql`SELECT member_id m, last_id l FROM read_mark WHERE chat_id = ${c} AND room = ${P} AND member_id IN (${theirs})`) : [];
-  const known = o.interest !== null || ms.length > 0 || !!before && !!c && !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${c} AND room = ${P} LIMIT 1`), w = await people(v.pid, [v.mid, ...(known ? theirs : []), ...ms.map(m => m.by_member), ...mt.flatMap(m => [m.by_member, m.answer_by])]); // before any contact in this chat the other names stay hidden. That somebody wrote to the family is not told to the person.
+  const theirs = await listeners(o.id, readersOf(P, o.id, v.pid)), marks = o.receipts && c && theirs.length ? await all(sql`SELECT member_id m, last_id l FROM read_mark WHERE chat_id = ${c} AND room = ${P} AND member_id IN (${theirs})`) : [];
+  const known = o.interest !== null || ms.length > 0 || !!before && !!c && !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${c} AND room = ${P} LIMIT 1`), w = await people(v.pid, [v.mid, ...(known ? theirs : []), ...ms.map(m => m.by_member)]); // before any contact in this chat the other names stay hidden. That somebody wrote to the family is not told to the person.
   return {
     chat: c, id: o.code, ...pick(shownName(o.row as never, v.prem, known)), solo: o.solo, joined: o.joinedSelf, connected: o.connected, can: await mayWrite(v, o, c, P), live: v.status === 'active', room, rooms: rs, nobody: !theirs.length, people: theirs.map(x => w.get(x)!).filter(Boolean), who: Object.fromEntries(w), more: ms.length === n,
     seen: marks.map(x => ({ n: w.get(x.m)?.n || '', last: x.l as number })),
-    msgs: ms.map((m): Msg => { const x = m.meet_id && mt.find(q => q.id === m.meet_id); return { id: m.id, by: m.by_member, mine: m.from_id === v.pid, own: m.by_member === v.mid, kind: m.kind, text: m.text, secs: m.secs, meet: x ? meetOf(v, x, w) : null, file: m.kind === 'file' ? { name: m.name, size: m.size, pic: m.file.endsWith('.jpg') } : null, t: m.created }; })
+    msgs: ms.map((m): Msg => ({ id: m.id, by: m.by_member, mine: m.from_id === v.pid, own: m.by_member === v.mid, kind: m.kind, text: m.text, secs: m.secs, file: m.kind === 'file' ? { name: m.name, size: m.size, pic: m.file.endsWith('.jpg') } : null, t: m.created }))
   };
 }
 export type Thread = Awaited<ReturnType<typeof thread>>;
-async function post(v: Viewer, id: string, to: Room, m: { kind: Msg['kind']; text?: string; file?: string; secs?: number; meet?: number; name?: string; size?: number }, x = 'msg', data: Record<string, string> = {}, ready?: Awaited<ReturnType<typeof writer>>) {
+async function post(v: Viewer, id: string, to: Room, m: { kind: Msg['kind']; text?: string; file?: string; secs?: number; name?: string; size?: number }, x = 'msg', data: Record<string, string> = {}, ready?: Awaited<ReturnType<typeof writer>>) {
   const w = ready || await writer(v, id, to), t = now(), c = w.chat || await newChat(v.pid, w.o.id);
-  const r = await exec(sql`INSERT INTO message (chat_id, room, from_id, by_member, kind, text, file, secs, meet_id, name, size, created) VALUES (${c}, ${w.place}, ${v.pid}, ${v.mid}, ${m.kind}, ${m.text || ''}, ${m.file || null}, ${m.secs || null}, ${m.meet || null}, ${m.name || ''}, ${m.size || 0}, ${t})`);
+  const r = await exec(sql`INSERT INTO message (chat_id, room, from_id, by_member, kind, text, file, secs, name, size, created) VALUES (${c}, ${w.place}, ${v.pid}, ${v.mid}, ${m.kind}, ${m.text || ''}, ${m.file || null}, ${m.secs || null}, ${m.name || ''}, ${m.size || 0}, ${t})`);
   await exec(sql`DELETE FROM typing WHERE chat_id = ${c} AND member_id = ${v.mid}`); await mark(v, c, w.place, r.id);
   await tell(w.o.id, readersOf(w.place, w.o.id, v.pid), v.mid, x, m.text ? { text: m.text.slice(0, 80) } : data, `chat/${code(v.pid)}/${v.self ? 'person' : 'family'}`, x === 'msg'); await bump(await listeners(v.pid, readersOf(w.place, v.pid, w.o.id), v.mid)); return { id: r.id, t };
 }
@@ -109,20 +107,3 @@ export async function chats(v: Viewer, n = 200): Promise<ChatRow[]> {
 const pick = (n: { name: string; first: string }) => ({ name: n.name, first: n.first });
 export async function unread(v: Viewer) { const m = await mine(v), l = await unreadRows(v); if (!l.length) return 0; const ok = new Set((await all<{ c: number }>(sql`SELECT c.id c FROM chat c JOIN profile p ON p.id = IF(c.lo = ${v.pid}, c.hi, c.lo) WHERE c.id IN (${l.map(x => x.chat)}) AND ${visible(v, m)}`)).map(x => x.c)); return l.filter(x => ok.has(x.chat)).reduce((s, x) => s + x.n, 0); }
 
-/* ---------- meetings ---------- */
-const when = (d: string, t: string) => `${new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}, ${+t.slice(0, 2) % 12 || 12}:${t.slice(3)} ${+t.slice(0, 2) < 12 ? 'am' : 'pm'}`;
-/** A meeting belongs to the chat in which it is proposed: with the person, or with the family. */
-export async function propose(v: Viewer, id: string, d: { type: string; day: string; time: string; who: Room }) {
-  await needAddon('meet'); if (d.day < day() || Date.parse(d.day) > now() + 366 * DAY) bad('Please choose a day from today up to one year', 'कृपया आज से एक साल के अंदर का दिन चुनें'); await limit('meet:' + v.mid, 20, DAY);
-  return tx(async () => { const w = await writer(v, id, d.who); w.chat ||= await newChat(v.pid, w.o.id); const m = await exec(sql`INSERT INTO meeting (chat_id, room, from_id, to_id, by_member, type, day, time, created) VALUES (${w.chat}, ${w.place}, ${v.pid}, ${w.o.id}, ${v.mid}, ${d.type}, ${d.day}, ${d.time}, ${now()})`); return post(v, id, d.who, { kind: 'meet', meet: m.id }, 'meet', { type: d.type, when: when(d.day, d.time) }, w); });
-}
-/** Confirm and "another time" belong to the family that was asked, cancel to both. Only people who can read that chat may answer. */
-export const meetAnswer = (v: Viewer, id: number, st: 'ok' | 'change' | 'off') => tx(async () => {
-  await needAddon('meet'); const m = await one(sql`SELECT m.* FROM meeting m JOIN chat c ON c.id = m.chat_id WHERE m.id = ${id} AND (m.from_id = ${v.pid} OR m.to_id = ${v.pid}) AND ${mayRead(v)} FOR UPDATE`); if (!m) return gone('This meeting was not found', 'यह मुलाक़ात नहीं मिली'); const o = await other(v, m.from_id === v.pid ? m.to_id : m.from_id);
-  if (st === 'off' ? !['wait', 'ok'].includes(m.status) : m.status !== 'wait') bad('This was already answered', 'इसका जवाब दिया जा चुका है'); if (st !== 'off' && m.from_id === v.pid) deny('The other family must answer this', 'इसका जवाब सामने वाले परिवार को देना है');
-  await exec(sql`UPDATE meeting SET status = ${st}, answer_by = ${v.mid} WHERE id = ${id}`); await tell(o.id, readersOf(m.room, o.id, v.pid), v.mid, { ok: 'meet_ok', change: 'meet_change', off: 'meet_off' }[st], { type: m.type }, 'meets'); await bump([v.mid, ...await listeners(v.pid, readersOf(m.room, v.pid, o.id), v.mid)]);
-});
-export async function meets(v: Viewer, n = 60, open = false) {
-  if (!await addon('meet')) return []; const m = await mine(v), r = await all(sql`SELECT x.*, p.id pid, p.first, p.solo, (SELECT f.id FROM photo f WHERE f.profile_id = p.id AND f.member_id IS NULL AND f.status = 'ok' ORDER BY f.is_main DESC, f.created LIMIT 1) pic, p.set_photo_priv priv FROM meeting x JOIN chat c ON c.id = x.chat_id JOIN profile p ON p.id = IF(x.from_id = ${v.pid}, x.to_id, x.from_id) WHERE (x.from_id = ${v.pid} OR x.to_id = ${v.pid}) AND ${mayRead(v, sql`x.room`)} AND ${visible(v, m)} ${open ? sql`AND x.day >= ${day()} AND (x.status = 'ok' OR (x.status = 'wait' AND x.to_id = ${v.pid}))` : sql``} ORDER BY x.day < ${day()}, IF(x.day < ${day()}, 0, 1) * DATEDIFF(x.day, ${day()}), x.day DESC, x.time LIMIT ${n}`), w = await people(v.pid, r.flatMap(x => [x.by_member, x.answer_by]));
-  if (!open) await readRoute(v.mid, 'meets'); return r.map(x => ({ ...meetOf(v, x, w), with: { id: code(x.pid), first: x.first as string, solo: !!x.solo, pic: pic(x.pic, 'face', !!x.priv) } }));
-}

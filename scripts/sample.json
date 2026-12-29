@@ -2351,22 +2351,6 @@
    "t": 136800000
   }
  ],
- "meets": [
-  {
-   "id": "i32pe8a",
-   "k": "SB1042|SB2087",
-   "from": "SB2087",
-   "by": "SB2087:mother",
-   "to": "SB1042",
-   "type": "Phone call",
-   "day": "Sunday",
-   "time": "3:30 pm",
-   "who": "Parents",
-   "status": "ok",
-   "rby": "SB1042:mother",
-   "t": 180000000
-  }
- ],
  "queue": {
   "SB2466": {
    "t": 14400000,

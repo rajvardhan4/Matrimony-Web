@@ -5,7 +5,7 @@ import { code, day } from '../util.ts';
 import { smsOn } from '../services/sms.ts';
 import { PUSH, TEST_MODE } from '../env.ts';
 import { fitsMe, mine } from './access.ts';
-import { chats, meets, typers, unread } from './chat.ts';
+import { chats, typers, unread } from './chat.ts';
 import { config } from './config.ts';
 import { needOk, waiting } from './interest.ts';
 import { feed } from './notify.ts';
@@ -25,9 +25,9 @@ export type MeData = Awaited<ReturnType<typeof me>>;
 /** Asked every 2 to 3 seconds in an open chat and every 20 seconds elsewhere. Without news it is one indexed query. This is the only file to change if the site moves to WebSockets. */
 export async function pulse(v: Viewer, chat: number, room: Room) { return { v: v.pulse, typing: chat ? await typers(v, chat, room) : [] }; }
 export async function homePage(v: Viewer) {
-  const m = await mine(v), [need, wait, un, c, ch, mt, fd, sc] = [await needOk(v), await waiting(v, 4), await unread(v), await counts(v, ['visitors', 'short']), await chats(v, 30), await meets(v, 2, true), await feed(v, 4), await myScore(v.pid)];
+  const m = await mine(v), [need, wait, un, c, ch, fd, sc] = [await needOk(v), await waiting(v, 4), await unread(v), await counts(v, ['visitors', 'short']), await chats(v, 30), await feed(v, 4), await myScore(v.pid)];
   const opp = sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'} AND NOT EXISTS (SELECT 1 FROM interest i WHERE i.lo = LEAST(p.id, ${v.pid}) AND i.hi = GREATEST(p.id, ${v.pid})) AND NOT EXISTS (SELECT 1 FROM mark k WHERE k.profile_id = ${v.pid} AND k.other_id = p.id AND k.kind = 'ignore')`;
   const match = await cards(v, m, { where: opp, order: sql`${fitsMe(m)} DESC, pct DESC, p.last_active DESC, p.id`, limit: 6 });
-  return { day: day(), need, wait, counts: { in: wait.total, chat: un, visitors: c.visitors, short: c.short }, chats: ch.filter(x => x.last).slice(0, 3), meets: mt, match, feed: fd, score: sc };
+  return { day: day(), need, wait, counts: { in: wait.total, chat: un, visitors: c.visitors, short: c.short }, chats: ch.filter(x => x.last).slice(0, 3), match, feed: fd, score: sc };
 }
 export type HomeData = Awaited<ReturnType<typeof homePage>>;

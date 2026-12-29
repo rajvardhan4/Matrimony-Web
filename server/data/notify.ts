@@ -44,7 +44,7 @@ async function push(ids: number[], by: number | null, kind: string, data: NData,
   }
 }
 export async function notifs(v: Viewer, before = 0) {
-  const l = await all(sql`SELECT id, by_member b, kind, data, route, is_read r, created t FROM notif WHERE member_id = ${v.mid} ${before ? sql`AND id < ${before}` : sql``} ORDER BY created DESC, id DESC LIMIT 40`), w = await people(v.pid, l.map(x => x.b));
+  const l = await all(sql`SELECT id, by_member b, kind, data, route, is_read r, created t FROM notif WHERE member_id = ${v.mid} AND kind NOT LIKE 'meet%' ${before ? sql`AND id < ${before}` : sql``} ORDER BY created DESC, id DESC LIMIT 40`), w = await people(v.pid, l.map(x => x.b));
   return { list: l.map(x => ({ id: x.id, by: w.get(x.b) || null, kind: x.kind, data: parse<NData>(x.data, {}), route: x.route, read: !!x.r, t: x.t })), more: l.length === 40 };
 }
 export async function markRead(v: Viewer, id?: number) { await exec(sql`UPDATE notif SET is_read = 1 WHERE member_id = ${v.mid} AND is_read = 0 ${id ? sql`AND id = ${id}` : sql``}`); await bump([v.mid]); }

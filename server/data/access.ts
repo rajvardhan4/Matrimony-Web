@@ -73,7 +73,7 @@ export const placeSql = (v: Side, to: Room): Sql => v.self ? to === 'person' ? s
 export const roomOf = (v: { self: boolean }, p: Place): Room => (v.self ? p === 'us' : p !== 'elders') ? 'person' : 'family';
 /** Who of profile `pid` reads this place: only the candidate, or everyone else in the family? */
 export const readersOf = (p: Place, pid: number, other: number): 'self' | 'elders' => p === 'us' ? 'self' : p === 'elders' ? 'elders' : (p === 'lo') === (pid < other) ? 'self' : 'elders';
-/** May this login read a row with this room? For every query on messages and meetings m of a chat c. */
+/** May this login read a row with this room? For every query on messages m of a chat c. */
 export const mayRead = (v: Side, room = sql`m.room`): Sql => sql`${room} IN (${placeSql(v, 'person')}, ${placeSql(v, 'family')})`;
 export async function addon(k: string) { return !!(await config()).addons[k]; }
 export async function needAddon(k: string) { if (!await addon(k)) deny('This is switched off at the moment', 'यह सुविधा अभी बंद है', 'off'); }

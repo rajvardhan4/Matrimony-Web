@@ -50,7 +50,7 @@ const cookie = (n: string, v: string, ms: number) => `${n}=${v}; Path=/; HttpOnl
 const jar = (r: Request) => Object.fromEntries((r.headers.get('cookie') || '').split(/;\s*/).map(x => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const net = (c: Ctx): auth.Net => ({ ip: c.ip, ua: c.ua, client: c.app ? 'app' : 'web' });
 /** The website gets a cookie that scripts cannot read, the app gets the token itself. */
-function entered(c: Ctx, a: auth.LoginAnswer | { invited: string; code: string }) { if ('token' in a) { if (c.app) return { token: a.token, code: a.code }; c.out.append('set-cookie', cookie(NAME, a.token, a.life)); return { code: a.code }; } return a; }
+function entered(c: Ctx, a: auth.LoginAnswer | { invited: string; code: string }) { if ('token' in a) { const two = a.other ? { other: a.other, link: a.link } : {}; if (c.app) return { token: a.token, code: a.code, ...two }; c.out.append('set-cookie', cookie(NAME, a.token, a.life)); return { code: a.code, ...two }; } return a; }
 
 /* ---------- shapes that are used more than once ---------- */
 const room = oneOf(['person', 'family'] as const, 'person'), PASS = str(200, 1), NEWPASS = str(200, 1), REL = oneOf(L.RELS), LANG = oneOf(['en', 'hi'] as const, 'en'), CODE = str(8, 4, /^\d+$/), OTP = str(40, 10, /^[a-f0-9]+$/);
@@ -77,13 +77,13 @@ R('GET', 'open/:id', 'public', async c => marks.open(id(c)));
 R('POST', 'auth/otp', 'public', async c => { const b = B(c, { for: oneOf(['register', 'login', 'reset'] as const), phone: str(20, 1) }); return auth.askCode(b.for, b.phone, net(c)); });
 R('POST', 'auth/otp/check', 'public', async c => { const b = B(c, { id: OTP, code: CODE }); return auth.verifyCode(b.id, b.code, 'register'); });
 R('POST', 'auth/login', 'public', async c => { const b = B(c, { login: str(160, 1), rel: opt(oneOf(['self', 'parents', 'brother', 'sister', 'other'] as const)), password: PASS }); return entered(c, await auth.login(b.login, b.rel, b.password, net(c))); });
-R('POST', 'auth/login/code', 'public', async c => { const b = B(c, { id: OTP, code: CODE }); return entered(c, await auth.loginCode(b.id, b.code, net(c))); });
+R('POST', 'auth/login/code', 'public', async c => { const b = B(c, { id: OTP, code: CODE, rel: opt(oneOf(['self', 'parents'] as const)) }); return entered(c, await auth.loginCode(b.id, b.code, net(c), b.rel)); });
 R('POST', 'auth/choose', 'public', async c => { const b = B(c, { ticket: OTP, m: int(1, 2 ** 40) }); return entered(c, await auth.choose(b.ticket, b.m, net(c))); });
 R('POST', 'auth/reset/check', 'public', async c => { const b = B(c, { id: OTP, code: CODE }); return auth.resetList(b.id, b.code); });
 R('POST', 'auth/reset', 'public', async c => { const b = B(c, { id: OTP, m: int(1, 2 ** 40), password: NEWPASS }); return entered(c, await auth.reset(b.id, b.m, b.password, net(c))); });
 R('POST', 'auth/biodata', 'public', async c => bio.uploadBio(null, c.raw, c.q.get('name') || '', c.ip), 10 * MB);
 R('POST', 'auth/register', 'public', async c => {
-  const b = B(c, { otp: opt(OTP), phone: str(20), email: opt(str(160, 0, EMAIL)), for: oneOf(L.FOR), rel: oneOf(L.RELS, 'self'), me: str(80), name: str(100, 2), gender: oneOf(['M', 'F'] as const), dob: date, height: heightC, marital: oneOf(L.MARITAL), city: str(80, 2), state: str(80), country: str(80, 2), edu: str(160, 1), edu_cat: cat(L.EDU), job: str(120, 1), job_cat: cat(L.JOB), income: int(0, 5000, 0), religion: cat(L.RELIGION), community: str(60), gotra: str(60), solo: bool, kid_phone: str(20), password: NEWPASS, lang: LANG, biodata: opt(str(22, 22, /^[\w-]+$/)), agree: bool, extra: (x: unknown) => x });
+  const b = B(c, { otp: opt(OTP), phone: str(20), email: opt(str(160, 0, EMAIL)), for: oneOf(L.FOR), rel: oneOf(L.RELS, 'self'), me: str(80), name: str(100, 2), gender: oneOf(['M', 'F'] as const), dob: date, height: heightC, marital: oneOf(L.MARITAL), city: str(80, 2), state: str(80), country: str(80, 2), edu: str(160, 1), edu_cat: cat(L.EDU), job: str(120, 1), job_cat: cat(L.JOB), income: int(0, 5000, 0), religion: cat(L.RELIGION), community: str(60), gotra: str(60), solo: bool, kid_phone: str(20), other_name: str(80), other_phone: str(20), password: NEWPASS, lang: LANG, biodata: opt(str(22, 22, /^[\w-]+$/)), agree: bool, extra: (x: unknown) => x });
   if (!b.agree) bad('Please accept the terms and the privacy policy', 'कृपया नियम और निजता नीति स्वीकार करें'); const e = shape({ mt: opt(oneOf(L.TONGUE)), diet: opt(oneOf(L.DIET)), father: opt(str(80)), father_job: opt(str(120)), mother: opt(str(80)), mother_job: opt(str(120)), sibs: opt(str(200)), native: opt(str(80)), about: opt(str(4000)), tob: opt(time), address: opt(str(300)), complexion: opt(oneOf(L.COMPLEXION)), college: opt(str(160)) }, b.extra);
   return entered(c, await auth.register({ ...b, extra: e }, net(c)));
 });
@@ -131,7 +131,7 @@ R('POST', 'interests/:id/remind', 'member', async c => { await inter.remind(c.v,
 R('POST', 'interests/:id/accept', 'member', async c => ({ result: await inter.answer(c.v, num(c), true) }));
 R('POST', 'interests/:id/decline', 'member', async c => ({ result: await inter.answer(c.v, num(c), false) }));
 
-/* ---------- chat and meetings ---------- */
+/* ---------- chat ---------- */
 R('GET', 'chats', 'member', async c => chat.chats(c.v));
 R('GET', 'chats/:id', 'member', async c => { const b = Q(c, { room: oneOf(['person', 'family', ''] as const, ''), before: int(0, 2 ** 48, 0) }); return chat.thread(c.v, id(c), b.room, b.before); });
 R('POST', 'chats/:id/messages', 'member', async c => { const b = B(c, { room, text: str(4000, 1) }); return chat.say(c.v, id(c), b.room, b.text); });
@@ -141,9 +141,6 @@ R('POST', 'chats/:id/typing', 'member', async c => { await chat.typing(c.v, id(c
 R('POST', 'chats/:id/read', 'member', async c => { await chat.read(c.v, id(c), B(c, { room }).room); return OK; });
 R('GET', 'voice/:id', 'member', async c => { const f = await chat.voiceFile(c.v, num(c)); return new File(f.data, f.mime, 'private, max-age=600'); });
 R('GET', 'files/:id', 'member', async c => { const b = Q(c, { small: bool, save: bool }), f = await chat.chatFile(c.v, num(c), b.small); return new File(f.data, f.mime, 'private, max-age=600', f.pdf || b.save ? f.name : undefined); });
-R('GET', 'meets', 'member', async c => chat.meets(c.v));
-R('POST', 'chats/:id/meets', 'member', async c => chat.propose(c.v, id(c), B(c, { type: oneOf(L.MEET), day: date, time, who: room })));
-R('POST', 'meets/:id/:st', 'member', async c => { await chat.meetAnswer(c.v, num(c), oneOf(['ok', 'change', 'off'] as const)(c.p.st, 'answer')); return OK; });
 
 /* ---------- kundali ---------- */
 R('GET', 'kundali', 'member', async c => kund.kundali(c.v));

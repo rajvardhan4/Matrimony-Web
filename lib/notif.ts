@@ -1,10 +1,8 @@
 /* One place for the words of every notification: website, app, email and browser alerts all use it. */
 export type NData = Record<string, string | number | undefined>;
 const V = { yes: ['Yes', 'हाँ'], maybe: ['Thinking', 'सोच रहे'], no: ['No', 'नहीं'] } as Record<string, string[]>;
-const MT: Record<string, string> = { 'Phone call': 'फ़ोन पर बात', 'Video call': 'वीडियो कॉल', 'Meeting at home': 'घर पर मिलना', 'Meeting outside': 'बाहर मिलना' };
-const low = (s: unknown) => String(s || '').toLowerCase();
 export function notifText(kind: string, d: NData, hi: boolean): string {
-  const n = String(d.n ?? ''), m = String(d.type ?? ''), t = (a: string, b: string) => hi ? b : a;
+  const n = String(d.n ?? ''), t = (a: string, b: string) => hi ? b : a;
   switch (kind) {
     case 'in': return n ? t(`sent an interest for ${n}`, `ने ${n} के लिए रिश्ता भेजा`) : t('sent an interest', 'ने रिश्ता भेजा');
     case 'out': return t(`sent an interest to ${n}`, `ने ${n} को रिश्ता भेजा`);
@@ -23,11 +21,6 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'msg': return Number(d.c) > 1 ? t(`wrote ${d.c} messages: ${d.text}`, `ने ${d.c} संदेश लिखे: ${d.text}`) : t(`wrote: ${d.text}`, `ने लिखा: ${d.text}`);
     case 'voice': return t('sent a voice note', 'ने आवाज़ संदेश भेजा');
     case 'file': return d.pic ? t('sent a photo', 'ने फ़ोटो भेजी') : t('sent a file', 'ने फ़ाइल भेजी');
-    case 'meet': return t(`proposed: ${low(m)}, ${d.when}`, `ने समय बताया: ${MT[m] || m}, ${d.when}`);
-    case 'meet_ok': return t(`confirmed the ${low(m)}`, `ने पक्का किया: ${MT[m] || m}`);
-    case 'meet_change': return t('asked for another time', 'ने दूसरा समय माँगा');
-    case 'meet_off': return t(`cancelled the ${low(m)}`, `ने रद्द किया: ${MT[m] || m}`);
-    case 'meet_soon': return t(`Reminder: ${low(m)} with ${n}, ${d.when}`, `याद रखें: ${n} के साथ ${MT[m] || m}, ${d.when}`);
     case 'ask_photo': return t('asked for a photo', 'ने फ़ोटो माँगी');
     case 'shared': return t('shared their contact number with you', 'ने अपना नंबर आपको दिया');
     case 'joined': return t('joined the profile with their own login', 'अपने लॉगिन से जुड़ गए');

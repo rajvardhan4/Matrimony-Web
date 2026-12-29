@@ -37,7 +37,7 @@ h3+.setr:first-of-type,.box>.setr:first-child,.box>.swr:first-child{border-top:0
 .host{overflow-wrap:break-word}.btn{max-width:100%}.pc>footer .acts{flex-wrap:wrap}
 @media (max-width:759px){
 .dv .qc footer .btn{flex:1 1 auto;white-space:nowrap;padding-inline:.7em}.dv .seg.tabs :is(button,a){flex:1 0 auto}.adm td>*{justify-self:start}.dv .thn b{white-space:normal}
-.from{position:relative}.from>.ib{position:absolute;right:4px;top:4px}.from:has(>.ib)>div::before{content:'';float:right;width:38px;height:36px}}
+.from{position:relative}}
 @media (max-width:480px){.tag{white-space:normal;max-width:100%}.dv .fld :is(input,select){padding-inline:.55em}
 .fmem li{flex-wrap:wrap}.fmem li>span:last-child{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding-left:66px}.fmem li>span:last-child br{display:none}}
 @media (max-width:400px){.dv .upl{gap:14px}.dv .upl .pic{width:80px;height:80px}.dv .upl .btn{white-space:nowrap;padding-inline:.7em}}

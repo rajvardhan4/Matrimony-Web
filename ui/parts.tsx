@@ -170,6 +170,4 @@ export async function addPhotos(many: boolean, face = false, left = 10) {
   if (n) await done(T('Photo added. Your family sees it now, others after our check.', 'फ़ोटो जुड़ गई। परिवार को अभी, बाकी को जाँच के बाद दिखेगी।'));
 }
 
-/* ---------- read aloud ---------- */
-export function speak(t: string) { if (!('speechSynthesis' in window)) { say(T('This browser cannot read aloud', 'यह ब्राउज़र बोल नहीं सकता')); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = /[ऀ-ॿ]/.test(t) ? 'hi-IN' : 'en-IN'; u.rate = .92; speechSynthesis.speak(u); say(T('Reading aloud', 'सुनाया जा रहा है')); }
 export { back, LG };

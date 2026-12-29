@@ -9,7 +9,7 @@ import { api, useApi } from '../api.ts';
 import { Ic, Logo } from '../icons.tsx';
 import { ago, LG, longDay, T } from '../lang.ts';
 import { go, keep, S } from '../store.ts';
-import { A, Actions, Btn, byline, Card, CardPic, ChatPic, Empty, facts, Head, Ib, LinkBtn, on, Pages, Ready, Seg, SeeMatches, speak, Tag, Ver, Votes, WFace } from '../parts.tsx';
+import { A, Actions, Btn, byline, Card, CardPic, ChatPic, Empty, facts, Head, LinkBtn, Pages, Ready, Seg, SeeMatches, Tag, Ver, Votes, WFace } from '../parts.tsx';
 
 /** One line for each profile, the newest first: photo, name and, only when something is new, the number of new messages. A tap opens the chat with news. */
 export function ChatCards({ l, cur, max }: { l: ChatRow[]; cur?: string; max?: number }) {
@@ -55,7 +55,7 @@ export function Matches({ k }: { k: string }) {
 
 /* ---------- interests ---------- */
 const Int = ({ o }: { o: C }) => { const i = o.i!, by = i.by, me = by.i === S.me!.me.i; return <article className="int"><CardPic c={o} /><div><h3><A className="lk" to={'/profile/' + o.id}>{o.name}</A> <Ver v={o.ver} /></h3><p className="fx">{facts(o)}{o.job ? ', ' + o.job : ''}</p>
-  <div className="from"><WFace w={by} s={38} /><div><b>{me ? T('You', 'आप') : by.n}</b> {!me && <Tag w={by} />} <small>{ago(i.t)}</small>{i.msg && <p className="pre">{i.msg}</p>}{i.st === 'accepted' && i.ans && <p className="st"><Ic n="check" /> <span>{T('Accepted by', 'स्वीकार किया:')} {byline(i.ans)}</span></p>}</div>{i.msg && on('voice') && <Ib icon="speaker" label={T('Listen', 'सुनें')} act={() => speak(i.msg)} />}</div>
+  <div className="from"><WFace w={by} s={38} /><div><b>{me ? T('You', 'आप') : by.n}</b> {!me && <Tag w={by} />} <small>{ago(i.t)}</small>{i.msg && <p className="pre">{i.msg}</p>}{i.st === 'accepted' && i.ans && <p className="st"><Ic n="check" /> <span>{T('Accepted by', 'स्वीकार किया:')} {byline(i.ans)}</span></p>}</div></div>
   <Votes c={o} /><Actions c={o} /></div></article>; };
 interface IP { counts: Record<string, number>; list: C[]; page: number }
 function IntPage({ tab, p, more }: { tab: string; p: number; more?: () => void }) { const r = useApi<IP>(`interests?tab=${tab}&page=${p}`); return <Ready of={r}>{d => <>{d.list.map(o => <Int key={o.id} o={o} />)}{!d.list.length && !p && <Empty t={T('Nothing here', 'यहाँ कुछ नहीं')} d={T('New interests will show up here.', 'नए रिश्ते यहाँ दिखेंगे।')}><SeeMatches /></Empty>}{more && d.list.length === 20 && <div className="acts"><Btn cls="big" icon="down" act={more}>{T('Show more', 'और दिखाएँ')}</Btn></div>}</>}</Ready>; }

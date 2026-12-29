@@ -40,11 +40,10 @@ export interface Msg { id: number; by: number; mine: boolean; own: boolean; kind
 export async function thread(v: Viewer, id: string, want: Room | '', before = 0) {
   const o = await other(v, id), c = await chatId(v.pid, o.id), rs = await rooms(v, o, c), room = (rs.find(r => r.k === want) || rs[0]).k, P = placeOf(v, o.id, room), n = 50;
   const ms = c ? (await all(sql`SELECT * FROM message WHERE chat_id = ${c} AND room = ${P} ${before ? sql`AND id < ${before}` : sql``} ORDER BY id DESC LIMIT ${n}`)).reverse() : [], re = ms.length ? await all<{ i: number; m: number; e: string }>(sql`SELECT message_id i, member_id m, emoji e FROM reaction WHERE message_id IN (${ms.map(m => m.id)}) ORDER BY created, member_id`) : [];
-  const theirs = await listeners(o.id, readersOf(P, o.id, v.pid)), marks = o.receipts && c && theirs.length ? await all(sql`SELECT member_id m, last_id l FROM read_mark WHERE chat_id = ${c} AND room = ${P} AND member_id IN (${theirs})`) : [];
+  const theirs = await listeners(o.id, readersOf(P, o.id, v.pid));
   const known = o.interest !== null || ms.length > 0 || !!before && !!c && !!await one(sql`SELECT 1 x FROM message WHERE chat_id = ${c} AND room = ${P} LIMIT 1`), w = await people(v.pid, [v.mid, ...(known ? theirs : []), ...ms.map(m => m.by_member), ...re.map(x => x.m)]); // before any contact in this chat the other names stay hidden. That somebody wrote to the family is not told to the person.
   return {
     chat: c, id: o.code, ...pick(shownName(o.row as never, v.prem, known)), solo: o.solo, joined: o.joinedSelf, connected: o.connected, can: await mayWrite(v, o, c, P), live: v.status === 'active', room, rooms: rs, nobody: !theirs.length, people: theirs.map(x => w.get(x)!).filter(Boolean), who: Object.fromEntries(w), more: ms.length === n,
-    seen: marks.map(x => ({ n: w.get(x.m)?.n || '', last: x.l as number })),
     msgs: ms.map((m): Msg => ({ id: m.id, by: m.by_member, mine: m.from_id === v.pid, own: m.by_member === v.mid, kind: m.kind, text: m.text, secs: m.secs, file: m.kind === 'file' ? { name: m.name, size: m.size, pic: m.file.endsWith('.jpg') } : null, t: m.created, re: re.filter(x => x.i === m.id && w.has(x.m)).map(x => ({ by: x.m, e: x.e })) }))
   };
 }
@@ -90,7 +89,7 @@ export async function react(v: Viewer, id: string, to: Room, msg: number, e: str
   await bump([...await listeners(w.o.id, readersOf(w.place, w.o.id, v.pid)), ...await listeners(v.pid, readersOf(w.place, v.pid, w.o.id), v.mid)]);
 }
 
-/* ---------- typing and seen ---------- */
+/* ---------- typing and what I have read ---------- */
 export async function typing(v: Viewer, id: string, to: Room) { const o = await other(v, id), c = await chatId(v.pid, o.id); if (!c || !(await rooms(v, o, c)).some(r => r.k === to && !r.closed)) return; const P = placeOf(v, o.id, to), u = now() + 5000; await exec(sql`INSERT INTO typing (chat_id, member_id, room, \`until\`) VALUES (${c}, ${v.mid}, ${P}, ${u}) ON DUPLICATE KEY UPDATE room = ${P}, \`until\` = ${u}`); }
 /** Who is typing in the open chat? One lookup by primary key, asked by the small poll. */
 export async function typers(v: Viewer, chat: number, room: Room) { const r = await all<{ m: number }>(sql`SELECT t.member_id m FROM typing t JOIN chat c ON c.id = t.chat_id WHERE t.chat_id = ${chat} AND (c.lo = ${v.pid} OR c.hi = ${v.pid}) AND t.member_id <> ${v.mid} AND t.\`until\` > ${now()} AND t.room = ${placeSql(v, room)} LIMIT 3`); return r.length ? [...(await people(v.pid, r.map(x => x.m))).values()] : []; }
@@ -98,7 +97,7 @@ const mark = (v: Viewer, c: number, p: Place, last: number) => exec(sql`INSERT I
 export async function read(v: Viewer, id: string, room: Room) {
   const o = await other(v, id), c = await chatId(v.pid, o.id); if (!c || !(await rooms(v, o, c)).some(r => r.k === room)) return; const P = placeOf(v, o.id, room);
   const x = (await one(sql`SELECT MAX(m.id) l, IFNULL((SELECT r.last_id FROM read_mark r WHERE r.chat_id = ${c} AND r.member_id = ${v.mid} AND r.room = ${P}), 0) was FROM message m WHERE m.chat_id = ${c} AND m.room = ${P}`))!;
-  await readRoute(v.mid, `chat/${o.code}/${room}`); if (!x.l || x.l <= x.was) return; await mark(v, c, P, x.l); await bump([v.mid, ...await listeners(o.id, readersOf(P, o.id, v.pid))]);
+  await readRoute(v.mid, `chat/${o.code}/${room}`); if (!x.l || x.l <= x.was) return; await mark(v, c, P, x.l); await bump([v.mid]); // the other side is not told that it was read
 }
 
 /* ---------- the chat list: one line for the person, one for the family ---------- */

@@ -42,14 +42,14 @@ export const visible = (v: Viewer, m: Me) => sql`(p.id <> ${v.pid} AND p.status 
     Families that already talked with each other stay open. For an approved family this is always 0. */
 export const PEEK = 3;
 export const shutSql = (v: Viewer) => v.status === 'active' ? sql`0` : sql`(p.id NOT IN (${v.peek.length ? v.peek : [0]}) AND NOT ${talked(v.pid)})`;
-export interface Other { id: number; code: string; first: string; last: string; gender: string; solo: boolean; connected: boolean; interest: number | null; joinedSelf: boolean; receipts: boolean; shut: boolean; row: Record<string, any> }
+export interface Other { id: number; code: string; first: string; last: string; gender: string; solo: boolean; connected: boolean; interest: number | null; joinedSelf: boolean; shut: boolean; row: Record<string, any> }
 /** Loads one other profile, or answers "not available". It never says why. `shut` = also a profile that is still closed for a family waiting for approval. */
 export async function other(v: Viewer, id: number | string, shut = false): Promise<Other> {
   const n = typeof id === 'number' ? id : idOf(id); if (!n || n === v.pid) return gone();
   const { lo, hi } = pair(n, v.pid);
   const r = await one(sql`SELECT p.*, (SELECT status FROM interest WHERE lo = ${lo} AND hi = ${hi}) ist, EXISTS (SELECT 1 FROM member WHERE profile_id = p.id AND rel = 'self' AND status = 'active') js, ${shutSql(v)} shut FROM profile p WHERE p.id = ${n} AND ${visible(v, await mine(v))}`);
   if (!r) return gone(); if (r.shut && !shut) deny('This profile opens as soon as our team has approved yours.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही यह प्रोफ़ाइल खुल जाएगा।', 'locked');
-  return { id: n, code: code(n), first: r.first, last: r.last, gender: r.gender, solo: !!r.solo, connected: r.ist === 'accepted', interest: r.ist ? 1 : null, joinedSelf: !!r.js, receipts: !!r.set_receipts, shut: !!r.shut, row: r };
+  return { id: n, code: code(n), first: r.first, last: r.last, gender: r.gender, solo: !!r.solo, connected: r.ist === 'accepted', interest: r.ist ? 1 : null, joinedSelf: !!r.js, shut: !!r.shut, row: r };
 }
 /** Before a family can write to, or call, anyone, our team must have approved its own profile. */
 export function mustBeLive(v: Viewer) { if (v.status !== 'active') deny('Our team is still checking your profile. You can do this as soon as it is live.', 'हमारी टीम आपका प्रोफ़ाइल जाँच रही है। मंज़ूरी मिलते ही यह कर सकेंगे।', 'in_review'); }

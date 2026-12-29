@@ -1,15 +1,15 @@
-/* Messages: the list of chats, the conversation, typing, seen, voice notes, photos and files.
+/* Messages: the list of chats, the conversation, typing, voice notes, photos and files.
    With every profile there are two separate chats, with the person and with the family, as two tabs under one name. There is no group chat. */
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChatRow, Msg, Thread } from '../../server/data/chat.ts';
 import type { Who } from '../../server/data/people.ts';
 import type { Room } from '../../lib/lists.ts';
-import { api, refresh, useApi, warm } from '../api.ts';
+import { api, peekData, refresh, useApi, warm } from '../api.ts';
 import { Ic } from '../icons.tsx';
 import { clock, dayOf, T } from '../lang.ts';
 import { chatOpen } from '../live.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, Btn, byline, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, pickFiles, Ready, relCls, relWord, shrink, speak, TabIn, Tag, useAct, WFace } from '../parts.tsx';
+import { A, Btn, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, pickFiles, Ready, relCls, relWord, shrink, TabIn, useAct, WFace } from '../parts.tsx';
 import { MoreSheet } from '../sheets.tsx';
 import { EmojiBox, FAST, onlyEmoji } from '../emoji.tsx';
 import type { Card } from '../../server/data/view.ts';
@@ -17,7 +17,7 @@ import { ChatCards } from './home.tsx';
 
 const ChatList = ({ cur }: { cur?: string }) => { const r = useApi<ChatRow[]>('chats'); return <nav className="clist" aria-label={T('Messages', 'संदेश')}><Ready of={r}>{l => l.length ? <ChatCards l={l} cur={cur} /> : <Empty t={T('No chats yet', 'अभी कोई बातचीत नहीं')} d={T('When an interest is accepted, you can write here to the person or to the family.', 'रिश्ता स्वीकार होने पर यहाँ उनसे या उनके परिवार से बात कर सकेंगे।')} />}</Ready></nav>; };
 export function Chats() {
-  const l = useApi<ChatRow[]>('chats').data;
+  const l = useApi<ChatRow[]>('chats').data; useEffect(() => chatOpen({ chat: 0, room: 'person', typing: () => { } }), []); // new numbers appear in the list as quickly as in an open chat
   return S.narrow ? <><Head t={T('Messages', 'संदेश')} /><ChatList /></> : <div className="cw"><ChatList /><section className="thr none"><NoChat any={!!l?.length} /></section></div>;
 }
 /** Nothing is open: what the two tabs mean, and the ways on. */
@@ -88,28 +88,31 @@ function Quick6({ m, up, acts }: { m: Msg; up: boolean; acts: Acts }) {
   useEffect(() => { const off = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.parentElement?.contains(e.target as Node)) acts.bar(0, up); }; addEventListener('keydown', off); addEventListener('pointerdown', off); return () => { removeEventListener('keydown', off); removeEventListener('pointerdown', off); }; }, [acts, up]);
   return <div ref={box} className={'rxb' + (up ? ' up' : '')} role="group" aria-label={T('React', 'रिएक्ट करें')}>{l.map(e => <button key={e} type="button" className={e === mine ? 'on' : ''} aria-pressed={e === mine} aria-label={e === mine ? T(`Take back ${e}`, `${e} हटाएँ`) : T(`React with ${e}`, `${e} से रिएक्ट करें`)} onClick={() => acts.set(m, e === mine ? '' : e)}>{e}</button>)}<button type="button" className="pl" aria-label={T('More emoji', 'और इमोजी')} onClick={() => acts.more(m)}><Ic n="plus" /></button></div>;
 }
-const Bubble = memo(function Bubble({ m, w, cont, seen, acts, bar }: { m: Msg; w: Who; cont: boolean; seen: string[]; acts: Acts | null; bar: '' | 'up' | 'down' }) {
+const Bubble = memo(function Bubble({ m, w, cont, last, acts, bar }: { m: Msg; w: Who; cont: boolean; last: boolean; acts: Acts | null; bar: '' | 'up' | 'down' }) {
   const kinds = [...new Set(m.re.map(x => x.e))];
-  return <div className={`m ${m.re.length ? 'hasre' : ''} ${m.mine ? 'our' : 'their'} ${relCls(w)} ${m.own ? 'own' : ''} ${cont ? 'cont' : ''}`}>{cont ? <span className="mfs" /> : <WFace w={w} s={38} />}<div className="bb">{!cont && <header><b>{m.own ? T('You', 'आप') : w.n}</b> <Tag w={w} t={m.own ? relWord(w.r) : undefined} /></header>}
+  return <><div className={`m ${m.re.length ? 'hasre' : ''} ${m.mine ? 'our' : 'their'} ${cont ? 'cont' : ''} ${last ? 'last' : ''}`}>{last ? <WFace w={w} s={34} /> : <span className="mfs" />}<div className={'bb' + (m.file ? m.file.pic ? ' pic' : ' pdf' : m.kind === 'text' && onlyEmoji(m.text) ? ' bare' : '')} title={clock(m.t)}>
     {m.kind === 'voice' ? <Voice m={m} /> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className={'pre' + (onlyEmoji(m.text) ? ' bigem' : '')}>{m.text}</p>}
-    <footer><small>{clock(m.t)}</small>{m.own && <small className={'sn ' + (seen.length ? 'ok' : '')}><Ic n="check" s={15} /> {seen.length ? `${T('Seen by', 'देखा:')} ${seen.join(', ')}` : T('Sent', 'भेज दिया')}</small>}{!m.mine && m.kind === 'text' && !onlyEmoji(m.text) && on('voice') && <button type="button" className="lis" onClick={() => speak(m.text)}><Ic n="speaker" s={16} />{T('Listen', 'सुनें')}</button>}</footer>
     {kinds.length > 0 && <button type="button" className={'rch' + (myRe(m) ? ' me' : '')} aria-label={T(`Reactions: ${kinds.join(' ')}. See who`, `रिएक्शन: ${kinds.join(' ')}। किसने किया, देखें`)} onClick={() => acts?.who(m)}>{kinds.slice(0, 4).join('')}{m.re.length > 1 && <small>{m.re.length}</small>}</button>}</div>
-    {acts && <span className="rbt"><button type="button" aria-label={T('React', 'रिएक्ट करें')} title={T('React', 'रिएक्ट करें')} aria-expanded={!!bar} onClick={e => { const b = e.currentTarget, top = b.closest('.msgs')!.getBoundingClientRect().top; acts.bar(bar ? 0 : m.id, b.getBoundingClientRect().top - top > 70); }}><Ic n="smile" /></button>{bar && <Quick6 m={m} up={bar === 'up'} acts={acts} />}</span>}</div>;
-}, (a, b) => a.cont === b.cont && a.w === b.w && a.bar === b.bar && !a.acts === !b.acts && a.seen.join() === b.seen.join() && JSON.stringify(a.m) === JSON.stringify(b.m));
+    {acts && <span className="rbt"><button type="button" aria-label={T('React', 'रिएक्ट करें')} title={T('React', 'रिएक्ट करें')} aria-expanded={!!bar} onClick={e => { const b = e.currentTarget, top = b.closest('.msgs')!.getBoundingClientRect().top; acts.bar(bar ? 0 : m.id, b.getBoundingClientRect().top - top > 70); }}><Ic n="smile" /></button>{bar && <Quick6 m={m} up={bar === 'up'} acts={acts} />}</span>}</div>{last && <small className="mt">{clock(m.t)}</small>}</>;
+}, (a, b) => a.cont === b.cont && a.last === b.last && a.w === b.w && a.bar === b.bar && !a.acts === !b.acts && JSON.stringify(a.m) === JSON.stringify(b.m));
 
 /** What the name and the tabs were a moment ago, so that they stay in place while the other tab loads. */
 const heads = new Map<string, Thread>();
 function ThreadBox({ id, want }: { id: string; want: Room | '' }) {
   const r = useApi<Thread>(`chats/${id}?room=${want}`), t = r.data || heads.get(id), room = r.data?.room || want || t?.room, [moved, sm] = useState(false); useEffect(() => { if (r.data) heads.set(id, r.data); }, [id, r.data]);
   const next = r.data?.rooms.find(x => x.k !== room)?.k; useEffect(() => { if (next) warm(`chats/${id}?room=${next}`); }, [id, next]); // the other tab opens without waiting
+  /* Opening a chat reads it at once. The number stays on its tab for a few seconds, so that it is clear who wrote: the person or the family. */
+  const [news, sn] = useState<{ r: Room; n: number } | null>(null), n = Math.max(peekData<ChatRow[]>('chats')?.find(x => x.id === id && x.room === room)?.unread || 0, r.data?.rooms.find(x => x.k === room)?.unread || 0);
+  useEffect(() => { if (room && n) sn({ r: room, n }); }, [room, !!r.data]); // eslint-disable-line
+  useEffect(() => { if (!news) return; const x = setTimeout(() => sn(null), 6000); return () => clearTimeout(x); }, [news]);
   if (!t || !room || r.err && !r.data) return <Ready of={r}>{() => null}</Ready>;
-  return <section className={'thr ' + room} aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} go2={r => { sm(true); go(`/chat/${id}/${r}`, true); }} /><div className={'pane' + (moved ? ' mv' : '')}><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></div></section>;
+  return <section className={'thr ' + room} aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} news={news?.r === room ? news.n : 0} go2={r => { sm(true); go(`/chat/${id}/${r}`, true); }} /><div className={'pane' + (moved ? ' mv' : '')}><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></div></section>;
 }
 /** One row: the name, and on the right two folder tabs of the same width with the number of new messages in each. The open tab slides, and it is one piece with the box below it. */
-function ThreadHead({ id, t, room, go2 }: { id: string; t: Thread; room: Room; go2: (r: Room) => void }) {
+function ThreadHead({ id, t, room, news, go2 }: { id: string; t: Thread; room: Room; news: number; go2: (r: Room) => void }) {
   const none = (r: Room) => say(r === 'family' ? T(`${t.first} uses this profile alone.`, `${t.first} यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} has no login yet. Please write to the family.`, `${t.first} का लॉगिन अभी नहीं है। कृपया परिवार को लिखें।`));
   return <div className="thh"><header className="th">{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room="person" s={46} /><span><b>{t.name}</b><small>{T('See profile', 'प्रोफ़ाइल देखें')}</small></span></A>
-    <div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}><i className={'rsl ' + room} aria-hidden="true" />{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go2(r); }}><TabIn r={r} n={r === room ? 0 : x?.unread || 0} lock={!x} /></button>; })}</div>
+    <div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}><i className={'rsl ' + room} aria-hidden="true" />{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go2(r); }}><TabIn r={r} n={r === room ? news : x?.unread || 0} lock={!x} /></button>; })}</div>
     <Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(t.name, <MoreSheet c={c} inChat />); }} /></header></div>;
 }
 function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Thread }) {
@@ -120,18 +123,18 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
   useLayoutEffect(() => { const b = box.current!; if (grow.current) { b.scrollTop += b.scrollHeight - grow.current; grow.current = 0; } else if (end.current) b.scrollTop = 1e7; });
   const first = t.msgs[0]?.id || 0, before = (old?.msgs || []).filter(m => m.id < first), msgs = [...before, ...t.msgs], who: Record<number, Thread['who'][number]> = { ...old?.who, ...t.who }, more = old ? old.more : t.more;
   const older = async () => { const o = await api<Thread>('GET', `chats/${id}?room=${room}&before=${msgs[0].id}`); grow.current = box.current!.scrollHeight; so({ msgs: [...o.msgs, ...before], who: { ...old?.who, ...o.who }, more: o.more }); };
-  const lastSeen = Object.fromEntries(t.seen.map(s => [s.n, s.last])); let lastDay = '', prev: Msg | null = null; const info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed);
+  const groups = msgs.map((m, i) => { const p = msgs[i - 1], sep = !p || dayOf(p.t) !== dayOf(m.t); return { m, sep, cont: !sep && p.by === m.by && m.t - p.t < 3e5 }; }), info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed);
   const [bar, sbar] = useState<{ id: number; up: boolean }>({ id: 0, up: true }), [pick, spick] = useState<Msg | null>(null), can = t.live && t.can && !info?.closed, acts = useRef<Acts>(null!), stable = useRef<Acts>({ bar: (i, u) => acts.current.bar(i, u), set: (m, e) => acts.current.set(m, e), more: m => acts.current.more(m), who: m => acts.current.who(m) });
   acts.current = {
     bar: (i, up) => { if (i) end.current = false; sbar({ id: i, up }); }, more: m => { sbar({ id: 0, up: true }); spick(m); },
     set: (m, e) => { const b = box.current; if (b) end.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; sbar({ id: 0, up: true }); void api('POST', `chats/${id}/react`, { room, msg: m.id, e }).then(async () => { if (m.id < first) so(o => o && { ...o, msgs: o.msgs.map(x => x.id === m.id ? { ...x, re: [...x.re.filter(q => q.by !== S.me!.me.i), ...(e ? [{ by: S.me!.me.i, e }] : [])] } : x), who: { ...o.who, [S.me!.me.i]: S.me!.me } }); await refresh(); }).catch(fail); },
-    who: m => openSheet(T('Reactions', 'रिएक्शन'), <><ul className="rwho">{m.re.map(x => who[x.by] && <li key={x.by}><WFace w={who[x.by]} s={40} /><b>{x.by === S.me!.me.i ? T('You', 'आप') : who[x.by].n} <small>{relWord(who[x.by].r)}</small></b><i>{x.e}</i></li>)}</ul>{can && myRe(m) && <div className="acts"><Btn cls="big" icon="x" act={() => { closeSheet(); acts.current.set(m, ''); }}>{T('Take mine back', 'मेरा हटाएँ')}</Btn></div>}</>)
+    who: m => openSheet(T('Reactions', 'रिएक्शन'), <><ul className="rwho">{m.re.map(x => who[x.by] && <li key={x.by}><WFace w={who[x.by]} s={40} /><b>{x.by === S.me!.me.i ? T('You', 'आप') : who[x.by].n}</b><i>{x.e}</i></li>)}</ul>{can && myRe(m) && <div className="acts"><Btn cls="big" icon="x" act={() => { closeSheet(); acts.current.set(m, ''); }}>{T('Take mine back', 'मेरा हटाएँ')}</Btn></div>}</>)
   };
   return <>
     <div className="msgs" ref={box} tabIndex={0} role="log" aria-live="polite" aria-label={T('Messages', 'संदेश')} onScroll={e => { const b = e.currentTarget; end.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
       {more && <Btn cls="quiet" icon="undo" act={older}>{T('Show older messages', 'पुराने संदेश देखें')}</Btn>}{!more && !info?.closed && <Start id={id} t={t} room={room} empty={!msgs.length} />}
-      {msgs.map(m => { const w = who[m.by], d = dayOf(m.t), sep = d !== lastDay, cont = !sep && !!prev && prev.by === m.by && m.t - prev.t < 3e5; lastDay = d; prev = m; return w && <div key={m.id} className="mw">{sep && <p className="day"><span>{d}</span></p>}<Bubble m={m} w={w} cont={cont} acts={can ? stable.current : null} bar={bar.id !== m.id ? '' : bar.up ? 'up' : 'down'} seen={m.own ? Object.keys(lastSeen).filter(n => n && lastSeen[n] >= m.id) : []} /></div>; })}
-      {ty.map(w => <div key={w.i} className={'ty ' + relCls(w)}><WFace w={w} s={28} /><b>{byline(w)}</b> {T('is typing', 'लिख रहे हैं')}<i /><i /><i /></div>)}</div>
+      {groups.map(({ m, sep, cont }, i) => { const w = who[m.by]; return w && <div key={m.id} className={`mw ${m.mine ? 'our' : 'their'} ${cont ? 'cont' : ''}`}>{sep && <p className="day"><span>{dayOf(m.t)}</span></p>}{!cont && <b className="mn">{m.own ? T('You', 'आप') : w.n}</b>}<Bubble m={m} w={w} cont={cont} last={!groups[i + 1]?.cont} acts={can ? stable.current : null} bar={bar.id !== m.id ? '' : bar.up ? 'up' : 'down'} /></div>; })}
+      {ty.map(w => <div key={w.i} className={'ty ' + relCls(w)}><WFace w={w} s={28} /><b>{w.n}</b> {T('is typing', 'लिख रहे हैं')}<i /><i /><i /></div>)}</div>
     {info?.closed ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {room === 'family' ? T(`${t.first} now uses this profile alone.`, `${t.first} अब यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} no longer has a login.`, `${t.first} का लॉगिन अब नहीं है।`)}</p>{alt && <LinkBtn to={`/chat/${id}/${alt.k}`} cls="pri" icon={alt.k === 'family' ? 'users' : 'chat'}>{T(`Write to ${chatName(t, alt.k)}`, `${chatName(t, alt.k, true)} को लिखें`)}</LinkBtn>}</div>
       : !t.live ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('You can write as soon as our team approves your profile.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही आप लिख सकेंगे।')}</p></div>
       : t.can ? <Composer key={id + room} id={id} room={room} first={t.first} sent={() => { end.current = true; }} react={pick ? e => { acts.current.set(pick, e); spick(null); } : null} done={() => spick(null)} /> : <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।')}</p><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></div>}</>;

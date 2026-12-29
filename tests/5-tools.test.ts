@@ -9,7 +9,7 @@ import { koots, NAK, RASHI, total } from '../lib/koot.ts';
 import { pdfText, readBio } from '../server/bioread.ts';
 import { hourly, nightly } from '../server/data/jobs.ts';
 import { admin, approve, join, Person, picture, premium, register, sound } from './kit.ts';
-let boss: Person, me: Person, kid: Person; const men: Person[] = [], day = (n: number) => new Date(Date.now() + n * 864e5 + 330 * 6e4).toISOString().slice(0, 10);
+let boss: Person, me: Person, kid: Person; const men: Person[] = [];
 const M = (o: Record<string, unknown>) => ({ for: 'Son', rel: 'father', me: 'Papa Daga', gender: 'M', dob: '1996-02-11', height: 70, gotra: 'Vatsa', ...o }), ok = (r: { s: number; b: any }) => { assert.equal(r.s, 200, JSON.stringify(r.b)); return r.b; };
 before(async () => {
   await migrate(); boss = await admin(); me = await register(); kid = await join(me, 'self', ''); men.push(await register(M({ name: 'Aarav Mundra', religion: 'Jain', community: 'Oswal', city: 'Pune', state: 'Maharashtra', edu_cat: 'MBA', income: 40 })), await register(M({ name: 'Harsh Bangar', religion: 'Hindu', community: 'Agarwal', dob: '1994-06-01', city: 'London', state: 'England', country: 'UK', edu_cat: 'Doctor', income: 80, marital: 'Divorcee' })), await register(M({ name: 'Kunal Daga', gotra: 'Kashyap', height: 66, job_cat: 'Large Business' }))); await approve(boss, me, ...men);

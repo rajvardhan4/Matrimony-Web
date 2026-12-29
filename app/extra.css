@@ -55,14 +55,14 @@ input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[t
 /* ---------- two chats with every profile: the person (pink, their photo) and the family (blue, the family sign) ---------- */
 .cfam{width:var(--s);height:var(--s);border-radius:50%;flex:none;position:relative;display:inline-grid;place-items:center;background:var(--parent);color:#fff}.cfam>.ic{width:52%;height:52%;stroke-width:2}.cfam>.face{position:absolute;right:-5px;bottom:-3px;outline:2px solid var(--sf)}
 .clist,.cmini{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:12px;align-content:start}.cg{background:var(--sf);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
-.cl{position:relative;display:flex;align-items:center;gap:13px;padding:13px 14px;color:inherit;text-align:left}.cl:hover{background:var(--soft)}.cl+.cl::before{content:'';position:absolute;inset:0 14px auto 79px;height:1px;background:var(--ln)}
-.cl.on{background:var(--selfbg);box-shadow:inset 4px 0 0 var(--self)}.cl.on.family{background:var(--parentbg);box-shadow:inset 4px 0 0 var(--parent)}
+.cl{position:relative;display:flex;align-items:center;gap:13px;padding:13px 14px;color:inherit;text-align:left}.cl:hover{background:var(--soft)}
+.cg.on{box-shadow:0 0 0 2px var(--ink)}
 .clt{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;line-height:1.35}.clr{display:flex;align-items:baseline;gap:10px}.clr>:first-child{flex:1;min-width:0}.clr>b{font-size:1.06em}.clr>small{color:var(--mut);white-space:nowrap}
 .clm{color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.clm .self{color:var(--self)}.clm .parent{color:var(--parent)}.clm .sib{color:var(--sib)}.cl.un .clm{color:var(--ink);font-weight:600}
-@container (max-width:290px){.cl{gap:11px;padding:12px 11px}.cl+.cl::before{left:74px;right:11px}.clr{flex-wrap:wrap;gap:0 10px}.clr>b:first-child{flex:0 1 auto}}
+@container (max-width:290px){.cl{gap:11px;padding:12px 11px}.clr{flex-wrap:wrap;gap:0 10px}.clr>b:first-child{flex:0 1 auto}}
 .cmini .cg{box-shadow:none;border-radius:16px}
 .thr{container-type:inline-size}@media (max-width:374px){.dv .cmpz .ci textarea{padding-inline:9px}}@container (max-width:520px){.cmpz .ci .ib:not(.sendb):not(.rec) span{display:none}}
-.dv .th{gap:6px;border:0}.dv .th.person{background:var(--selfbg)}.dv .th.family{background:var(--parentbg)}.dv .thn small{white-space:normal;color:var(--ink);opacity:.8;line-height:1.3}
+.dv .th{gap:6px;border:0}.dv .thn small{white-space:normal;color:var(--ink);opacity:.8;line-height:1.3}
 .cin{align-self:center;display:grid;justify-items:center;gap:7px;max-width:440px;padding:4px 8px 6px;text-align:center;color:var(--mut);line-height:1.4;font-size:.96em}.cin:only-child{margin:auto}.cin>b{color:var(--ink);font-size:1.2em}.cin p{margin:0;text-wrap:balance}
 .cin ul{list-style:none;margin:2px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.cin li{display:flex;align-items:center;gap:7px;padding:2px 14px 2px 3px;border-radius:22px;background:var(--sf);color:var(--ink);font-weight:650}.cin small{color:var(--mut);font-weight:500;margin-left:2px}
 .btn.fam{background:var(--parent);border-color:var(--parent);color:#fff}.btn.fam:hover{filter:brightness(1.1)}
@@ -77,3 +77,12 @@ input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[t
 /* Login: two separate logins side by side, and the second login at the end of registration. */
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kinds .who{align-content:center;gap:4px;min-height:76px;padding:10px 8px;color:var(--ink);text-align:center}.kinds .who b{overflow-wrap:anywhere}.kinds .who.self .ic{color:var(--self)}.kinds .who.parent .ic{color:var(--parent)}
 .two{border:1px solid var(--ln);border-radius:18px;padding:14px 16px;margin:0;display:grid;gap:12px;min-width:0}.two legend{font-weight:650;padding:0 6px}
+/* ---------- one name, two tabs: Self (pink) and Family (blue), each with its number of new messages ---------- */
+.thh{flex:none;background:var(--sf)}.rtabs{display:flex;gap:6px;padding:0 14px;box-shadow:inset 0 -1px 0 var(--ln)}
+.rtab{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;border:0;color:var(--mut);background:var(--bg);font-weight:650;text-decoration:none}.rtab .ic{width:21px;height:21px;flex:none}.rtab b{font-weight:inherit;white-space:nowrap}.rtab .cnt{flex:none}
+.rtab:hover{color:var(--ink)}.rtab.person{--t:var(--self);--tb:var(--selfbg)}.rtab.family{--t:var(--parent);--tb:var(--parentbg)}.rtab .cnt{background:var(--t);color:#fff}.rtab.none{opacity:.6}
+.rtabs .rtab{border-radius:16px 16px 0 0;border-top:3px solid transparent}.rtab.on{background:var(--tb);color:var(--t);font-weight:750}.rtabs .rtab.on{border-top-color:var(--t)}
+.rsee{margin:0;padding:6px 16px;font-size:.9em;line-height:1.35;text-align:center;color:var(--ink)}.rsee.person{background:var(--selfbg)}.rsee.family{background:var(--parentbg)}
+.ctabs{display:flex;gap:8px;padding:0 12px 12px}.ctabs .rtab{min-height:44px;border-radius:13px}.cg .cl{padding-bottom:10px}
+@container (max-width:290px){.ctabs{padding:0 10px 10px;gap:6px}.ctabs .rtab{gap:5px;padding:0 5px}.ctabs .rtab:has(.cnt) .ic{display:none}}
+@media (max-height:500px){.rtabs .rtab{min-height:36px}.rsee{display:none}}

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Card } from '../server/data/view.ts';
 import type { contactInfo, notes } from '../server/data/marks.ts';
-import type { Room } from '../lib/lists.ts';
 import * as L from '../lib/lists.ts';
 import { api, useApi } from './api.ts';
 import { Ic } from './icons.tsx';
@@ -24,12 +23,11 @@ export function InterestSheet({ c }: { c: Card }) {
     {prem() ? <><Area label={T('Add a message (optional)', 'संदेश लिखें (ज़रूरी नहीं)')} v={msg} set={set} max={1000} rows={3} ph={T('Say why you liked this profile', 'लिखें कि प्रोफ़ाइल क्यों पसंद आया')} /><div className="chips">{quick.map(q => <button key={q} type="button" className="chip" onClick={() => set(q)}>{q}</button>)}</div></> : <p className="lockrow"><Ic n="lock" /> {T('Personal messages need Premium. The interest itself is free.', 'संदेश के लिए प्रीमियम चाहिए। रिश्ता भेजना मुफ़्त है।')}</p>}
     <div className="acts"><Btn cls="pri big" icon="heart" act={async () => { await api('POST', 'interests', { to: c.id, msg: msg.trim() }); closeSheet(); await done(T(`Interest sent to ${famOf(c)}`, `${c.first} को रिश्ता भेजा`)); }}>{T('Send interest', 'रिश्ता भेजें')}</Btn><NotNow /></div></>;
 }
-export const MoreSheet = ({ c, now }: { c: Card; now?: Room }) => <div className="menu">
-  {now && chatsOf(c).filter(r => r !== now).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Chat with ${chatName(c, r)}`, `${chatName(c, r, true)} से बात करें`)}</Row>)}
+export const MoreSheet = ({ c, inChat }: { c: Card; inChat?: boolean }) => <div className="menu">
   <Row icon="star" act={() => mark(c, 'fav', !c.fav)}>{c.fav ? T('Remove from favourites', 'मनपसंद से हटाएँ') : T('Add to favourites', 'मनपसंद में रखें')}</Row>
   <Row icon="bookmark" act={() => mark(c, 'short', !c.short)}>{c.short ? T('Remove from shortlist', 'सूची से हटाएँ') : T('Shortlist', 'सूची में रखें')}</Row>
   <Row icon="note" act={() => openNotes(c)}>{solo() ? T('Add a note', 'नोट लिखें') : T('Add a family note', 'घर का नोट लिखें')}</Row>
-  {c.g !== S.me!.profile.gender && <>{!now && chatsOf(c).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Message ${chatName(c, r)}`, `${chatName(c, r, true)} को संदेश`)}</Row>)}
+  {c.g !== S.me!.profile.gender && <>{!inChat && chatsOf(c).map(r => <Row key={r} icon={r === 'family' ? 'users' : 'chat'} act={() => go(`/chat/${c.id}/${r}`)}>{T(`Message ${chatName(c, r)}`, `${chatName(c, r, true)} को संदेश`)}</Row>)}
   <Row icon="phone" act={() => openContact(c)}>{T('Contact number', 'नंबर')}</Row></>}
   <Row icon="clock" act={() => openSheet(T('What has happened so far', 'अब तक क्या हुआ'), <HistSheet id={c.id} />)}>{T('History', 'अब तक क्या हुआ')}</Row>
   <Row icon="share" act={() => openShare(c)}>{T('Share profile', 'प्रोफ़ाइल भेजें')}</Row>

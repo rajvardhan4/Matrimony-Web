@@ -9,18 +9,19 @@ import { api, useApi } from '../api.ts';
 import { Ic, Logo } from '../icons.tsx';
 import { ago, LG, longDay, T } from '../lang.ts';
 import { go, keep, S } from '../store.ts';
-import { A, Actions, Btn, byline, Card, CardPic, chatName, ChatPic, Empty, facts, Head, Ib, LinkBtn, on, Pages, Ready, relCls, relWord, Seg, SeeMatches, speak, Tag, Ver, Votes, WFace } from '../parts.tsx';
+import { A, Actions, Btn, byline, Card, CardPic, ChatPic, Empty, facts, Head, Ib, LinkBtn, on, Pages, Ready, relCls, relWord, Seg, SeeMatches, speak, TabIn, Tag, Ver, Votes, WFace } from '../parts.tsx';
 
 /** "Sunita (Parents): message". Who wrote last is always said, also in the list. */
 function LastLine({ c }: { c: ChatRow }) {
   const l = c.last, w = l?.by; if (!l || !w) return <span className="clm">{c.nobody ? T('Not joined yet', 'अभी जुड़े नहीं हैं') : T('Connected. Say namaste.', 'जुड़ गए। नमस्ते कहें।')}</span>;
   return <span className="clm"><b className={relCls(w)}>{w.i === S.me!.me.i ? T('You', 'आप') : w.r === 'self' ? w.n : `${w.n} (${relWord(w.r)})`}:</b> {l.kind === 'voice' ? T('Voice note', 'आवाज़ संदेश') : l.kind === 'file' ? l.pic ? T('Photo', 'फ़ोटो') : T('PDF file', 'PDF फ़ाइल') : l.text}</span>;
 }
-const ChatLine = ({ c, cur, alone }: { c: ChatRow; cur: boolean; alone: boolean }) => <A to={`/chat/${c.id}/${c.room}`} className={`cl ${c.room} ${cur ? 'on' : ''} ${c.unread ? 'un' : ''}`} aria-current={cur ? 'page' : undefined}><ChatPic room={c.room} src={c.pic} mini={alone} /><span className="clt"><span className="clr"><b>{chatName(c, c.room)}</b><small>{ago(c.t)}</small></span><span className="clr"><LastLine c={c} />{c.unread > 0 && <i className="cnt" aria-label={T(`${c.unread} unread`, `${c.unread} नए`)}>{c.unread}</i>}</span></span></A>;
-/** One card for each profile: on top the person with their photo, below it their family with the blue family sign. The card with the newest message comes first. */
+/** One card for each profile, the newest first: name and last message, below it the tabs Self and Family with the number of new messages in each. A tap on the card opens the chat with news. */
 export function ChatCards({ l, cur }: { l: ChatRow[]; cur?: string }) {
-  const m = new Map<string, ChatRow[]>(); for (const c of l) m.set(c.id, [...m.get(c.id) || [], c].sort(x => x.room === 'person' ? -1 : 1));
-  return <>{[...m].map(([id, g]) => <div key={id} className="cg">{g.map(c => <ChatLine key={c.room} c={c} cur={cur === id + '/' + c.room} alone={g.length < 2} />)}</div>)}</>;
+  const m = new Map<string, ChatRow[]>(); for (const c of l) m.set(c.id, [...m.get(c.id) || [], c]);
+  return <>{[...m].map(([id, g]) => { const c = g.find(x => x.unread) || g[0], who = g.find(x => x.room === 'person') || c, un = g.some(x => x.unread), on1 = !!cur?.startsWith(id + '/');
+    return <div key={id} className={`cg ${on1 ? 'on' : ''}`}><A to={`/chat/${id}/${c.room}`} className={'cl ' + (un ? 'un' : '')}><ChatPic room="person" src={c.pic} /><span className="clt"><span className="clr"><b>{who.name}</b><small>{ago(c.t)}</small></span><LastLine c={c} /></span></A>
+      <div className="ctabs">{(['person', 'family'] as const).map(r => { const x = g.find(q => q.room === r); return x && <A key={r} to={`/chat/${id}/${r}`} className={`rtab ${r} ${cur === id + '/' + r ? 'on' : ''}`} aria-current={cur === id + '/' + r ? 'page' : undefined}><TabIn r={r} n={x.unread} /></A>; })}</div></div>; })}</>;
 }
 
 function NeedOk({ c }: { c: C }) {

@@ -1,5 +1,5 @@
 /* Messages: the list of chats, the conversation, typing, seen, voice notes, photos and files.
-   With every profile there are two separate chats, with the person and with the family. There is no group chat. */
+   With every profile there are two separate chats, with the person and with the family, as two tabs under one name. There is no group chat. */
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChatRow, Msg, Thread } from '../../server/data/chat.ts';
 import type { Who } from '../../server/data/people.ts';
@@ -9,7 +9,7 @@ import { Ic } from '../icons.tsx';
 import { clock, dayOf, T } from '../lang.ts';
 import { chatOpen } from '../live.ts';
 import { closeSheet, fail, go, openSheet, S, say } from '../store.ts';
-import { A, Btn, byline, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, Tag, useAct, WFace } from '../parts.tsx';
+import { A, Btn, byline, chatName, ChatPic, Empty, Head, Ib, LinkBtn, on, outside, pickFiles, Ready, relCls, relWord, shrink, speak, TabIn, Tag, useAct, WFace } from '../parts.tsx';
 import { MoreSheet } from '../sheets.tsx';
 import type { Card } from '../../server/data/view.ts';
 import { ChatCards } from './home.tsx';
@@ -21,7 +21,7 @@ export function Chats() {
 }
 /** Old links used other names for the chats. */
 const asRoom = (x: string): Room | '' => !x || x === 'person' || x === 'family' ? x as Room | '' : x === 'elders' || (x === 'all' && !S.me!.me.self) ? 'family' : 'person';
-export const Chat = ({ id, room }: { id: string; room: string }) => { const want = asRoom(room), box = <ThreadBox key={id + want} id={id} want={want} />; return S.narrow ? box : <div className="cw"><ChatList cur={id + '/' + want} />{box}</div>; };
+export const Chat = ({ id, room }: { id: string; room: string }) => { const want = asRoom(room), box = <ThreadBox key={id} id={id} want={want} />; return S.narrow ? box : <div className="cw"><ChatList cur={id + '/' + want} />{box}</div>; };
 
 /* ---------- voice notes ---------- */
 let playing: HTMLAudioElement | null = null; const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -85,7 +85,21 @@ const Bubble = memo(function Bubble({ m, w, cont, seen, first }: { m: Msg; w: Wh
     <footer><small>{clock(m.t)}</small>{m.own && <small className={'sn ' + (seen.length ? 'ok' : '')}><Ic n="check" s={15} /> {seen.length ? `${T('Seen by', 'देखा:')} ${seen.join(', ')}` : T('Sent', 'भेज दिया')}</small>}{!m.mine && m.kind === 'text' && on('voice') && <button type="button" className="lis" onClick={() => speak(m.text)}><Ic n="speaker" s={16} />{T('Listen', 'सुनें')}</button>}</footer></div></div>;
 }, (a, b) => a.cont === b.cont && a.w === b.w && a.seen.join() === b.seen.join() && JSON.stringify(a.m) === JSON.stringify(b.m));
 
-function ThreadBox({ id, want }: { id: string; want: Room | '' }) { const r = useApi<Thread>(`chats/${id}?room=${want}`); return <Ready of={r}>{t => <Conversation id={id} asked={want} t={t} />}</Ready>; }
+/** What the name and the tabs were a moment ago, so that they stay in place while the other tab loads. */
+const heads = new Map<string, Thread>();
+function ThreadBox({ id, want }: { id: string; want: Room | '' }) {
+  const r = useApi<Thread>(`chats/${id}?room=${want}`), t = r.data || heads.get(id), room = r.data?.room || want || t?.room; useEffect(() => { if (r.data) heads.set(id, r.data); }, [id, r.data]);
+  if (!t || !room || r.err && !r.data) return <Ready of={r}>{() => null}</Ready>;
+  return <section className="thr" aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} sees={r.data ? whoSees(r.data, room) : ''} /><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></section>;
+}
+/** One name, and under it the two tabs with the number of new messages in each. */
+function ThreadHead({ id, t, room, sees }: { id: string; t: Thread; room: Room; sees: string }) {
+  const none = (r: Room) => say(r === 'family' ? T(`${t.first} uses this profile alone.`, `${t.first} यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} has no login yet. Please write to the family.`, `${t.first} का लॉगिन अभी नहीं है। कृपया परिवार को लिखें।`));
+  return <div className="thh"><header className="th">{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room="person" s={46} /><span><b>{t.name}</b><small>{T('See profile', 'प्रोफ़ाइल देखें')}</small></span></A>
+    <Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(t.name, <MoreSheet c={c} inChat />); }} /></header>
+    <div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}>{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go(`/chat/${id}/${r}`, true); }}><TabIn r={r} n={r === room ? 0 : x?.unread || 0} lock={!x} /></button>; })}</div>
+    <p className={'rsee ' + room}>{sees || '\u00a0'}</p></div>;
+}
 function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Thread }) {
   const room = t.room, [old, so] = useState<{ msgs: Msg[]; who: Record<number, Who>; more: boolean } | null>(null), [ty, sty] = useState<Who[]>([]), box = useRef<HTMLDivElement>(null), end = useRef(true), grow = useRef(0), me = S.me!.me;
   useEffect(() => { if (asked !== room) go(`/chat/${id}/${room}`, true); }, [asked, room, id]);
@@ -94,16 +108,15 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
   useLayoutEffect(() => { const b = box.current!; if (grow.current) { b.scrollTop += b.scrollHeight - grow.current; grow.current = 0; } else if (end.current) b.scrollTop = 1e7; });
   const first = t.msgs[0]?.id || 0, before = (old?.msgs || []).filter(m => m.id < first), msgs = [...before, ...t.msgs], who: Record<number, Thread['who'][number]> = { ...old?.who, ...t.who }, more = old ? old.more : t.more;
   const older = async () => { const o = await api<Thread>('GET', `chats/${id}?room=${room}&before=${msgs[0].id}`); grow.current = box.current!.scrollHeight; so({ msgs: [...o.msgs, ...before], who: { ...old?.who, ...o.who }, more: o.more }); };
-  const lastSeen = Object.fromEntries(t.seen.map(s => [s.n, s.last])); let lastDay = '', prev: Msg | null = null; const info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed), name = chatName(t, room);
-  return <section className="thr" aria-label={T(`Chat with ${name}`, `${chatName(t, room, true)} से बातचीत`)}><header className={'th ' + room}>{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room={room} s={46} /><span><b>{name}</b><small>{whoSees(t, room)}</small></span></A>
-    <Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(name, <MoreSheet c={c} now={room} />); }} /></header>
+  const lastSeen = Object.fromEntries(t.seen.map(s => [s.n, s.last])); let lastDay = '', prev: Msg | null = null; const info = t.rooms.find(x => x.k === room), alt = t.rooms.find(x => x.k !== room && !x.closed);
+  return <>
     <div className="msgs" ref={box} tabIndex={0} role="log" aria-live="polite" aria-label={T('Messages', 'संदेश')} onScroll={e => { const b = e.currentTarget; end.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
       {more && <Btn cls="quiet" icon="undo" act={older}>{T('Show older messages', 'पुराने संदेश देखें')}</Btn>}{!more && !info?.closed && <Start id={id} t={t} room={room} empty={!msgs.length} />}
       {msgs.map(m => { const w = who[m.by], d = dayOf(m.t), sep = d !== lastDay, cont = !sep && !!prev && prev.by === m.by && m.t - prev.t < 3e5; lastDay = d; prev = m; return w && <div key={m.id} className="mw">{sep && <p className="day"><span>{d}</span></p>}<Bubble m={m} w={w} cont={cont} first={t.first} seen={m.own ? Object.keys(lastSeen).filter(n => n && lastSeen[n] >= m.id) : []} /></div>; })}
       {ty.map(w => <div key={w.i} className={'ty ' + relCls(w)}><WFace w={w} s={28} /><b>{byline(w)}</b> {T('is typing', 'लिख रहे हैं')}<i /><i /><i /></div>)}</div>
     {info?.closed ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {room === 'family' ? T(`${t.first} now uses this profile alone.`, `${t.first} अब यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} no longer has a login.`, `${t.first} का लॉगिन अब नहीं है।`)}</p>{alt && <LinkBtn to={`/chat/${id}/${alt.k}`} cls="pri" icon={alt.k === 'family' ? 'users' : 'chat'}>{T(`Write to ${chatName(t, alt.k)}`, `${chatName(t, alt.k, true)} को लिखें`)}</LinkBtn>}</div>
       : !t.live ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('You can write as soon as our team approves your profile.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही आप लिख सकेंगे।')}</p></div>
-      : t.can ? <Composer key={id + room} id={id} room={room} first={t.first} sent={() => { end.current = true; }} me={me} /> : <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।')}</p><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></div>}</section>;
+      : t.can ? <Composer key={id + room} id={id} room={room} first={t.first} sent={() => { end.current = true; }} me={me} /> : <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('Free members can reply once the other side writes. Premium members can start the chat.', 'मुफ़्त सदस्य जवाब दे सकते हैं। पहले लिखने के लिए प्रीमियम चाहिए।')}</p><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></div>}</>;
 }
 const ThreadPic = ({ id, room, s }: { id: string; room: Room; s: number }) => { const l = useApi<ChatRow[]>('chats').data?.find(x => x.id === id), p = useApi<{ card: Card | null }>(l || room === 'family' ? null : 'profiles/' + id).data; return <ChatPic room={room} src={l ? l.pic : p?.card?.pic || null} s={s} />; };
 /** The start of every chat says in plain words who reads it, and with a family also who they are: name and relation. */

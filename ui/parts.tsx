@@ -41,6 +41,9 @@ export const WFace = ({ w, s = 36 }: { w: Who | null; s?: number }) => w ? <Face
 /** The sign of a chat, the same everywhere: the person is their own photo, the family is a blue circle, so the two are never mixed up. mini = the small photo of the son or daughter, where the family stands alone. */
 export const ChatPic = ({ room, src, s = 52, mini }: { room: Room; src: string | null; s?: number; mini?: boolean }) => room === 'person' ? <Face src={src} s={s} /> : <span className="cfam" style={{ '--s': s + 'px' } as React.CSSProperties}><Ic n="users" />{mini && src && <Face src={src} s={Math.round(s * .46)} />}</span>;
 export const famOf = (c: { first: string; solo: boolean }) => c.solo ? c.first : T(`${poss(c.first)} family`, `${c.first} का परिवार`);
+/** The two tabs of a chat: Self is the bride or groom, Family is their family. */
+export const tabName = (r: Room) => r === 'person' ? T('Self', 'स्वयं') : T('Family', 'परिवार');
+export const TabIn = ({ r, n, lock }: { r: Room; n: number; lock?: boolean }) => <><Ic n={lock ? 'lock' : r === 'person' ? 'user' : 'users'} /><b>{tabName(r)}</b>{n > 0 && <i className="cnt" aria-label={T(`${n} new`, `${n} नए`)}>{n > 99 ? '99+' : n}</i>}</>;
 /** The two chats have one name everywhere: the person, or the family. */
 /** to = the Hindi form before को and से */
 export const chatName = (c: { first: string; name?: string }, room: Room, to = false) => room === 'family' ? T(`${poss(c.first)} family`, `${c.first} ${to ? 'के' : 'का'} परिवार`) : c.name || c.first;

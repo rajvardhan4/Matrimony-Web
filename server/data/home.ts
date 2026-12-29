@@ -28,6 +28,7 @@ export async function homePage(v: Viewer) {
   const m = await mine(v), [need, wait, un, c, ch, fd, sc] = [await needOk(v), await waiting(v, 4), await unread(v), await counts(v, ['visitors', 'short']), await chats(v, 30), await feed(v, 4), await myScore(v.pid)];
   const opp = sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'} AND NOT EXISTS (SELECT 1 FROM interest i WHERE i.lo = LEAST(p.id, ${v.pid}) AND i.hi = GREATEST(p.id, ${v.pid})) AND NOT EXISTS (SELECT 1 FROM mark k WHERE k.profile_id = ${v.pid} AND k.other_id = p.id AND k.kind = 'ignore')`;
   const match = await cards(v, m, { where: opp, order: sql`${fitsMe(m)} DESC, pct DESC, p.last_active DESC, p.id`, limit: 6 });
-  return { day: day(), need, wait, counts: { in: wait.total, chat: un, visitors: c.visitors, short: c.short }, chats: ch.filter(x => x.last).slice(0, 3), match, feed: fd, score: sc };
+  const ids = new Set([...new Set(ch.filter(x => x.last).map(x => x.id))].slice(0, 3)); // three people, each with both tabs
+  return { day: day(), need, wait, counts: { in: wait.total, chat: un, visitors: c.visitors, short: c.short }, chats: ch.filter(x => ids.has(x.id)), match, feed: fd, score: sc };
 }
 export type HomeData = Awaited<ReturnType<typeof homePage>>;

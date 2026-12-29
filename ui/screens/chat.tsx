@@ -83,18 +83,30 @@ function whoReads(t: Thread, room: Room) {
 interface Acts { bar: (id: number, up: boolean) => void; set: (m: Msg, e: string) => void; more: (m: Msg) => void; who: (m: Msg) => void }
 const myRe = (m: Msg) => m.re.find(x => x.by === S.me!.me.i)?.e || '';
 /** The quick answers over a message, and + for every other emoji. */
-function Quick6({ m, up, acts }: { m: Msg; up: boolean; acts: Acts }) {
+function Quick6({ m, up, acts, can }: { m: Msg; up: boolean; acts: Acts; can: boolean }) {
+  const copy = async () => { acts.bar(0, up); try { await navigator.clipboard.writeText(m.text); say(T('Copied', 'कॉपी हो गया')); } catch { say(T('This browser cannot copy here', 'यह ब्राउज़र कॉपी नहीं कर सकता'), true); } };
   const mine = myRe(m), l = !mine || FAST.includes(mine) ? FAST : [mine, ...FAST.slice(0, 5)], box = useRef<HTMLDivElement>(null);
   useEffect(() => { const off = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.parentElement?.contains(e.target as Node)) acts.bar(0, up); }; addEventListener('keydown', off); addEventListener('pointerdown', off); return () => { removeEventListener('keydown', off); removeEventListener('pointerdown', off); }; }, [acts, up]);
-  return <div ref={box} className={'rxb' + (up ? ' up' : '')} role="group" aria-label={T('React', 'रिएक्ट करें')}>{l.map(e => <button key={e} type="button" className={e === mine ? 'on' : ''} aria-pressed={e === mine} aria-label={e === mine ? T(`Take back ${e}`, `${e} हटाएँ`) : T(`React with ${e}`, `${e} से रिएक्ट करें`)} onClick={() => acts.set(m, e === mine ? '' : e)}>{e}</button>)}<button type="button" className="pl" aria-label={T('More emoji', 'और इमोजी')} onClick={() => acts.more(m)}><Ic n="plus" /></button></div>;
+  return <div ref={box} className={'rxb' + (up ? ' up' : '')} role="group" aria-label={T('Message options', 'संदेश के विकल्प')}>{can && <div>{l.map(e => <button key={e} type="button" className={e === mine ? 'on' : ''} aria-pressed={e === mine} aria-label={e === mine ? T(`Take back ${e}`, `${e} हटाएँ`) : T(`React with ${e}`, `${e} से रिएक्ट करें`)} onClick={() => acts.set(m, e === mine ? '' : e)}>{e}</button>)}<button type="button" className="pl" aria-label={T('More emoji', 'और इमोजी')} onClick={() => acts.more(m)}><Ic n="plus" /></button></div>}{m.kind === 'text' && <button type="button" className="cp" onClick={copy}>{T('Copy message', 'संदेश कॉपी करें')}</button>}</div>;
 }
-const Bubble = memo(function Bubble({ m, w, cont, last, acts, bar }: { m: Msg; w: Who; cont: boolean; last: boolean; acts: Acts | null; bar: '' | 'up' | 'down' }) {
-  const kinds = [...new Set(m.re.map(x => x.e))];
-  return <><div className={`m ${m.re.length ? 'hasre' : ''} ${m.mine ? 'our' : 'their'} ${cont ? 'cont' : ''} ${last ? 'last' : ''}`}>{last ? <WFace w={w} s={34} /> : <span className="mfs" />}<div className={'bb' + (m.file ? m.file.pic ? ' pic' : ' pdf' : m.kind === 'text' && onlyEmoji(m.text) ? ' bare' : '')} title={clock(m.t)}>
-    {m.kind === 'voice' ? <Voice m={m} /> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className={'pre' + (onlyEmoji(m.text) ? ' bigem' : '')}>{m.text}</p>}
-    {kinds.length > 0 && <button type="button" className={'rch' + (myRe(m) ? ' me' : '')} aria-label={T(`Reactions: ${kinds.join(' ')}. See who`, `रिएक्शन: ${kinds.join(' ')}। किसने किया, देखें`)} onClick={() => acts?.who(m)}>{kinds.slice(0, 4).join('')}{m.re.length > 1 && <small>{m.re.length}</small>}</button>}</div>
-    {acts && <span className="rbt"><button type="button" aria-label={T('React', 'रिएक्ट करें')} title={T('React', 'रिएक्ट करें')} aria-expanded={!!bar} onClick={e => { const b = e.currentTarget, top = b.closest('.msgs')!.getBoundingClientRect().top; acts.bar(bar ? 0 : m.id, b.getBoundingClientRect().top - top > 70); }}><Ic n="smile" /></button>{bar && <Quick6 m={m} up={bar === 'up'} acts={acts} />}</span>}</div>{last && <small className="mt">{clock(m.t)}</small>}</>;
-}, (a, b) => a.cont === b.cont && a.last === b.last && a.w === b.w && a.bar === b.bar && !a.acts === !b.acts && JSON.stringify(a.m) === JSON.stringify(b.m));
+/** Press and hold: the time in the bubble and the quick answers. A finger that moves is scrolling, and the tap that ends the hold opens nothing. */
+function useHold(f: (el: HTMLElement) => void) {
+  const t = useRef(0), at = useRef([0, 0]), held = useRef(false), off = () => { clearTimeout(t.current); t.current = 0; }; useEffect(() => () => clearTimeout(t.current), []);
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => { off(); held.current = false; if (e.button) return; const el = e.currentTarget; at.current = [e.clientX, e.clientY]; t.current = window.setTimeout(() => { t.current = 0; held.current = true; f(el); }, 420); },
+    onPointerMove: (e: React.PointerEvent) => { if (t.current && Math.hypot(e.clientX - at.current[0], e.clientY - at.current[1]) > 9) off(); },
+    onPointerUp: off, onPointerCancel: off, onPointerLeave: off,
+    onClickCapture: (e: React.MouseEvent) => { if (held.current) { held.current = false; e.preventDefault(); e.stopPropagation(); } },
+    onContextMenu: (e: React.MouseEvent) => { if (held.current || t.current) e.preventDefault(); },
+  };
+}
+const Bubble = memo(function Bubble({ m, w, name, cont, last, acts, can, bar }: { m: Msg; w: Who; name: boolean; cont: boolean; last: boolean; acts: Acts; can: boolean; bar: '' | 'up' | 'down' }) {
+  const kinds = [...new Set(m.re.map(x => x.e))], open = (el: HTMLElement) => acts.bar(m.id, el.getBoundingClientRect().top - el.closest('.msgs')!.getBoundingClientRect().top > 70), hold = useHold(open);
+  return <div className={`m ${m.re.length ? 'hasre' : ''} ${m.mine ? 'our' : 'their'} ${cont ? 'cont' : ''} ${last ? 'last' : ''} ${bar ? 'held' : ''}`}>{last ? <WFace w={w} s={34} /> : <span className="mfs" />}<div className={'bb' + (m.file ? m.file.pic ? ' pic' : ' pdf' : m.kind === 'text' && onlyEmoji(m.text) ? ' bare' : '') + (name ? ' named' : '')} {...hold}>
+    {name && <b className="mn">{w.n} <i>{relWord(w.r, w.e)}</i></b>}{m.kind === 'voice' ? <Voice m={m} /> : m.file ? <FileMsg id={m.id} f={m.file} /> : <p className={'pre' + (onlyEmoji(m.text) ? ' bigem' : '')}>{m.text}</p>}
+    {kinds.length > 0 && <button type="button" className={'rch' + (myRe(m) ? ' me' : '')} aria-label={T(`Reactions: ${kinds.join(' ')}. See who`, `रिएक्शन: ${kinds.join(' ')}। किसने किया, देखें`)} onClick={() => acts.who(m)}>{kinds.slice(0, 4).join('')}{m.re.length > 1 && <small>{m.re.length}</small>}</button>}<time className="mt">{clock(m.t)}</time></div>
+    <span className="rbt">{can && <button type="button" aria-label={T('React', 'रिएक्ट करें')} title={T('React', 'रिएक्ट करें')} aria-expanded={!!bar} onClick={e => { if (bar) acts.bar(0, true); else open(e.currentTarget); }}><Ic n="smile" /></button>}{bar && (can || m.kind === 'text') && <Quick6 m={m} up={bar === 'up'} acts={acts} can={can} />}</span></div>;
+}, (a, b) => a.cont === b.cont && a.last === b.last && a.w === b.w && a.bar === b.bar && a.can === b.can && a.name === b.name && JSON.stringify(a.m) === JSON.stringify(b.m));
 
 /** What the name and the tabs were a moment ago, so that they stay in place while the other tab loads. */
 const heads = new Map<string, Thread>();
@@ -133,7 +145,7 @@ function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Threa
   return <>
     <div className="msgs" ref={box} tabIndex={0} role="log" aria-live="polite" aria-label={T('Messages', 'संदेश')} onScroll={e => { const b = e.currentTarget; end.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80; }}>
       {more && <Btn cls="quiet" icon="undo" act={older}>{T('Show older messages', 'पुराने संदेश देखें')}</Btn>}{!more && !info?.closed && <Start id={id} t={t} room={room} empty={!msgs.length} />}
-      {groups.map(({ m, sep, cont }, i) => { const w = who[m.by]; return w && <div key={m.id} className={`mw ${m.mine ? 'our' : 'their'} ${cont ? 'cont' : ''}`}>{sep && <p className="day"><span>{dayOf(m.t)}</span></p>}{!cont && <b className="mn">{m.own ? T('You', 'आप') : w.n}</b>}<Bubble m={m} w={w} cont={cont} last={!groups[i + 1]?.cont} acts={can ? stable.current : null} bar={bar.id !== m.id ? '' : bar.up ? 'up' : 'down'} /></div>; })}
+      {groups.map(({ m, sep, cont }, i) => { const w = who[m.by]; return w && <div key={m.id} className={`mw ${m.mine ? 'our' : 'their'} ${cont ? 'cont' : ''}`}>{sep && <p className="day"><span>{dayOf(m.t)}</span></p>}<Bubble m={m} w={w} name={!m.own && w.r !== 'self' && msgs[i - 1]?.by !== m.by} cont={cont} last={!groups[i + 1]?.cont} acts={stable.current} can={can} bar={bar.id !== m.id ? '' : bar.up ? 'up' : 'down'} /></div>; })}
       {ty.map(w => <div key={w.i} className={'ty ' + relCls(w)}><WFace w={w} s={28} /><b>{w.n}</b> {T('is typing', 'लिख रहे हैं')}<i /><i /><i /></div>)}</div>
     {info?.closed ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {room === 'family' ? T(`${t.first} now uses this profile alone.`, `${t.first} अब यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} no longer has a login.`, `${t.first} का लॉगिन अब नहीं है।`)}</p>{alt && <LinkBtn to={`/chat/${id}/${alt.k}`} cls="pri" icon={alt.k === 'family' ? 'users' : 'chat'}>{T(`Write to ${chatName(t, alt.k)}`, `${chatName(t, alt.k, true)} को लिखें`)}</LinkBtn>}</div>
       : !t.live ? <div className="cmpz"><p className="lockrow"><Ic n="lock" /> {T('You can write as soon as our team approves your profile.', 'हमारी टीम आपका प्रोफ़ाइल मंज़ूर करते ही आप लिख सकेंगे।')}</p></div>
@@ -145,7 +157,7 @@ function firstTime(id: string, room: Room) { const k = `met:${S.me!.me.i}:${id}:
 function Start({ id, t, room, empty }: { id: string; t: Thread; room: Room; empty: boolean }) {
   const [first, set] = useState(false), done = useRef(false); useEffect(() => { if (!done.current) { done.current = true; if (firstTime(id, room)) set(true); } }, [id, room]);
   const tell = first || t.nobody; if (!tell && !empty) return null;
-  return <div className="cin">{empty && <><ThreadPic id={id} room={room} s={84} /><b>{chatName(t, room)}</b></>}{room === 'family' && t.people.length > 0 && <ul>{t.people.map(w => <li key={w.i}><WFace w={w} s={28} /><span>{w.n} <small>{relWord(w.r)}</small></span></li>)}</ul>}{tell && <p>{whoReads(t, room)}</p>}{empty && <p>{T('No messages here yet. Say namaste.', 'यहाँ अभी कोई संदेश नहीं। नमस्ते कहें।')}</p>}</div>;
+  return <div className="cin">{empty && <><ThreadPic id={id} room={room} s={84} /><b>{chatName(t, room)}</b></>}{room === 'family' && t.people.length > 0 && <ul>{t.people.map(w => <li key={w.i}><WFace w={w} s={28} /><span>{w.n} <small>{relWord(w.r, w.e)}</small></span></li>)}</ul>}{tell && <p>{whoReads(t, room)}{!empty && ' ' + T('Press and hold a message to see its time.', 'समय देखने के लिए संदेश को दबाकर रखें।')}</p>}{empty && <p>{T('No messages here yet. Say namaste.', 'यहाँ अभी कोई संदेश नहीं। नमस्ते कहें।')}</p>}</div>;
 }
 const drafts = new Map<string, string>();
 function Composer({ id, room, first, sent, react, done }: { id: string; room: Room; first: string; sent: () => void; react: ((e: string) => void) | null; done: () => void }) {

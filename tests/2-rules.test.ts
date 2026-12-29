@@ -199,3 +199,10 @@ test('18. old group messages move to the chat of their writer, and nobody reads 
   assert.deepEqual(ok(await gc.get(`chats/${bP.code}?room=person`)).msgs.map((m: any) => m.id), [ids[0], ids[1]]); assert.deepEqual(ok(await g.get(`chats/${bP.code}?room=family`)).msgs.map((m: any) => m.id), [ids[2], ids[3]]); assert.deepEqual(ok(await k.get(`chats/${g.code}?room=person`)).msgs.map((m: any) => m.id), [ids[4]]); assert.deepEqual(ok(await solo.get(`chats/${g.code}?room=family`)).msgs.map((m: any) => m.id), [ids[6]]); assert.deepEqual(ok(await gc.get(`chats/${solo.code}?room=person`)).msgs.map((m: any) => m.id), [ids[7]]);
   for (const p of [g, gc]) assert.equal(ok(await p.get('chats')).filter((r: any) => r.id === bP.code && r.unread).length, 0, 'what was read stays read'); assert.deepEqual((await all<{ r: string }>(sql`SELECT route r FROM notif WHERE member_id IN (${[g.mid, gc.mid]}) AND kind = 'msg' ORDER BY created`)).map(x => x.r), [`chat/${bP.code}/family`, `chat/${bP.code}/person`, `chat/${bP.code}/person`]);
 });
+test('a parent can say mother or father, and nothing else', async () => {
+  const p = await register({ for: 'Daughter', rel: 'mother' }), who = async () => ok(await p.get('family')).members[0];
+  assert.equal((await who()).e, 'mother'); ok(await p.put('family/me', { rel: 'father' })); assert.equal((await who()).e, 'father'); assert.equal((await who()).r, 'parents');
+  no(await p.put('family/me', { rel: 'self' }), 400); const c = await join(p, 'self', ''); no(await c.put('family/me', { rel: 'mother' }), 403);
+  const ph = newPhone(); ok(await c.post('family', { rel: 'parent', name: 'Ram Rathi', phone: ph })); const t = await linkOf('+91' + ph), q = new Person();
+  ok(await q.post('invites/' + t, { name: 'Ram Rathi', password: PASS, rel: 'father' })); assert.equal(ok(await q.get('family')).members.find((x: any) => x.n === 'Ram').e, 'father');
+});

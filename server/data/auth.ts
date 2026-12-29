@@ -140,16 +140,17 @@ async function openInvite(t: string) {
 }
 /** The link was sent to this phone, so it may show the first name and relation. */
 export async function inviteInfo(t: string) { const i = await openInvite(t); return { kid: i.kid, rel: i.rel, name: i.name, by: i.bf || '', phone: '••••••' + i.phone.slice(-4) }; }
-export async function acceptInvite(t: string, name: string, pass: string, lang: 'en' | 'hi', net: Net): Promise<LoginAnswer> {
+/** which = a parent who was invited simply as "parent" says here whether they are the mother or the father. */
+export async function acceptInvite(t: string, name: string, pass: string, lang: 'en' | 'hi', net: Net, which?: 'mother' | 'father'): Promise<LoginAnswer> {
   goodPass(pass); const h = await hashPass(pass);
   try {
     return await tx(async () => {
-      const i = await openInvite(t), self = i.rel === 'self', n = self ? { first: i.kid, last: i.last } : split(name); if (!n.first) bad('Please write your name', 'कृपया अपना नाम लिखें'); const full = `${n.first} ${n.last || i.last}`.trim(), at = now();
+      const i = await openInvite(t), self = i.rel === 'self', n = self ? { first: i.kid, last: i.last } : split(name); if (!n.first) bad('Please write your name', 'कृपया अपना नाम लिखें'); const full = `${n.first} ${n.last || i.last}`.trim(), at = now(), rel: Rel = i.rel === 'parent' && which ? which : i.rel;
       if (!(await exec(sql`UPDATE invite SET status = 'done' WHERE hash = ${sha(t)} AND status = 'sent'`)).n) throw wrong();
       // A login that the team brought in from a file and that nobody has used yet is taken over, not made a second time.
       const w = await one<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${i.profile_id} AND phone = ${i.phone} AND rel = ${i.rel} AND status = 'active' AND pass = '' AND last_active = 0 FOR UPDATE`);
-      if (w) await exec(sql`UPDATE member SET first = ${n.first}, name = ${full}, pass = ${h}, lang = ${lang}, last_active = ${at} WHERE id = ${w.id}`);
-      const m = w || await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${i.profile_id}, ${i.rel}, ${n.first}, ${full}, ${i.phone}, ${h}, ${lang}, ${at}, ${at})`);
+      if (w) await exec(sql`UPDATE member SET rel = ${rel}, first = ${n.first}, name = ${full}, pass = ${h}, lang = ${lang}, last_active = ${at} WHERE id = ${w.id}`);
+      const m = w || await exec(sql`INSERT INTO member (profile_id, rel, first, name, phone, pass, lang, last_active, created) VALUES (${i.profile_id}, ${rel}, ${n.first}, ${full}, ${i.phone}, ${h}, ${lang}, ${at}, ${at})`);
       const v = { pid: i.profile_id, mid: m.id } as Viewer; await home(v, 'all', 'joined', {}, 'family');
       // Only those hear it who know about the contact: everyone after an interest, otherwise just the side that has talked with this family.
       if (self) for (const c of await all(sql`SELECT IF(c.lo = ${i.profile_id}, c.hi, c.lo) o, EXISTS (SELECT 1 FROM interest z WHERE z.lo = c.lo AND z.hi = c.hi) known, (SELECT GROUP_CONCAT(DISTINCT m.room) FROM message m WHERE m.chat_id = c.id) rooms FROM chat c WHERE c.lo = ${i.profile_id} OR c.hi = ${i.profile_id}`)) {

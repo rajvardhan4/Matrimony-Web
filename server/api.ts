@@ -88,7 +88,7 @@ R('POST', 'auth/register', 'public', async c => {
   return entered(c, await auth.register({ ...b, extra: e }, net(c)));
 });
 R('GET', 'invites/:token', 'public', async c => { await limit('inv:' + c.ip, 60, 36e5); return auth.inviteInfo(c.p.token.slice(0, 64)); });
-R('POST', 'invites/:token', 'public', async c => { await limit('inv:' + c.ip, 60, 36e5); const b = B(c, { name: str(80), password: NEWPASS, lang: LANG }); return entered(c, await auth.acceptInvite(c.p.token.slice(0, 64), b.name, b.password, b.lang, net(c))); });
+R('POST', 'invites/:token', 'public', async c => { await limit('inv:' + c.ip, 60, 36e5); const b = B(c, { name: str(80), password: NEWPASS, lang: LANG, rel: opt(oneOf(['mother', 'father'] as const)) }); return entered(c, await auth.acceptInvite(c.p.token.slice(0, 64), b.name, b.password, b.lang, net(c), b.rel)); });
 
 /* ---------- me ---------- */
 R('GET', 'me', 'member', async c => homeD.me(c.v));
@@ -169,6 +169,7 @@ R('GET', 'family', 'member', async c => fam.family(c.v));
 R('POST', 'family', 'member', async c => { const r = await fam.addMember(c.v, B(c, { rel: REL, name: str(80), phone: str(20, 8) })); return TEST_MODE || !r.sms ? { link: r.link } : OK; });
 R('DELETE', 'family/:id', 'member', async c => { await fam.removeMember(c.v, num(c)); return OK; });
 R('DELETE', 'invites/:id', 'member', async c => { await fam.cancelInvite(c.v, id(c)); return OK; });
+R('PUT', 'family/me', 'member', async c => { await fam.setParent(c.v, B(c, { rel: oneOf(['mother', 'father'] as const) }).rel); return OK; });
 R('PUT', 'family/rules', 'candidate', async c => { const b = B(c, { k: oneOf(['send', 'answer', 'ask', 'contact'] as const), on: bool }); await fam.setRule(c.v, b.k, b.on); return OK; });
 R('PUT', 'family/solo', 'candidate', async c => { await fam.setSolo(c.v, B(c, { on: bool }).on); return OK; });
 R('GET', 'settings', 'member', async c => fam.settings(c.v));

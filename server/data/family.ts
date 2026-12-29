@@ -20,6 +20,11 @@ export async function family(v: Viewer) {
   const inv = v.solo && !v.self ? [] : await all(sql`SELECT LEFT(hash, 16) id, rel, name, phone, created t FROM invite WHERE profile_id = ${v.pid} AND status = 'sent' AND expires > ${now()} ORDER BY created`);
   return { solo: v.solo, joined: await candidateJoined(v.pid), members: m.map(x => ({ ...w.get(x.id)!, name: x.name, rel: x.rel as Rel, active: x.la })), rules: { send: !!r!.send, answer: !!r!.answer, ask: !!r!.ask, contact: !!r!.contact }, invites: inv.map(x => ({ id: x.id, rel: x.rel as Rel, r: group(x.rel), name: x.name, phone: '••••••' + String(x.phone).slice(-4), t: x.t })) };
 }
+/** A parent says whether they are the mother or the father. Only for the own login, and only between these words, so nobody becomes the candidate or a sibling this way. */
+export async function setParent(v: Viewer, rel: 'mother' | 'father') {
+  if (!(await one(sql`SELECT id FROM member WHERE id = ${v.mid} AND rel IN ('parent', 'mother', 'father')`))) deny('Only a parent can choose this', 'यह सिर्फ़ माता-पिता चुन सकते हैं');
+  await exec(sql`UPDATE member SET rel = ${rel} WHERE id = ${v.mid} AND rel IN ('parent', 'mother', 'father')`); await bumpProfiles([v.pid]);
+}
 export async function addMember(v: Viewer, d: { rel: Rel; name: string; phone: string }) {
   if (v.solo) bad('This profile is used by one person only. Change that first on this page.', 'यह प्रोफ़ाइल सिर्फ़ एक व्यक्ति चलाता है। पहले इसी पेज पर बदलें।');
   if (d.rel === 'self' && (v.self || await candidateJoined(v.pid))) bad(`${v.kid} already has a login`, `${v.kid} का लॉगिन पहले से है`);

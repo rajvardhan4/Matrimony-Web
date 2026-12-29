@@ -25,11 +25,12 @@ export const done = async (t?: string) => { await refresh(); if (t) say(t); };
 
 /* ---------- who wrote this: always icon, words and colour, never colour alone ---------- */
 export const on = (k: string) => S.cfg.addons[k];
-export const relWord = (r: Who['r']) => r === 'self' ? T('Self', 'स्वयं') : { parents: T('Parents', 'माता-पिता'), brother: T('Brother', 'भाई'), sister: T('Sister', 'बहन'), other: T('Relative', 'रिश्तेदार') }[r];
+/** e = mother or father, when the parent has said which. */
+export const relWord = (r: Who['r'], e?: Who['e']) => e === 'mother' ? T('Mother', 'माता') : e === 'father' ? T('Father', 'पिता') : r === 'self' ? T('Self', 'स्वयं') : { parents: T('Parents', 'माता-पिता'), brother: T('Brother', 'भाई'), sister: T('Sister', 'बहन'), other: T('Relative', 'रिश्तेदार') }[r];
 export const relCls = (w: { r: Who['r'] } | null) => !w ? 'team' : w.r === 'self' ? 'self' : w.r === 'parents' ? 'parent' : 'sib';
-export const ofKid = (w: { r: Who['r']; k: string }) => T(`${poss(w.k)} ${relWord(w.r)}`, `${w.k} ${w.r === 'sister' ? 'की' : 'के'} ${relWord(w.r)}`);
-export const outside = (w: { r: Who['r']; k: string }) => w.r === 'self' ? T('Self', 'स्वयं') : ofKid(w);
-export const tagText = (w: Who | null) => !w ? S.cfg.brand : w.i === S.me!.me.i ? T('You', 'आप') : w.p === S.me!.me.p ? relWord(w.r) : outside(w);
+export const ofKid = (w: { r: Who['r']; e?: Who['e']; k: string }) => T(`${poss(w.k)} ${relWord(w.r, w.e)}`, `${w.k} ${w.r === 'sister' || w.e === 'mother' ? 'की' : 'के'} ${relWord(w.r, w.e)}`);
+export const outside = (w: { r: Who['r']; e?: Who['e']; k: string }) => w.r === 'self' ? T('Self', 'स्वयं') : ofKid(w);
+export const tagText = (w: Who | null) => !w ? S.cfg.brand : w.i === S.me!.me.i ? T('You', 'आप') : w.p === S.me!.me.p ? relWord(w.r, w.e) : outside(w);
 export const Tag = ({ w, t }: { w: Who | null; t?: string }) => <span className={'tag ' + relCls(w)}><Ic n={!w || w.r !== 'self' ? 'users' : 'user'} />{t || tagText(w)}</span>;
 export const byline = (w: Who | null) => !w ? T(`${S.cfg.brand} team`, `${S.cfg.brand} टीम`) : w.i === S.me!.me.i ? T('you', 'आप') : `${w.n} (${tagText(w)})`;
 export const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

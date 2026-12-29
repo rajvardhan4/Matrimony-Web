@@ -90,15 +90,14 @@ const heads = new Map<string, Thread>();
 function ThreadBox({ id, want }: { id: string; want: Room | '' }) {
   const r = useApi<Thread>(`chats/${id}?room=${want}`), t = r.data || heads.get(id), room = r.data?.room || want || t?.room; useEffect(() => { if (r.data) heads.set(id, r.data); }, [id, r.data]);
   if (!t || !room || r.err && !r.data) return <Ready of={r}>{() => null}</Ready>;
-  return <section className="thr" aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} sees={r.data ? whoSees(r.data, room) : ''} /><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></section>;
+  return <section className={'thr ' + room} aria-label={T(`Chat with ${chatName(t, room)}`, `${chatName(t, room, true)} से बातचीत`)}><ThreadHead id={id} t={t} room={room} sees={r.data ? whoSees(r.data, room) : ''} /><Ready of={r}>{x => <Conversation key={x.room} id={id} asked={want} t={x} />}</Ready></section>;
 }
 /** One name, and under it the two tabs with the number of new messages in each. */
 function ThreadHead({ id, t, room, sees }: { id: string; t: Thread; room: Room; sees: string }) {
   const none = (r: Room) => say(r === 'family' ? T(`${t.first} uses this profile alone.`, `${t.first} यह प्रोफ़ाइल अकेले चलाते हैं।`) : T(`${t.first} has no login yet. Please write to the family.`, `${t.first} का लॉगिन अभी नहीं है। कृपया परिवार को लिखें।`));
   return <div className="thh"><header className="th">{S.narrow && <Ib icon="back" label={T('Back', 'वापस')} act={() => go('/chats')} />}<A className="thn" to={'/profile/' + id}><ThreadPic id={id} room="person" s={46} /><span><b>{t.name}</b><small>{T('See profile', 'प्रोफ़ाइल देखें')}</small></span></A>
     <Ib icon="dots" label={T('More', 'और')} act={async () => { const c = (await api<{ card: Card }>('GET', 'profiles/' + id)).card; openSheet(t.name, <MoreSheet c={c} inChat />); }} /></header>
-    <div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}>{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go(`/chat/${id}/${r}`, true); }}><TabIn r={r} n={r === room ? 0 : x?.unread || 0} lock={!x} /></button>; })}</div>
-    <p className={'rsee ' + room}>{sees || '\u00a0'}</p></div>;
+    <div className="rbar"><p>{sees}</p><div className="rtabs" role="group" aria-label={T('Whom do you write to?', 'किसे लिखना है?')}>{(['person', 'family'] as const).map(r => { const x = t.rooms.find(q => q.k === r); return <button key={r} type="button" className={`rtab ${r} ${r === room ? 'on' : ''} ${x ? '' : 'none'}`} aria-pressed={r === room} title={chatName(t, r)} onClick={() => { if (!x) none(r); else if (r !== room) go(`/chat/${id}/${r}`, true); }}><TabIn r={r} n={r === room ? 0 : x?.unread || 0} lock={!x} /></button>; })}</div></div></div>;
 }
 function Conversation({ id, asked, t }: { id: string; asked: Room | ''; t: Thread }) {
   const room = t.room, [old, so] = useState<{ msgs: Msg[]; who: Record<number, Who>; more: boolean } | null>(null), [ty, sty] = useState<Who[]>([]), box = useRef<HTMLDivElement>(null), end = useRef(true), grow = useRef(0), me = S.me!.me;

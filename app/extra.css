@@ -77,12 +77,14 @@ input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[t
 /* Login: two separate logins side by side, and the second login at the end of registration. */
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kinds .who{align-content:center;gap:4px;min-height:76px;padding:10px 8px;color:var(--ink);text-align:center}.kinds .who b{overflow-wrap:anywhere}.kinds .who.self .ic{color:var(--self)}.kinds .who.parent .ic{color:var(--parent)}
 .two{border:1px solid var(--ln);border-radius:18px;padding:14px 16px;margin:0;display:grid;gap:12px;min-width:0}.two legend{font-weight:650;padding:0 6px}
-/* ---------- one name, two tabs: Self (pink) and Family (blue), each with its number of new messages ---------- */
-.thh{flex:none;background:var(--sf)}.rtabs{display:flex;gap:6px;padding:0 14px;box-shadow:inset 0 -1px 0 var(--ln)}
-.rtab{flex:1 1 0;min-width:0;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;border:0;color:var(--mut);background:var(--bg);font-weight:650;text-decoration:none}.rtab .ic{width:21px;height:21px;flex:none}.rtab b{font-weight:inherit;white-space:nowrap}.rtab .cnt{flex:none}
-.rtab:hover{color:var(--ink)}.rtab.person{--t:var(--self);--tb:var(--selfbg)}.rtab.family{--t:var(--parent);--tb:var(--parentbg)}.rtab .cnt{background:var(--t);color:#fff}.rtab.none{opacity:.6}
-.rtabs .rtab{border-radius:16px 16px 0 0;border-top:3px solid transparent}.rtab.on{background:var(--tb);color:var(--t);font-weight:750}.rtabs .rtab.on{border-top-color:var(--t)}
-.rsee{margin:0;padding:6px 16px;font-size:.9em;line-height:1.35;text-align:center;color:var(--ink)}.rsee.person{background:var(--selfbg)}.rsee.family{background:var(--parentbg)}
-.ctabs{display:flex;gap:8px;padding:0 12px 12px}.ctabs .rtab{min-height:44px;border-radius:13px}.cg .cl{padding-bottom:10px}
-@container (max-width:290px){.ctabs{padding:0 10px 10px;gap:6px}.ctabs .rtab{gap:5px;padding:0 5px}.ctabs .rtab:has(.cnt) .ic{display:none}}
-@media (max-height:500px){.rtabs .rtab{min-height:36px}.rsee{display:none}}
+/* ---------- one name, two small tabs on the right: Self (pink) and Family (blue), each with its number of new messages. The whole chat has the colour of the open tab. ---------- */
+.thr.person{--rb:var(--selfbg);--t:var(--self)}.thr.family{--rb:var(--parentbg);--t:var(--parent)}.thr:is(.person,.family),.thr:is(.person,.family) .msgs,.dv .thr:is(.person,.family) .th{background:var(--rb)}
+.thh{flex:none;box-shadow:inset 0 -1px 0 #2b12381a}.rbar{display:flex;align-items:center;gap:12px;padding:0 14px 9px 16px}.rbar p{flex:1 1 0;min-width:0;margin:0;font-size:.9em;line-height:1.3;color:var(--ink)}
+.rtabs{flex:0 1 auto;max-width:62%;display:flex;gap:6px}.rtab{min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:0;border-radius:12px;color:var(--ink);background:var(--bg);font-size:.95em;font-weight:650;text-decoration:none}.rtab .ic{width:18px;height:18px;flex:none}.rtab b{font-weight:inherit;white-space:nowrap}.rtab .cnt{flex:none;background:var(--c1);color:#fff}
+.rtab.person{--c1:var(--self)}.rtab.family{--c1:var(--parent)}.rtab.on{background:var(--c1);color:#fff}.rtab.none{color:var(--mut)}.rtabs .rtab:not(.on){background:var(--sf)}
+.ctabs{display:flex;justify-content:flex-end;gap:6px;padding:0 12px 12px}.cg .cl{padding-bottom:8px}
+/* My own bubbles are a little darker than the page behind them. */
+.thr .m.our.self .bb{background:#fac8d9}.thr .m.our.parent .bb{background:#c4d7f8}.thr .m.our.sib .bb{background:#f7dfae}.thr .day span{background:#ffffffb8}.thr .cmpz{border-top-color:#2b12381a}.thr .cmpz .ci .ib:not(.sendb):not(.rec),.thr .ty{background:var(--sf)}.thr .sn.ok{color:#14663f}.thr :is(.cin,.cin small,.bb footer,.lockrow,.as){color:#4b4460}
+@container (max-width:380px){.rbar{padding-inline:12px 10px;gap:8px}.rtabs .rtab{padding:0 9px;gap:5px}.rtabs .rtab:has(.cnt) .ic{display:none}}
+@container (max-width:290px){.ctabs{padding:0 10px 10px}.ctabs .rtab{padding:0 9px;gap:5px}}
+@media (max-height:500px){.rbar{padding-bottom:4px}.rbar .rtab{min-height:34px}}

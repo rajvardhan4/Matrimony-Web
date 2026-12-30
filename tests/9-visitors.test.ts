@@ -23,3 +23,15 @@ test('kundali form: the own side is filled in from the profile', async () => {
   const k = ok(await girl.get('kundali')); assert.equal(k.ready, false); assert.equal(k.own.tob, '');
   ok(await girl.patch('own', { tob: '10:20', pob: 'Jaipur, Rajasthan, India' })); const f = ok(await girl.get('kundali')); assert.equal(f.ready, true); assert.equal(f.own.tob.slice(0, 5), '10:20'); assert.equal(f.own.pob, 'Jaipur, Rajasthan, India'); assert.ok(ok(await girl.get('kundali/' + man.code)).total >= 0);
 });
+test('kundali on a profile: why there is no score, asking for the birth details, and the answer', async () => {
+  const B = { tob: '10:20', pob: 'Jaipur, Rajasthan, India' }, girl = await register({ name: 'Gita Soni' }), man = await register(M({ name: 'Mohan Soni' })); const see = async () => ok(await girl.get('profiles/' + man.code)), kinds = async (p: Person, k: string) => ok(await p.get('notifs')).list.filter((x: any) => x.kind === k);
+  assert.equal((await girl.post(`profiles/${man.code}/ask-birth`)).s >= 400, true, 'not before approval'); await approve(boss, girl, man);
+  assert.equal((await see()).noguna, 'me'); ok(await girl.patch('own', B)); assert.equal((await see()).noguna, 'them'); assert.equal((await see()).askedBirth, false);
+  ok(await girl.post(`profiles/${man.code}/ask-birth`)); ok(await girl.post(`profiles/${man.code}/ask-birth`)); assert.equal((await see()).askedBirth, true); const a = await kinds(man, 'ask_birth'); assert.equal(a.length, 1, 'asked once'); assert.equal(a[0].route, 'edit/birth');
+  ok(await man.patch('own', { tob: '06:05' })); assert.equal((await kinds(girl, 'birth_add')).length, 0, 'the place is still missing'); ok(await man.patch('own', { pob: 'Pune, Maharashtra, India' })); const d = await kinds(girl, 'birth_add'); assert.equal(d.length, 1); assert.equal(d[0].route, 'kundali/' + man.code);
+  const p = await see(); assert.equal(p.noguna, ''); assert.equal(p.askedBirth, false); assert.ok(p.card.guna >= 0); ok(await man.put('settings', { k: 'horo', v: false })); assert.equal((await see()).noguna, 'off'); assert.equal((await girl.post(`profiles/${man.code}/ask-birth`)).s, 403);
+});
+test('register with time and place of birth gives a kundali at once', async () => {
+  const g = await register({ name: 'Tara Soni', extra: { tob: '10:20', pob: 'Bikaner, Rajasthan, India' } }), k = ok(await g.get('kundali')); assert.equal(k.ready, true); assert.equal(k.own.pob, 'Bikaner, Rajasthan, India');
+  await assert.rejects(register({ name: 'Tina Soni', extra: { tob: '10:20', pob: 'Nowhereville Xyz' } }), /place of birth/); assert.equal(ok(await (await register({ name: 'Tanu Soni' })).get('kundali')).ready, false);
+});

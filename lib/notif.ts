@@ -23,6 +23,8 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'msg': return Number(d.c) > 1 ? t(`wrote ${d.c} messages: ${d.text}`, `ने ${d.c} संदेश लिखे: ${d.text}`) : t(`wrote: ${d.text}`, `ने लिखा: ${d.text}`);
     case 'voice': return t('sent a voice note', 'ने आवाज़ संदेश भेजा');
     case 'file': return d.pic ? t('sent a photo', 'ने फ़ोटो भेजी') : t('sent a file', 'ने फ़ाइल भेजी');
+    case 'ask_birth': return t('asked for the time and place of birth, to match the kundali', 'ने कुंडली मिलान के लिए जन्म का समय और स्थान माँगा');
+    case 'birth_add': return t('added the birth details. See your kundali match.', 'ने जन्म की जानकारी भरी। कुंडली मिलान देखें।');
     case 'ask_photo': return t('asked for a photo', 'ने फ़ोटो माँगी');
     case 'shared': return t('shared their contact number with you', 'ने अपना नंबर आपको दिया');
     case 'joined': return t('joined the profile with their own login', 'अपने लॉगिन से जुड़ गए');

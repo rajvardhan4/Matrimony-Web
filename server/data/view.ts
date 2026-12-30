@@ -160,6 +160,9 @@ export async function profile(v: Viewer, id: string) {
     photos: show.map(x => ({ id: x.id, full: pic(x.id, 'full', blur)!, face: pic(x.id, 'card', blur)!, wait: x.status === 'new' })), nphotos: ph.length, blur, connected: con,
     d, father: p.father ? p.father + (/\s/.test(p.father) ? '' : sur) : '', mother: p.mother ? p.mother + (/\s/.test(p.mother) ? '' : sur) : '', hobbies: String(p.hobbies || '').split(',').map((s: string) => s.trim()).filter(Boolean), born: { dob: p.dob as string, tob: horo ? p.tob as string : null, pob: horo ? p.pob as string : '' },
     social: { any: !!(p.linkedin || p.instagram), linkedin: full ? p.linkedin as string : '', instagram: full ? p.instagram as string : '', locked: !full && !!(p.linkedin || p.instagram) },
+    /** Why there is no guna score: this family has no birth details ('me'), the other one has none ('them'), or it does not allow matching ('off'). */
+    noguna: !o || !c || c.guna !== null || c.g === v.gender ? '' : m.who.np === null ? 'me' as const : !p.set_horo ? 'off' as const : 'them' as const,
+    askedBirth: !!o && !!await one(sql`SELECT 1 x FROM birth_ask WHERE from_id = ${v.pid} AND to_id = ${o.id}`),
     why: c ? why(m.crit, m.who, p, c.guna, c.age) : [], crit: crit && { a1: crit.a1, a2: crit.a2, h1: crit.h1, h2: crit.h2, marital: crit.marital, diet: crit.diet, religion: crit.religion, community: crit.community, inc: crit.inc, nri: !!crit.nri }, contact,
     family: v.solo ? [] : [...(await people(v.pid, (await all<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${v.pid} AND status = 'active' ORDER BY FIELD(rel, 'self', 'parent', 'mother', 'father', 'brother', 'sister', 'other'), id`)).map(x => x.id))).values()], notes: o ? (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM note WHERE profile_id = ${v.pid} AND other_id = ${o.id}`))!.n : 0
   };

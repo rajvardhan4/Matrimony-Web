@@ -53,6 +53,11 @@ export async function shareContact(v: Viewer, id: string, on: boolean) {
   if (on) { const r = await exec(sql`INSERT IGNORE INTO contact_share (profile_id, other_id, by_member, at) VALUES (${v.pid}, ${o.id}, ${v.mid}, ${now()})`); if (r.n) await tell(o.id, 'all', v.mid, 'shared', {}, 'profile/' + code(v.pid)); } else await exec(sql`DELETE FROM contact_share WHERE profile_id = ${v.pid} AND other_id = ${o.id}`);
   await bumpProfiles([v.pid]);
 }
+/** Asks a family once for the time and place of birth, so that the kundali can be matched. */
+export async function askBirth(v: Viewer, id: string) {
+  mustBeLive(v); const o = await other(v, id); if (!o.row.set_horo) deny('This family does not allow kundali matching', 'इस परिवार ने कुंडली मिलान की अनुमति नहीं दी है'); if (o.row.np !== null) return;
+  const r = await exec(sql`INSERT IGNORE INTO birth_ask (from_id, to_id, by_member, created) VALUES (${v.pid}, ${o.id}, ${v.mid}, ${now()})`); if (r.n) await tell(o.id, 'all', v.mid, 'ask_birth', {}, 'edit/birth');
+}
 export async function askPhoto(v: Viewer, id: string) { mustBeLive(v); const o = await other(v, id); const r = await exec(sql`INSERT IGNORE INTO photo_ask (from_id, to_id, by_member, created) VALUES (${v.pid}, ${o.id}, ${v.mid}, ${now()})`); if (r.n) await tell(o.id, 'all', v.mid, 'ask_photo', {}, 'photos'); }
 
 /* ---------- report ---------- */

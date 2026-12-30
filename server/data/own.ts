@@ -34,7 +34,13 @@ export async function edit(v: Viewer, d: Edit) {
   if (set.pob !== undefined) { const x = findPlace(String(set.pob)); if (set.pob && !x) bad('Please choose the place of birth from the list', 'कृपया जन्म स्थान सूची से चुनें'); set.pob = x?.name || ''; set.pob_lat = x?.lat ?? null; set.pob_lng = x?.lng ?? null; set.pob_tz = x?.tz ?? null; }
   if (!Object.keys(set).length) return; const was = v.status;
   await exec(sql`UPDATE profile SET ${setAll(set, [...FIELDS, 'pob_lat', 'pob_lng', 'pob_tz'])} WHERE id = ${v.pid}`);
-  if ('dob' in set || 'tob' in set || 'pob' in set) await star(v.pid);
+  if ('dob' in set || 'tob' in set || 'pob' in set) {
+    await star(v.pid);
+    if ((await one<{ np: number | null }>(sql`SELECT np FROM profile WHERE id = ${v.pid}`))!.np !== null) { // the families that asked hear about it, once
+      const l = await all<{ from_id: number }>(sql`SELECT a.from_id FROM birth_ask a WHERE a.to_id = ${v.pid} AND NOT EXISTS (SELECT 1 FROM mark b WHERE b.kind = 'block' AND ((b.profile_id = a.from_id AND b.other_id = a.to_id) OR (b.profile_id = a.to_id AND b.other_id = a.from_id)))`);
+      await exec(sql`DELETE FROM birth_ask WHERE to_id = ${v.pid}`); if (v.status === 'active') for (const x of l) await tell(x.from_id, 'all', v.mid, 'birth_add', {}, 'kundali/' + code(v.pid));
+    }
+  }
   if (was === 'rejected') await exec(sql`UPDATE profile SET status = 'review', created = ${now()} WHERE id = ${v.pid}`); // corrected and back in the queue
   await home(v, 'all', 'edit', {}, 'profile/' + code(v.pid)); await bumpProfiles([v.pid]); await bonus(v.pid);
 }

@@ -9,6 +9,8 @@ import { later } from '../later.ts';
 import { clearLimit, limit } from './limits.ts';
 import { readersOf, type Place } from './access.ts';
 import { home, tell } from './notify.ts';
+import { star } from './own.ts';
+import { findPlace } from '../places.ts';
 import { startSession, endMember, type Viewer } from './session.ts';
 import type { Rel } from '../../lib/lists.ts';
 
@@ -111,6 +113,7 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
   const me = my ? { first: n.first, name: `${n.first} ${n.last}` } : (() => { const x = split(r.me); if (!x.first) bad('Please write your own name', 'कृपया अपना नाम लिखें'); return { first: x.first, name: `${x.first} ${x.last || n.last}`.trim() }; })();
   const h = await hashPass(r.password), t = now(), by = my ? 'Self' : r.for === 'Son' || r.for === 'Daughter' || ['parent', 'mother', 'father'].includes(rel) ? 'Parents' : rel === 'other' ? 'Relative' : 'Siblings';
   if (kidPh && !free) needSms('invite');
+  const pob = String((r.extra as Record<string, unknown>).pob || ''), born = pob ? findPlace(pob) : null; if (pob && !born) bad('Please choose the place of birth from the list', 'कृपया जन्म स्थान सूची से चुनें');
   // The second login, for the other side of the family: the son or daughter when a parent registers, a parent when they register themselves.
   const two = !r.solo && !!r.other_phone, ph2 = two ? phone(r.other_phone!) : '', rel2: Rel = my ? 'parent' : 'self', n2 = my ? cap((r.other_name || '').trim()) : `${n.first} ${n.last}`;
   if (two) { if (!ph2) bad('Please check the second mobile number', 'कृपया दूसरा मोबाइल नंबर जाँचें'); if (ph2 === ph) bad('Each login needs its own mobile number. Please write a different number for the second login.', 'हर लॉगिन का अपना मोबाइल नंबर होता है। दूसरे लॉगिन के लिए अलग नंबर लिखें।'); if (my && !n2) bad('Please write the name of your parent', 'कृपया माता या पिता का नाम लिखें'); if (!my && !free) needSms('invite'); }
@@ -119,6 +122,7 @@ export async function register(given: Reg, net: Net): Promise<LoginAnswer | { in
     const p = await exec(sql`INSERT INTO profile (status, solo, gender, first, last, created_by, dob, height, marital, city, state, country, edu, edu_cat, job, job_cat, income, religion, community, gotra, flag, contact_phone, contact_name, created, last_active)
       VALUES ('review', ${r.solo}, ${g}, ${n.first}, ${n.last}, ${by}, ${r.dob}, ${r.height}, ${r.marital}, ${r.city}, ${r.state}, ${r.country}, ${r.edu}, ${r.edu_cat}, ${r.job}, ${r.job_cat}, ${r.income}, ${r.religion}, ${r.community}, ${r.gotra}, ${free ? NO_CODE : ''}, ${kidPh || ph}, ${kidPh ? n.first + ' ' + n.last : me.name}, ${t}, ${t})`);
     const ex = Object.fromEntries(EXTRA.filter(k => typeof r.extra[k] === 'string' && r.extra[k]).map(k => [k, r.extra[k]])); if (Object.keys(ex).length) await exec(sql`UPDATE profile SET ${setAll(ex, EXTRA)} WHERE id = ${p.id}`);
+    if (born) { await exec(sql`UPDATE profile SET pob = ${born.name}, pob_lat = ${born.lat}, pob_lng = ${born.lng}, pob_tz = ${born.tz} WHERE id = ${p.id}`); await star(p.id); }
     await partnerWish(p.id, g, r.dob, r.height, r.marital);
     if (r.biodata) await exec(sql`UPDATE biodata SET profile_id = ${p.id} WHERE id = ${r.biodata} AND profile_id IS NULL`);
     if (kidPh) { const text = smsOn('invite'), link = await invite(p.id, null, 'self', `${n.first} ${n.last}`, kidPh, me.first, text); return { invited: n.first, code: code(p.id), ...(text ? {} : { link }) }; }

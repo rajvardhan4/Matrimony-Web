@@ -20,6 +20,14 @@ export function VoteBox({ p }: { p: P }) {
   return <section className="box vote"><h3>{T('Family opinion', 'घर की राय')}</h3><p className="mut sm">{T('Only your own family sees this.', 'यह सिर्फ़ आपके परिवार को दिखता है।')}</p><ul className="vl">{l.map(w => { const v = p.card!.votes.find(x => x.w.i === w.i)?.v; return <li key={w.i}><WFace w={w} s={34} /><b>{w.i === me.i ? T('You', 'आप') : w.n}</b><em className={v || ''}>{v ? VW(v) : T('Not yet', 'अभी नहीं')}</em></li>; })}</ul>
     <div className="seg vb" role="group" aria-label={T('Your opinion', 'आपकी राय')}>{(['yes', 'maybe', 'no'] as const).map(v => <Btn key={v} cls={'vbt ' + v + (my === v ? ' on' : '')} aria-pressed={my === v} act={async () => { await api('POST', `profiles/${p.code}/vote`, { v }); await done(T('Your family can see your opinion', 'आपकी राय परिवार को दिखेगी')); }}>{VW(v)}</Btn>)}</div></section>;
 }
+/** The guna score, or in plain words why there is none and what to do about it. */
+function KundaliBox({ p }: { p: P }) {
+  const c = p.card!, f = c.first; if (c.g === S.me!.profile.gender || c.guna === null && !p.noguna) return null;
+  return <section className="box"><h3>{T('Kundali match', 'कुंडली मिलान')}</h3>{c.guna !== null ? <><p className="gt"><b>{c.guna}</b>/36 {T('guna', 'गुण')}</p><LinkBtn to={'/kundali/' + c.id} icon="kundali">{T('See all eight', 'आठों देखें')}</LinkBtn></>
+    : p.noguna === 'me' ? <><p>{T('Add your own time and place of birth once. Then the guna score shows here.', 'अपना जन्म समय और स्थान एक बार भरें, फिर यहाँ गुण दिखेंगे।')}</p><LinkBtn to="/edit/birth" icon="edit">{T('Add birth details', 'जन्म की जानकारी भरें')}</LinkBtn></>
+      : p.noguna === 'off' ? <p>{T('This family does not allow kundali matching.', 'इस परिवार ने कुंडली मिलान की अनुमति नहीं दी है।')}</p>
+        : <><p>{T(`${f} has not added the time and place of birth yet.`, `${f} ने जन्म का समय और स्थान अभी नहीं भरा है।`)}</p>{p.askedBirth ? <p className="good"><Ic n="check" />{T('You have asked for it', 'आपने माँगी है')}</p> : <Btn icon="kundali" act={async () => { await api('POST', `profiles/${c.id}/ask-birth`); await done(T('Request sent', 'माँग भेजी')); }}>{T('Ask for birth details', 'जन्म की जानकारी माँगें')}</Btn>}</>}</section>;
+}
 export function ProfilePage({ id }: { id: string }) {
   const r = useApi<P>('profiles/' + encodeURIComponent(id)), [see, set] = useState('');
   return <Ready of={r}>{p => { const c = p.card, d = p.d, big = p.photos.find(x => x.id === see) || p.photos[0], ab = d.about;
@@ -37,7 +45,7 @@ export function ProfilePage({ id }: { id: string }) {
         <KV t={T('Birth and lifestyle', 'जन्म और रहन-सहन')} i="kundali" l={[[T('Born', 'जन्म'), j(dstr(p.born.dob), tstr(p.born.tob), p.born.pob)], [T('Religion', 'धर्म'), relig(d.religion)], [T('Community', 'समाज'), j(d.community, W(d.culture))], [T('Gotra', 'गोत्र'), d.gotra], [T('Manglik', 'मांगलिक'), W(d.manglik)], [T('Mother tongue', 'मातृभाषा'), W(d.mt)], [T('Food', 'खान-पान'), W(d.diet)], [T('Drink, smoke', 'शराब, सिगरेट'), j(W(d.drink), W(d.smoke))], [T('Height, build', 'कद, शरीर'), j(height(p.h), W(d.body), W(d.complexion), d.physical === 'Normal' ? '' : W(d.physical))]]} />
         {cr && <section className="box"><h3><Ic n="filter" />{T('Looking for', 'कैसा रिश्ता चाहते हैं')}</h3><p>{j(...cr)}</p></section>}
         {p.social.any && <section className="box"><h3><Ic n="share" />{T('Social profiles', 'सोशल प्रोफ़ाइल')}</h3>{p.social.locked ? <p className="lockrow"><Ic n="lock" /> {T('Shown with Premium or after the interest is accepted.', 'प्रीमियम में या रिश्ता स्वीकार होने पर दिखेगी।')}</p> : <dl className="kv">{p.social.linkedin && <div><dt>LinkedIn</dt><dd>{web(p.social.linkedin)}</dd></div>}{p.social.instagram && <div><dt>Instagram</dt><dd>{web(p.social.instagram)}</dd></div>}</dl>}</section>}</div>
-      {c && <aside className="pr"><VoteBox p={p} />{c.guna !== null && c.g !== S.me!.profile.gender && <section className="box"><h3>{T('Kundali match', 'कुंडली मिलान')}</h3><p className="gt"><b>{c.guna}</b>/36 {T('guna', 'गुण')}</p><LinkBtn to={'/kundali/' + c.id} icon="kundali">{T('See all eight', 'आठों देखें')}</LinkBtn></section>}<div className="acts col"><Btn icon="download" act={() => download(p.code)}>{T('Download biodata', 'बायोडाटा डाउनलोड')}</Btn></div></aside>}</div>; }}</Ready>;
+      {c && <aside className="pr"><VoteBox p={p} /><KundaliBox p={p} /><div className="acts col"><Btn icon="download" act={() => download(p.code)}>{T('Download biodata', 'बायोडाटा डाउनलोड')}</Btn></div></aside>}</div>; }}</Ready>;
 }
 
 /** Without login: from a link a family sent to a relative, or from Google when the candidate allows it. */

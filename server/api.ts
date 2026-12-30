@@ -84,7 +84,7 @@ R('POST', 'auth/reset', 'public', async c => { const b = B(c, { id: OTP, m: int(
 R('POST', 'auth/biodata', 'public', async c => bio.uploadBio(null, c.raw, c.q.get('name') || '', c.ip), 10 * MB);
 R('POST', 'auth/register', 'public', async c => {
   const b = B(c, { otp: opt(OTP), phone: str(20), email: opt(str(160, 0, EMAIL)), for: oneOf(L.FOR), rel: oneOf(L.RELS, 'self'), me: str(80), name: str(100, 2), gender: oneOf(['M', 'F'] as const), dob: date, height: heightC, marital: oneOf(L.MARITAL), city: str(80, 2), state: str(80), country: str(80, 2), edu: str(160, 1), edu_cat: cat(L.EDU), job: str(120, 1), job_cat: cat(L.JOB), income: int(0, 5000, 0), religion: cat(L.RELIGION), community: str(60), gotra: str(60), solo: bool, kid_phone: str(20), other_name: str(80), other_phone: str(20), password: NEWPASS, lang: LANG, biodata: opt(str(22, 22, /^[\w-]+$/)), agree: bool, extra: (x: unknown) => x });
-  if (!b.agree) bad('Please accept the terms and the privacy policy', 'कृपया नियम और निजता नीति स्वीकार करें'); const e = shape({ mt: opt(oneOf(L.TONGUE)), diet: opt(oneOf(L.DIET)), father: opt(str(80)), father_job: opt(str(120)), mother: opt(str(80)), mother_job: opt(str(120)), sibs: opt(str(200)), native: opt(str(80)), about: opt(str(4000)), tob: opt(time), address: opt(str(300)), complexion: opt(oneOf(L.COMPLEXION)), college: opt(str(160)) }, b.extra);
+  if (!b.agree) bad('Please accept the terms and the privacy policy', 'कृपया नियम और निजता नीति स्वीकार करें'); const e = shape({ mt: opt(oneOf(L.TONGUE)), diet: opt(oneOf(L.DIET)), father: opt(str(80)), father_job: opt(str(120)), mother: opt(str(80)), mother_job: opt(str(120)), sibs: opt(str(200)), native: opt(str(80)), about: opt(str(4000)), tob: opt(time), pob: opt(str(120)), address: opt(str(300)), complexion: opt(oneOf(L.COMPLEXION)), college: opt(str(160)) }, b.extra);
   return entered(c, await auth.register({ ...b, extra: e }, net(c)));
 });
 R('GET', 'invites/:token', 'public', async c => { await limit('inv:' + c.ip, 60, 36e5); return auth.inviteInfo(c.p.token.slice(0, 64)); });
@@ -119,6 +119,7 @@ R('DELETE', 'notes/:id', 'member', async c => { await marks.dropNote(c.v, num(c)
 R('GET', 'profiles/:id/contact', 'member', async c => marks.contactInfo(c.v, id(c)));
 R('POST', 'profiles/:id/contact', 'member', async c => marks.viewContact(c.v, id(c)));
 R('POST', 'profiles/:id/contact/share', 'member', async c => { await marks.shareContact(c.v, id(c), B(c, { on: bool }).on); return OK; });
+R('POST', 'profiles/:id/ask-birth', 'member', async c => { await marks.askBirth(c.v, id(c)); return OK; });
 R('POST', 'profiles/:id/ask-photo', 'member', async c => { await marks.askPhoto(c.v, id(c)); return OK; });
 R('POST', 'profiles/:id/report', 'member', async c => { const b = B(c, { reason: oneOf(L.REASONS), note: str(2000) }); await marks.report(c.v, id(c), b.reason, b.note); return OK; });
 R('POST', 'profiles/:id/share', 'member', async c => marks.share(c.v, id(c)));

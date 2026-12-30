@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { closePool } from '../server/db.ts';
 import { migrate } from '../server/data/migrate.ts';
+import sharp from 'sharp';
 import { admin, approve, Person, premium, register } from './kit.ts';
 let boss: Person; const M = (o: Record<string, unknown>) => ({ for: 'Son', rel: 'father', me: 'Papa Daga', gender: 'M', dob: '1996-02-11', height: 70, gotra: 'Vatsa', ...o }), ok = (r: { s: number; b: any }) => { assert.equal(r.s, 200, JSON.stringify(r.b)); return r.b; };
 before(async () => { await migrate(); boss = await admin(); }); after(closePool);
@@ -34,4 +35,11 @@ test('kundali on a profile: why there is no score, asking for the birth details,
 test('register with time and place of birth gives a kundali at once', async () => {
   const g = await register({ name: 'Tara Soni', extra: { tob: '10:20', pob: 'Bikaner, Rajasthan, India' } }), k = ok(await g.get('kundali')); assert.equal(k.ready, true); assert.equal(k.own.pob, 'Bikaner, Rajasthan, India');
   await assert.rejects(register({ name: 'Tina Soni', extra: { tob: '10:20', pob: 'Nowhereville Xyz' } }), /place of birth/); assert.equal(ok(await (await register({ name: 'Tanu Soni' })).get('kundali')).ready, false);
+});
+test('photo request: asked once, stays while the photo is checked, and the family that asked is told', async () => {
+  const girl = await register({ name: 'Rina Soni' }), man = await register(M({ name: 'Rohan Soni' })); await approve(boss, girl, man); const kinds = async (p: Person, k: string) => ok(await p.get('notifs')).list.filter((x: any) => x.kind === k), asked = async () => ok(await girl.get('profiles/' + man.code)).card.asked;
+  ok(await girl.post(`profiles/${man.code}/ask-photo`)); ok(await girl.post(`profiles/${man.code}/ask-photo`)); const a = await kinds(man, 'ask_photo'); assert.equal(a.length, 1); assert.equal(a[0].route, 'photos');
+  const pic = await sharp({ create: { width: 600, height: 700, channels: 3, background: '#884422' } }).jpeg().toBuffer(), one = ok(await man.post('photos', pic)).id; assert.equal(await asked(), true, 'not approved yet'); assert.equal((await kinds(girl, 'photo_got')).length, 0);
+  ok(await boss.post(`admin/photos/${one}/decide`, { ok: false, note: 'Not clear' })); assert.equal(await asked(), true, 'declined, still open'); const two = ok(await man.post('photos', pic)).id; ok(await boss.post(`admin/photos/${two}/decide`, { ok: true }));
+  const g = await kinds(girl, 'photo_got'); assert.equal(g.length, 1); assert.equal(g[0].route, 'profile/' + man.code); assert.equal(await asked(), false); ok(await girl.post(`profiles/${man.code}/ask-photo`)); assert.equal((await kinds(man, 'ask_photo')).length, 1, 'there is a photo now');
 });

@@ -1,12 +1,12 @@
 /* Photos. The family sees a new one at once, everybody else only after our team approved it. */
 import { all, exec, one, sql, tx } from '../db.ts';
 import { bad, gone } from '../errors.ts';
-import { DAY, now, rid, sha } from '../util.ts';
+import { code, DAY, now, rid, sha } from '../util.ts';
 import { drop, photoFiles, put, read } from '../files.ts';
 import { squares } from '../images.ts';
 import { addon, other } from './access.ts';
 import { limit } from './limits.ts';
-import { home } from './notify.ts';
+import { home, tell } from './notify.ts';
 import { bonus } from './own.ts';
 import { pic, type Size } from './people.ts';
 import { bumpProfiles, type Viewer } from './session.ts';
@@ -26,10 +26,16 @@ export async function upload(v: Viewer, data: Buffer, face: boolean) {
       await one(sql`SELECT id FROM profile WHERE id = ${v.pid} FOR UPDATE`);
       if (own) { old = (await all<{ id: string }>(sql`SELECT id FROM photo WHERE member_id = ${v.mid} AND status <> 'ok'`)).map(x => x.id); if (old.length) await exec(sql`DELETE FROM photo WHERE id IN (${old})`); }
       else { if ((await one<{ n: number }>(sql`SELECT COUNT(*) n FROM photo WHERE profile_id = ${v.pid} AND member_id IS NULL`))!.n >= 10) bad('You already have ten photos. Remove one first.', 'दस फ़ोटो हो चुकी हैं। पहले एक हटाएँ।'); await demote(v.pid); }
-      await exec(sql`INSERT INTO photo (id, profile_id, member_id, by_member, is_main, created) VALUES (${id}, ${v.pid}, ${own ? v.mid : null}, ${v.mid}, ${own ? 0 : 2}, ${now()})`); await exec(sql`DELETE FROM photo_ask WHERE to_id = ${v.pid}`);
+      await exec(sql`INSERT INTO photo (id, profile_id, member_id, by_member, is_main, created) VALUES (${id}, ${v.pid}, ${own ? v.mid : null}, ${v.mid}, ${own ? 0 : 2}, ${now()})`);
     });
   } catch (e) { await drop('photo', f); throw e; }
   await drop('photo', old.flatMap(photoFiles)); if (!own) { await home(v, 'all', 'photo_add', {}, 'photos'); await bonus(v.pid); } await bumpProfiles([v.pid]); return { id, url: pic(id, own ? 'face' : 'card') };
+}
+/** The first approved photo is there: the families that asked for one hear about it, once. A family that is blocked does not. */
+export async function answerAsked(pid: number) {
+  const l = await all<{ from_id: number }>(sql`SELECT a.from_id FROM photo_ask a WHERE a.to_id = ${pid} AND NOT EXISTS (SELECT 1 FROM mark b WHERE b.kind = 'block' AND ((b.profile_id = a.from_id AND b.other_id = a.to_id) OR (b.profile_id = a.to_id AND b.other_id = a.from_id)))`);
+  await exec(sql`DELETE FROM photo_ask WHERE to_id = ${pid}`); if (!l.length) return; const p = await one<{ first: string }>(sql`SELECT first FROM profile WHERE id = ${pid} AND status = 'active'`); if (!p) return;
+  const m = await one<{ id: number }>(sql`SELECT id FROM member WHERE profile_id = ${pid} AND status = 'active' ORDER BY rel = 'self' DESC, id LIMIT 1`); for (const x of l) await tell(x.from_id, 'all', m?.id || null, 'photo_got', m ? {} : { n: p.first }, 'profile/' + code(pid));
 }
 /** Staff adds a photo, for example after an import. It is approved at once, and never replaces a main photo that the family chose. */
 export async function staffPhoto(pid: number, data: Buffer) {
@@ -37,7 +43,7 @@ export async function staffPhoto(pid: number, data: Buffer) {
   try {
     await tx(async () => {
       if (!await one(sql`SELECT id FROM profile WHERE id = ${pid} FOR UPDATE`)) gone('Profile not found'); const l = await all<{ st: string }>(sql`SELECT status st FROM photo WHERE profile_id = ${pid} AND member_id IS NULL`); if (l.length >= 10) bad('This profile already has ten photos');
-      await exec(sql`INSERT INTO photo (id, profile_id, status, is_main, created, checked) VALUES (${id}, ${pid}, 'ok', ${l.some(x => x.st !== 'no') ? 0 : 2}, ${t}, ${t})`); await exec(sql`UPDATE profile SET photo_at = ${t} WHERE id = ${pid}`); await exec(sql`DELETE FROM photo_ask WHERE to_id = ${pid}`);
+      await exec(sql`INSERT INTO photo (id, profile_id, status, is_main, created, checked) VALUES (${id}, ${pid}, 'ok', ${l.some(x => x.st !== 'no') ? 0 : 2}, ${t}, ${t})`); await exec(sql`UPDATE profile SET photo_at = ${t} WHERE id = ${pid}`); await answerAsked(pid);
     });
   } catch (e) { await drop('photo', f); throw e; }
   await bonus(pid); await bumpProfiles([pid]);

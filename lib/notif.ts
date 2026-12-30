@@ -32,6 +32,7 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'open': return t('opened the profile for the family', 'ने प्रोफ़ाइल परिवार के लिए खोला');
     case 'edit': return t('updated the profile', 'ने प्रोफ़ाइल बदला');
     case 'crit': return t('changed the partner criteria', 'ने पसंद बदली');
+    case 'photo_got': return n ? t(`added a photo to the profile of ${n}. You asked for it.`, `ने ${n} के प्रोफ़ाइल में फ़ोटो जोड़ी। आपने माँगी थी।`) : t('added the photo you asked for', 'ने आपकी माँगी हुई फ़ोटो जोड़ी');
     case 'photo_add': return t('added a photo', 'ने फ़ोटो जोड़ी');
     case 'photo_team': return t('added a photo to your profile. You can remove it any time.', 'ने आपके प्रोफ़ाइल में फ़ोटो जोड़ी। आप इसे कभी भी हटा सकते हैं।');
     case 'photo_ok': return t('approved your new photo', 'ने आपकी नई फ़ोटो मंज़ूर की');

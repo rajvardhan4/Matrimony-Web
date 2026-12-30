@@ -50,7 +50,11 @@ export const TabIn = ({ r, n, lock }: { r: Room; n: number; lock?: boolean }) =>
 export const chatName = (c: { first: string; name?: string }, room: Room, to = false) => room === 'family' ? T(`${poss(c.first)} family`, `${c.first} ${to ? 'के' : 'का'} परिवार`) : c.name || c.first;
 /** Which chats can be opened with this profile? Somebody who uses the profile alone has no family chat, and before the first login of the bride or groom only the family answers. */
 export const chatsOf = (c: { solo: boolean; joined: boolean }): Room[] => c.solo ? ['person'] : c.joined ? ['person', 'family'] : ['family'];
-export function AskPhoto({ c }: { c: { id: string; first: string; asked: boolean } }) { return c.asked ? <span className="mini">{T('Photo requested', 'फ़ोटो माँगी गई')}</span> : <Btn cls="mini" act={async () => { await api('POST', `profiles/${c.id}/ask-photo`); await done(T('Photo request sent', 'फ़ोटो माँग ली')); }}>{T('Ask for a photo', 'फ़ोटो माँगें')}</Btn>; }
+/** big = the full button under the photo of a profile; without it the small one inside the picture of a card. */
+export function AskPhoto({ c, big }: { c: { id: string; first: string; asked: boolean }; big?: boolean }) {
+  if (c.asked) return big ? <p className="good"><Ic n="check" />{T('You have asked for a photo', 'आपने फ़ोटो माँगी है')}</p> : <span className="mini">{T('Photo requested', 'फ़ोटो माँगी गई')}</span>;
+  return <Btn cls={big ? '' : 'mini'} icon={big ? 'camera' : undefined} act={async () => { await api('POST', `profiles/${c.id}/ask-photo`); await done(T('Photo request sent', 'फ़ोटो माँग ली')); }}>{T('Ask for a photo', 'फ़ोटो माँगें')}</Btn>;
+}
 const Lock = ({ shut }: { shut?: boolean }) => <span className="lockd"><Ic n="lock" />{shut ? T('Opens after approval', 'मंज़ूरी के बाद खुलेगी') : T('Shown after the interest is accepted', 'रिश्ता स्वीकार होने पर दिखेगी')}</span>;
 export const Photo = ({ src, blur, alt, eager }: { src: string | null; blur?: boolean; alt?: string; eager?: boolean }) => src ? <span className={'ph' + (blur ? ' blur' : '')}><Img src={src} alt={alt} eager={eager} />{blur && <Lock />}</span> : <span className="ph nophoto"><Ic n="user" /></span>;
 export const CardPic = ({ c, eager }: { c: C; eager?: boolean }) => <div className="pic"><A to={'/profile/' + c.id} className="pbt" aria-label={T(`Open profile of ${c.name}`, `प्रोफ़ाइल खोलें: ${c.name}`)}><Photo src={c.pic} blur={c.blur} eager={eager} /></A>{!c.pic && <AskPhoto c={c} />}</div>;

@@ -153,3 +153,5 @@ input:placeholder-shown{text-overflow:ellipsis}.from small{white-space:nowrap}[t
 @media (min-width:380px) and (max-width:620px){.kform .kside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}.kform .kside>*{grid-column:1/-1}.kform .kside>:nth-last-child(3){grid-column:1}.kform .kside>:nth-last-child(2){grid-column:2}}
 .kside .lk{text-decoration:underline;font-weight:650}
 .kmini{display:none}@media (max-width:759px){.kform .k2>.kside.mini{display:flex;gap:6px;align-self:start}.kside.mini>.fld{display:none}.kside.mini>.kmini{display:grid;gap:2px;line-height:1.4}}
+/* No photo: a small circle on a phone, so that the name and the button come first. */
+@media (max-width:759px){.dv .hero:has(.nophoto){width:128px}}

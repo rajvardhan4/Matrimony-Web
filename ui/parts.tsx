@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type But
 import type { Card as C, Interest } from '../server/data/view.ts';
 import type { Who } from '../server/data/people.ts';
 import * as L from '../lib/lists.ts';
-import { height, type Room } from '../lib/lists.ts';
+import { FREE_VISITORS, height, type Room } from '../lib/lists.ts';
 import { api, refresh, useApi, words } from './api.ts';
 import { Ic, Logo } from './icons.tsx';
 import { ago, inr, LG, poss, T, W } from './lang.ts';
@@ -112,10 +112,10 @@ function OpenCard({ c, best, int, eager }: { c: C; best?: boolean; int?: boolean
 export function Pages({ path, body, int, none, total }: { path: (p: number) => string; body?: (p: number) => unknown; int?: boolean; none: ReactNode; total?: (n: number) => void }) {
   const [n, set] = useState(1); return <div className="list">{Array.from({ length: n }, (_, p) => <Page key={p} path={path(p)} body={body?.(p)} int={int} none={p ? null : none} total={p ? undefined : total} more={p === n - 1 ? () => set(n + 1) : undefined} />)}</div>;
 }
-interface PageData { total?: number; counts?: Record<string, number>; page: number; list: C[] }
+interface PageData { total?: number; hidden?: number; counts?: Record<string, number>; page: number; list: C[] }
 function Page({ path, body, int, none, total, more }: { path: string; body?: unknown; int?: boolean; none: ReactNode; total?: (n: number) => void; more?: () => void }) {
   const r = useApi<PageData>(path, body), t = r.data?.total; useEffect(() => { if (t !== undefined) total?.(t); }, [t]); // eslint-disable-line
-  return <Ready of={r}>{d => <>{d.list.map((c, i) => <Card key={c.id} c={c} int={int} eager={i < 3} />)}{!d.list.length && none}{more && d.list.length === 20 && (d.total === undefined || d.total > (d.page + 1) * 20) && <div className="acts"><Btn cls="big" icon="down" act={more}>{T('Show more', 'और दिखाएँ')}</Btn></div>}</>}</Ready>;
+  return <Ready of={r}>{d => <>{d.list.map((c, i) => <Card key={c.id} c={c} int={int} eager={i < 3} />)}{!d.list.length && !d.hidden && none}{!!d.hidden && <section className="box vmore"><span className="vfs" aria-hidden="true">{Array.from({ length: Math.min(3, d.hidden) }, (_, i) => <i key={i}><Ic n="user" /></i>)}</span><div><h3>{d.hidden > 1 ? T(`${d.hidden} more people viewed your profile`, `${d.hidden} और लोगों ने आपका प्रोफ़ाइल देखा`) : T('1 more person viewed your profile', 'एक और व्यक्ति ने आपका प्रोफ़ाइल देखा')}</h3><p className="mut">{T(`The first ${FREE_VISITORS} are free. Premium shows you everyone.`, `पहले ${FREE_VISITORS} लोग मुफ़्त दिखते हैं। प्रीमियम में सब दिखेंगे।`)}</p></div><LinkBtn to="/plan" cls="pri" icon="crown">{T('See Premium', 'प्रीमियम देखें')}</LinkBtn></section>}{more && d.list.length === 20 && (d.total === undefined || d.total > (d.page + 1) * 20) && <div className="acts"><Btn cls="big" icon="down" act={more}>{T('Show more', 'और दिखाएँ')}</Btn></div>}</>}</Ready>;
 }
 
 /* ---------- form fields: big, with the label always visible ---------- */

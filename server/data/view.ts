@@ -1,8 +1,9 @@
 /* Profiles as other families see them: rows, lists, search, the profile page. Everything here goes through visible() from the permission layer. */
-import { all, and, exec, join, none, one, sql, type Sql } from '../db.ts';
+import { all, and, exec, join, none, one, sql, tx, type Sql } from '../db.ts';
 import { ageOn, code, DAY, day, idOf, MIN, now } from '../util.ts';
-import { height } from '../../lib/lists.ts';
+import { FREE_VISITORS, height } from '../../lib/lists.ts';
 import { addon, fitsMe, gunaSql, iFit, mayRead, mine, missMe, other, PEEK, shownName, shutSql, visible, type Crit, type Me } from './access.ts';
+import { tell } from './notify.ts';
 import { people, pic, type Who } from './people.ts';
 import { peeked, type Viewer } from './session.ts';
 
@@ -57,15 +58,17 @@ async function votesOn(v: Viewer, ids: number[]) {
 
 /* ---------- lists ---------- */
 const SORT = (v: Viewer, m: Me, s: string, first: Sql = none) => s === 'active' ? sql`IF(p.set_hide_login = 1, 0, p.last_active) DESC, p.id` : s === 'new' ? sql`GREATEST(p.approved_at, p.created) DESC, p.id` : sql`${first} ${pctSql(m)} DESC, p.last_active DESC, p.id`;
-const visJoin = (v: Viewer, to: boolean) => to ? sql`JOIN (SELECT from_id x, MAX(at) at FROM visit WHERE to_id = ${v.pid} AND shared = 1 GROUP BY from_id) z ON z.x = p.id` : sql`JOIN (SELECT to_id x, MAX(at) at FROM visit WHERE from_id = ${v.pid} GROUP BY to_id) z ON z.x = p.id`;
+/** The first ten families that opened a profile: these are free to see. A query of its own, because MariaDB ignores a LIMIT inside a grouped table that is joined. */
+const firstVisitors = async (pid: number) => (await all<{ x: number }>(sql`SELECT n.from_id x FROM visit n JOIN profile q ON q.id = n.from_id AND q.status = 'active' WHERE n.to_id = ${pid} AND n.shared = 1 GROUP BY n.from_id ORDER BY MIN(n.since), n.from_id LIMIT ${FREE_VISITORS}`)).map(r => r.x);
+const visJoin = (v: Viewer, to: boolean, only?: number[]) => to ? sql`JOIN (SELECT from_id x, MAX(at) at FROM visit WHERE to_id = ${v.pid} AND shared = 1 ${only ? sql`AND from_id IN (${only.length ? only : [0]})` : none} GROUP BY from_id) z ON z.x = p.id` : sql`JOIN (SELECT to_id x, MAX(at) at FROM visit WHERE from_id = ${v.pid} GROUP BY to_id) z ON z.x = p.id`;
 const markJoin = (v: Viewer, k: string) => sql`JOIN mark z ON z.profile_id = ${v.pid} AND z.other_id = p.id AND z.kind = ${k}`;
-function rule(v: Viewer, m: Me, k: string): { where: Sql; join?: Sql; order?: Sql; base?: Sql } {
+function rule(v: Viewer, m: Me, k: string, only?: number[]): { where: Sql; join?: Sql; order?: Sql; base?: Sql } {
   switch (k) {
     case 'partner': return { where: sql`${opp(v)} AND ${noIgnore(v)} AND ${fitsMe(m)}`, order: sql`${hasInt(v)},` };
     case 'reverse': return { where: sql`${opp(v)} AND ${noIgnore(v)} AND ${iFit(m)}` };
     case 'recent': return { where: sql`${opp(v)} AND ${noIgnore(v)} AND p.approved_at > ${now() - 60 * DAY}`, order: sql`p.approved_at DESC,` };
     case 'newphoto': return { where: sql`${opp(v)} AND ${noIgnore(v)} AND p.photo_at > ${now() - 45 * DAY} AND ${PIC} IS NOT NULL`, order: sql`p.photo_at DESC,` };
-    case 'visitors': return v.visits ? { where: sql`1=1`, join: visJoin(v, true), order: sql`z.at DESC,` } : { where: sql`1=0` };
+    case 'visitors': return v.visits ? { where: sql`1=1`, join: visJoin(v, true, only), order: sql`z.at DESC,` } : { where: sql`1=0` };
     case 'visited': return { where: sql`1=1`, join: visJoin(v, false), order: sql`z.at DESC,` };
     case 'contacts': return { where: sql`1=1`, join: sql`JOIN contact_view z ON z.profile_id = ${v.pid} AND z.other_id = p.id`, order: sql`z.at DESC,` };
     case 'daily': return { where: noIgnore(v), join: sql`JOIN daily_match z ON z.profile_id = ${v.pid} AND z.other_id = p.id AND z.day = ${v.day!}` };
@@ -85,9 +88,9 @@ export async function daily(v: Viewer, m: Me) {
 export const PAGE = 20;
 export async function list(v: Viewer, k: string, sort = 'fit', page = 0) {
   const m = await mine(v); if (k === 'daily') await daily(v, m);
-  const r = rule(v, m, k), unseen = sort === 'unseen' ? sql`AND NOT EXISTS (SELECT 1 FROM visit w WHERE w.from_id = ${v.pid} AND w.to_id = p.id)` : none, where = sql`${r.where} ${unseen}`;
-  const n = (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile p ${r.join || none} WHERE ${r.base || visible(v, m)} AND ${where}`))!.n;
-  return { total: n, page, list: n ? await cards(v, m, { where, join: r.join, base: r.base, order: SORT(v, m, sort, r.order), limit: PAGE, offset: page * PAGE }) : [] };
+  const some = k === 'visitors' && !v.prem, r = rule(v, m, k, some ? await firstVisitors(v.pid) : undefined), unseen = sort === 'unseen' ? sql`AND NOT EXISTS (SELECT 1 FROM visit w WHERE w.from_id = ${v.pid} AND w.to_id = p.id)` : none, where = sql`${r.where} ${unseen}`;
+  const many = async (j: Sql = none) => (await one<{ n: number }>(sql`SELECT COUNT(*) n FROM profile p ${j} WHERE ${r.base || visible(v, m)} AND ${where}`))!.n, n = await many(r.join), hidden = some && v.visits ? Math.max(0, await many(rule(v, m, k).join) - n) : 0;
+  return { total: n + hidden, hidden, page, list: n ? await cards(v, m, { where, join: r.join, base: r.base, order: SORT(v, m, sort, r.order), limit: PAGE, offset: page * PAGE }) : [] };
 }
 /** The little numbers beside the names of the lists: one pass over the visible profiles. */
 export async function counts(v: Viewer, only?: string[]) {
@@ -134,13 +137,22 @@ function why(c: Crit, me: Me['who'], p: Record<string, any>, g: number | null, a
   if (g !== null) w.push({ ok: g >= 18, en: `Kundali ${g}/36`, hi: `कुंडली ${g}/36` }); return w;
 }
 const DETAILS = ['religion', 'community', 'mt', 'diet', 'drink', 'smoke', 'complexion', 'body', 'physical', 'culture', 'college', 'employer', 'job_cat', 'edu', 'job', 'sibs', 'native', 'f_type', 'f_status', 'f_value', 'f_business', 'father_job', 'mother_job', 'relatives', 'about', 'gotra', 'manglik', 'state', 'country'] as const;
+/** Remembers the visit and tells the other family, at most once a week for the same two families. Somebody who may not see the visitor gets only a number. */
+async function visited(v: Viewer, to: number) {
+  const t = now(), shared = v.visits && v.status === 'active', last = shared ? (await one<{ at: number | null }>(sql`SELECT MAX(at) at FROM visit WHERE from_id = ${v.pid} AND to_id = ${to} AND shared = 1`))!.at : t;
+  await exec(sql`INSERT INTO visit (member_id, from_id, to_id, shared, at, since) VALUES (${v.mid}, ${v.pid}, ${to}, ${shared}, ${t}, ${t}) ON DUPLICATE KEY UPDATE at = ${t}, shared = ${shared}`);
+  if (last && last > t - 7 * DAY) return;
+  const p = await one<{ on: number; pu: number }>(sql`SELECT set_visits \`on\`, premium_until pu FROM profile WHERE id = ${to} AND status = 'active'`); if (!p?.on) return;
+  const open = p.pu > t || (await firstVisitors(to)).includes(v.pid);
+  await tx(() => open ? tell(to, 'all', v.mid, 'view', {}, `profile/${code(v.pid)}`) : tell(to, 'all', null, 'viewx', {}, 'matches/visitors', true));
+}
 export async function profile(v: Viewer, id: string) {
   const own = idOf(id) === v.pid, m = await mine(v);
   const o = own ? null : await other(v, id), p = o ? o.row : (await one(sql`SELECT * FROM profile WHERE id = ${v.pid}`))!;
   const c = o ? (await cards(v, m, { where: sql`p.id = ${o.id}`, order: sql`p.id`, limit: 1 }))[0] : null, con = !!o?.connected, full = own || con || v.prem, blur = !!c?.blur;
   const ph = await all<{ id: string; status: string }>(sql`SELECT id, status FROM photo WHERE profile_id = ${p.id} AND member_id IS NULL AND ${own ? sql`status <> 'no'` : sql`status = 'ok'`} ORDER BY is_main DESC, created`), show = blur || !full ? ph.slice(0, 1) : ph;
   const known = own || !!o?.interest, n = own ? { first: p.first, last: p.last, name: `${p.first} ${p.last}` } : shownName(p as never, v.prem, known), sur = known || n.last === p.last ? ' ' + p.last : '', horo = own || !!p.set_horo;
-  if (o) await exec(sql`INSERT INTO visit (member_id, from_id, to_id, shared, at) VALUES (${v.mid}, ${v.pid}, ${o.id}, ${v.visits}, ${now()}) ON DUPLICATE KEY UPDATE at = ${now()}, shared = ${v.visits}`);
+  if (o) await visited(v, o.id);
   const d = Object.fromEntries(DETAILS.map(k => [k, p[k] ?? ''])) as Record<typeof DETAILS[number], string>;
   const crit = !own && p.set_show_crit ? await one(sql`SELECT * FROM criteria WHERE profile_id = ${p.id}`) : null, contact = o ? await contactState(v, o.id) : null;
   return {
@@ -158,7 +170,7 @@ export async function contactState(v: Viewer, id: number) { const r = (await one
 export async function history(v: Viewer, id: string) {
   const o = await other(v, id), i = (await interestsWith(v, [o.id])).get(o.id), ev: { t: number; k: string; w: Who | null; n?: number }[] = [];
   if (i) { ev.push({ t: i.t, k: 'sent', w: i.by }); const r = await all(sql`SELECT by_member b, at FROM interest_remind WHERE interest_id = ${i.id}`), w = await people(v.pid, r.map(x => x.b)); r.forEach(x => ev.push({ t: x.at, k: 'remind', w: w.get(x.b)! })); if (i.ans && i.at) ev.push({ t: i.at, k: i.st, w: i.ans }); }
-  const vs = await all(sql`SELECT member_id b, at FROM visit WHERE (from_id = ${v.pid} AND to_id = ${o.id}) OR (from_id = ${o.id} AND to_id = ${v.pid} AND shared = 1 AND ${v.visits})`), w = await people(v.pid, vs.map(x => x.b)); vs.forEach(x => ev.push({ t: x.at, k: 'visit', w: w.get(x.b)! }));
+  const seen = v.visits && (v.prem || (await firstVisitors(v.pid)).includes(o.id)), vs = await all(sql`SELECT member_id b, at FROM visit WHERE (from_id = ${v.pid} AND to_id = ${o.id}) OR (from_id = ${o.id} AND to_id = ${v.pid} AND shared = 1 AND ${seen})`), w = await people(v.pid, vs.map(x => x.b)); vs.forEach(x => ev.push({ t: x.at, k: 'visit', w: w.get(x.b)! }));
   const ms = await one(sql`SELECT COUNT(*) n, MAX(m.created) t FROM message m JOIN chat c ON c.id = m.chat_id WHERE c.lo = ${Math.min(o.id, v.pid)} AND c.hi = ${Math.max(o.id, v.pid)} AND ${mayRead(v)}`); if (ms?.n) ev.push({ t: ms.t, k: 'msgs', w: null, n: ms.n });
   return ev.sort((a, b) => b.t - a.t);
 }

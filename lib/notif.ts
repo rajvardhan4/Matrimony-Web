@@ -15,6 +15,8 @@ export function notifText(kind: string, d: NData, hi: boolean): string {
     case 'no_in': return t('declined your interest', 'ने मना कर दिया');
     case 'yes': return t(`accepted ${n}`, `ने ${n} को स्वीकार किया`);
     case 'no': return t(`declined ${n}`, `ने ${n} को मना किया`);
+    case 'view': return t('viewed your profile', 'ने आपका प्रोफ़ाइल देखा');
+    case 'viewx': return Number(d.c) > 1 ? t(`${d.c} more people viewed your profile. See who with Premium.`, `${d.c} और लोगों ने आपका प्रोफ़ाइल देखा। किसने, यह प्रीमियम में दिखेगा।`) : t('One more person viewed your profile. See who with Premium.', 'एक और व्यक्ति ने आपका प्रोफ़ाइल देखा। किसने, यह प्रीमियम में दिखेगा।');
     case 'short': return t(`shortlisted ${n}`, `ने ${n} को चुना`);
     case 'vote': return t(`said “${V[String(d.v)]?.[0]}” for ${n}`, `ने ${n} के लिए “${V[String(d.v)]?.[1]}” कहा`);
     case 'note': return t(`added a note on ${n}`, `ने ${n} पर नोट लिखा`);

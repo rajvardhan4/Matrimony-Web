@@ -41,7 +41,8 @@ Nothing from the prompt. The phone app is a separate project and can use `/api/v
 - Deleting a profile deletes chats, photos and files. Payment records stay for the accounts.
 - Share links last 30 days and never show phone numbers. One reminder a day, at most five.
 - A 100% complete profile gets 30 days of Premium, once.
-- Kundali: Ashtakoot (36 guna), Lahiri ayanamsa, positions from astronomy-engine (MIT licence). Dosha cancellation is left to the pandit.
+- Kundali: Ashtakoot (36 guna), Lahiri ayanamsa, positions from astronomy-engine (MIT licence). Moon and Mars are tested against NASA JPL Horizons. Nadi and Bhakoot dosha show when a classical rule cancels them (the points stay 0); a remedy is left to the pandit. Traditions differ by a point or two in Gana and Yoni.
+- Profile views (30 Dec 2026): a notification for each family that opens a profile, at most once a week per family. The first 10 families are free to see, the rest with Premium (`FREE_VISITORS` in `lib/lists.ts`). The server sends only a number for the hidden ones.
 - Biodata: PDFs with text fill the form. Scans are kept and the person fills the form.
 - Terms, privacy and refund texts are drafts: a lawyer should read them.
 - OTP: 5 tries, 10 minutes. The admin password needs 10 characters or more.

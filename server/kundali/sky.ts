@@ -1,6 +1,7 @@
 /* Where the Moon, Mars and the rising sign stood at birth. Astronomy: "astronomy-engine" (MIT licence, free for paid sites).
    Zodiac: sidereal, Lahiri (Chitrapaksha) ayanamsa, the one used in Indian government almanacs. */
 import * as A from 'astronomy-engine';
+import { SPLIT } from '../../lib/koot.ts';
 
 /** Lahiri ayanamsa in degrees: 23.857 at the year 2000, growing with the precession of the equinoxes. */
 export function lahiri(d: Date) { const T = (d.getTime() - Date.UTC(2000, 0, 1, 12)) / 864e5 / 36525; return 23.85709 + (5028.796195 * T + 1.1054348 * T * T) / 3600; }
@@ -21,5 +22,6 @@ export function moment(date: string, time: string, tz: string): Date {
 export interface Birth { np: number; nak: number; pada: number; rashi: number; mangal: boolean; lagna: number; moon: number }
 export function birth(date: string, time: string, lat: number, lng: number, tz: string): Birth {
   const d = moment(date, time, tz), m = moon(d), np = Math.floor(m / (360 / 108)), L = Math.floor(lagna(d, lat, lng) / 30), house = (Math.floor(mars(d) / 30) - L + 12) % 12 + 1;
-  return { np, nak: np >> 2, pada: np % 4, rashi: Math.floor(np / 9), mangal: [1, 4, 7, 8, 12].includes(house), lagna: L, moon: m };
+  const late = m % 30 >= 15 ? SPLIT.indexOf(np) : -1; // the part of the quarter after the middle of the sign, see lib/koot.ts
+  return { np: late < 0 ? np : 108 + late, nak: np >> 2, pada: np % 4, rashi: Math.floor(np / 9), mangal: [1, 4, 7, 8, 12].includes(house), lagna: L, moon: m };
 }

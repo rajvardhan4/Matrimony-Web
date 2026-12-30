@@ -1,0 +1,20 @@
+/* Who viewed my profile: ten families are free to see, all of them with Premium. */
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { closePool } from '../server/db.ts';
+import { migrate } from '../server/data/migrate.ts';
+import { admin, approve, Person, premium, register } from './kit.ts';
+let boss: Person; const M = (o: Record<string, unknown>) => ({ for: 'Son', rel: 'father', me: 'Papa Daga', gender: 'M', dob: '1996-02-11', height: 70, gotra: 'Vatsa', ...o }), ok = (r: { s: number; b: any }) => { assert.equal(r.s, 200, JSON.stringify(r.b)); return r.b; };
+before(async () => { await migrate(); boss = await admin(); }); after(closePool);
+test('visitors: ten are free, all with Premium, and a notification for each family', async () => {
+  const girl = await register({ name: 'Mira Soni', me: 'Asha Soni' }), son = await register(M({ name: 'Dev Soni' })); await approve(boss, girl, son);
+  const come: Person[] = []; for (let i = 0; i < 12; i++) come.push(await register(M({ name: `Guest${'abcdefghijkl'[i]} Rathi`, me: `Host${'abcdefghijkl'[i]}` }))); await approve(boss, ...come);
+  for (const c of come) { ok(await c.get('profiles/' + girl.code)); ok(await c.get('profiles/' + girl.code)); }
+  const l = ok(await girl.get('lists/visitors')); assert.equal(l.list.length, 10); assert.equal(l.hidden, 2); assert.equal(l.total, 12); assert.deepEqual(new Set(l.list.map((x: any) => x.id)), new Set(come.slice(0, 10).map(c => c.code)), 'the first ten');
+  const n = (await girl.get('notifs')), v = n.b.list.filter((x: any) => x.kind === 'view'), x = n.b.list.filter((y: any) => y.kind === 'viewx'); assert.equal(v.length, 10, 'one for each family, not for each click'); assert.equal(x.length, 1); assert.equal(x[0].data.c, 2); assert.equal(x[0].by, null); assert.equal(x[0].route, 'matches/visitors');
+  for (const c of come.slice(10)) { for (const u of ['notifs', 'lists/visitors', 'home']) { const raw = (await girl.get(u)).raw.toString(); assert.ok(u === 'home' || !raw.includes(c.code), `${u} names a hidden visitor`); } assert.ok(!ok(await girl.get(`profiles/${c.code}/history`)).some((e: any) => e.k === 'visit' && e.w.n.startsWith('Host')), 'history tells it'); }
+  assert.ok(ok(await girl.get(`profiles/${come[0].code}/history`)).some((e: any) => e.k === 'visit' && e.w.n.startsWith('Host')));
+  await premium(girl); const p = ok(await girl.get('lists/visitors')); assert.equal(p.list.length, 12); assert.equal(p.hidden, 0); assert.ok(ok(await girl.get(`profiles/${come[11].code}/history`)).some((e: any) => e.k === 'visit' && e.w.n.startsWith('Host')));
+  await premium(girl, false); assert.equal(ok(await girl.get('lists/visitors')).list.length, 10);
+  ok(await son.put('settings', { k: 'visits', v: false })); ok(await son.get('profiles/' + girl.code)); assert.equal(ok(await girl.get('lists/visitors')).total, 12, 'who does not share visits is not counted'); ok(await girl.get('profiles/' + son.code)); assert.ok(!(ok(await son.get('notifs')).list.some((y: any) => y.kind.startsWith('view')))); assert.equal(ok(await son.get('lists/visitors')).total, 0);
+});

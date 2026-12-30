@@ -4,8 +4,8 @@ import { after, before, test } from 'node:test';
 import PDFDocument from 'pdfkit';
 import { closePool, exec, one, sql } from '../server/db.ts';
 import { migrate } from '../server/data/migrate.ts';
-import { birth } from '../server/kundali/sky.ts';
-import { koots, NAK, RASHI, total } from '../lib/koot.ts';
+import { birth, lahiri, mars, moon } from '../server/kundali/sky.ts';
+import { doshas, koots, NAK, quarter, RASHI, STARS, total } from '../lib/koot.ts';
 import { pdfText, readBio } from '../server/bioread.ts';
 import { hourly, nightly } from '../server/data/jobs.ts';
 import { admin, approve, join, Person, picture, premium, register, sound } from './kit.ts';
@@ -19,6 +19,19 @@ test('kundali: known births', () => {
   const T: [string, string, string, number, number, string, string, string][] = [['Gandhi', '1869-10-02', '07:12', 21.64, 69.6, 'Asia/Kolkata', 'Ashlesha', 'Kark'], ['Tendulkar', '1973-04-24', '13:00', 19.07, 72.88, 'Asia/Kolkata', 'Purva Ashadha', 'Dhanu'], ['Bachchan', '1942-10-11', '16:00', 25.45, 81.85, 'Asia/Kolkata', 'Swati', 'Tula']];
   for (const [n, d, t, la, lo, z, nak, r] of T) { const b = birth(d, t, la, lo, z); assert.equal(NAK[b.nak], nak, n); assert.ok(RASHI[b.rashi].startsWith(r), `${n} ${RASHI[b.rashi]}`); }
   for (let b = 0; b < 108; b += 5) for (let g = 0; g < 108; g += 7) { const k = koots(b, g), max = [1, 2, 3, 4, 5, 6, 7, 8]; assert.equal(k.length, 8); assert.ok(k.every((x, i) => x >= 0 && x <= max[i])); assert.equal(k.reduce((a, x) => a + x, 0), total(b, g)); } assert.equal(koots(0, 0)[7], 0, 'same nadi gives 0');
+});
+test('kundali: Moon and Mars stand where NASA says', () => { // ecliptic longitude of date from JPL Horizons
+  const T: [string, number, number][] = [['1955-03-08T04:10Z', 161.0255, 36.8045], ['1978-11-02T13:45Z', 242.1686, 240.3713], ['1990-06-21T06:00Z', 68.0001, 15.1554], ['1996-11-25T01:15Z', 61.5905, 163.5728], ['1999-03-14T04:50Z', 307.2026, 222.0875], ['2004-12-31T21:05Z', 157.8189, 244.2659]];
+  for (const [t, a, b] of T) { const d = new Date(t); assert.ok(Math.abs((moon(d) + lahiri(d)) % 360 - a) < .002, 'moon ' + t); assert.ok(Math.abs((mars(d) + lahiri(d)) % 360 - b) < .002, 'mars ' + t); }
+});
+test('kundali: the points of the eight tests', () => {
+  const at = (star: string, pada = 1) => NAK.indexOf(star) * 4 + pada - 1, K = (b: number, g: number) => koots(b, g);
+  assert.deepEqual(K(at('Ashwini'), at('Bharani')), [1, 2, 3, 2, 5, 5, 7, 8]); assert.equal(K(at('Ashwini'), at('Bharani'))[5], 5, 'Deva bride, Manushya groom'); assert.equal(K(at('Bharani'), at('Ashwini'))[5], 6); assert.equal(K(at('Krittika'), at('Ashwini'))[5], 0); assert.equal(K(at('Ashwini'), at('Krittika'))[5], 1);
+  for (const [a, b, n] of [['Ashwini', 'Hasta', 0], ['Bharani', 'Dhanishta', 0], ['Pushya', 'Shravana', 0], ['Rohini', 'Uttara Ashadha', 0], ['Mula', 'Anuradha', 0], ['Ashlesha', 'Magha', 0], ['Chitra', 'Uttara Phalguni', 0], ['Ashwini', 'Anuradha', 3], ['Ashwini', 'Shatabhisha', 4]] as [string, string, number][]) { assert.equal(K(at(a), at(b))[3], n, a + b); assert.equal(K(at(b), at(a))[3], n, b + a); }
+  for (let a = 0; a < STARS; a++) for (let b = 0; b < STARS; b++) { const x = K(a, b), y = K(b, a); for (const i of [2, 3, 4, 6, 7]) assert.equal(x[i], y[i], 'the same from both sides'); const d = doshas(a, b); assert.equal(!!d.nadi, x[7] === 0); assert.equal(!!d.bhakoot, x[6] === 0); }
+  assert.equal(doshas(at('Rohini', 1), at('Rohini', 1)).nadi, 'on'); assert.equal(doshas(at('Rohini', 1), at('Rohini', 3)).nadi, 'pada'); assert.equal(doshas(at('Ardra', 2), at('Punarvasu', 1)).nadi, 'rashi'); assert.equal(doshas(at('Ashwini'), at('Ardra')).nadi, 'on');
+  assert.equal(doshas(at('Ashwini'), at('Anuradha')).bhakoot, 'lord', 'Mesh and Vrishchik, both of Mars'); assert.equal(doshas(at('Magha'), at('Mula')).bhakoot, 'friend', 'Sun and Jupiter'); assert.equal(doshas(at('Ashwini'), at('Rohini')).bhakoot, 'on');
+  assert.equal(quarter(108), 76); assert.equal(quarter(109), 85); assert.equal(K(76, 0)[1], 1, 'first half of Dhanu is human'); assert.equal(K(108, 0)[1], 2, 'second half is four-legged');
 });
 test('kundali: with a member and with somebody else', async () => {
   const r = ok(await me.get('kundali/' + men[0].code)); assert.equal(r.parts, null); assert.ok(r.total >= 0 && r.total <= 36); await premium(me); const f = ok(await me.get('kundali/' + men[0].code)); assert.equal(f.parts.length, 8); assert.equal(ok(await men[0].get('kundali/' + me.code)).total, f.total, 'both families see the same number'); await premium(me, false);

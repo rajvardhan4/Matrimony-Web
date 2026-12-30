@@ -49,26 +49,26 @@ export function Results() {
 /* ---------- kundali ---------- */
 interface Born { name: string; dob: string; tob: string; pob: string }
 /** One side of the kundali form: pink for the girl, blue for the boy. */
-const Birth = ({ girl, v, set, ro, top, children }: { girl: boolean; v: Born; set: (x: Partial<Born>, picked?: boolean) => void; ro: (k: keyof Born) => boolean; top?: ReactNode; children?: ReactNode }) => <section className={'kside ' + (girl ? 'g' : 'b')}>
-  <h2>{girl ? T('Girl', 'लड़की') : T('Boy', 'लड़का')}</h2>{top}
+const Birth = ({ girl, v, set, ro, top, short }: { girl: boolean; v: Born; set: (x: Partial<Born>, picked?: boolean) => void; ro: (k: keyof Born) => boolean; top?: ReactNode; short?: boolean }) => <section className={'kside ' + (girl ? 'g' : 'b') + (short ? ' mini' : '')}>
+  <h2>{girl ? T('Girl', 'लड़की') : T('Boy', 'लड़का')}</h2>{top}{short && <p className="kmini"><b>{v.name}</b><span>{dstr(v.dob)}, {tstr(v.tob)}</span><span>{v.pob}</span></p>}
   <Inp label={T('Name', 'नाम')} v={v.name} max={80} ro={ro('name')} set={name => set({ name })} />
   {ro('dob') ? <Inp label={T('Date of birth', 'जन्म तिथि')} v={dstr(v.dob)} ro set={() => { }} /> : <Inp label={T('Date of birth', 'जन्म तिथि')} type="date" min="1940-01-01" maxv={today()} v={v.dob} set={dob => set({ dob })} />}
   {ro('tob') ? <Inp label={T('Time of birth', 'जन्म का समय')} v={tstr(v.tob)} ro set={() => { }} /> : <Inp label={T('Time of birth', 'जन्म का समय')} type="time" v={v.tob} set={tob => set({ tob })} />}
-  {ro('pob') ? <Inp label={T('Place of birth', 'जन्म स्थान')} v={v.pob} ro set={() => { }} /> : <Place label={T('Place of birth', 'जन्म स्थान')} v={v.pob} set={(pob, picked) => set({ pob }, picked)} />}{children}
+  {ro('pob') ? <Inp label={T('Place of birth', 'जन्म स्थान')} v={v.pob} ro set={() => { }} /> : <Place label={T('Place of birth', 'जन्म स्थान')} v={v.pob} set={(pob, picked) => set({ pob }, picked)} />}
 </section>;
 const NOBODY: Born = { name: '', dob: '', tob: '', pob: '' };
 export function Kundali() {
-  const r = useApi<Awaited<ReturnType<typeof kundali>>>('kundali'), [who, sw] = useState(''), [k, set] = useState<Born>(NOBODY), [ok, so] = useState(false), [me, sm] = useState<Partial<Born>>({}), [mok, smo] = useState(false), girl = S.me!.profile.gender === 'F';
+  const r = useApi<Awaited<ReturnType<typeof kundali>>>('kundali'), [k, set] = useState<Born>(NOBODY), [ok, so] = useState(false), [me, sm] = useState<Partial<Born>>({}), [mok, smo] = useState(false), girl = S.me!.profile.gender === 'F';
   return <><Head t={T('Kundali match', 'कुंडली मिलान')} d={T('Fill in both sides and press Match.', 'दोनों तरफ़ की जानकारी भरें और मिलाएँ।')} /><Ready of={r}>{d => {
-    const mine: Born = { ...d.own, ...me }, sel = d.pick.find(x => x.id === who), them: Born = sel || k;
+    const mine: Born = { ...d.own, ...me };
     const match = async () => {
-      if (!mine.tob || !mine.pob || !them.name.trim() || !them.dob || !them.tob || !them.pob) { say(T('Please fill in name, date, time and place on both sides', 'दोनों तरफ़ नाम, तिथि, समय और स्थान भरें'), true); return; }
-      if ((!d.own.pob && !mok) || (!sel && !ok)) { say(T('Please choose the birth place from the list', 'जन्म स्थान सूची से चुनें'), true); return; }
+      if (!mine.tob || !mine.pob || !k.name.trim() || !k.dob || !k.tob || !k.pob) { say(T('Please fill in name, date, time and place on both sides', 'दोनों तरफ़ नाम, तिथि, समय और स्थान भरें'), true); return; }
+      if ((!d.own.pob && !mok) || !ok) { say(T('Please choose the birth place from the list', 'जन्म स्थान सूची से चुनें'), true); return; }
       if (!d.ready) await api('PATCH', 'own', { tob: mine.tob, pob: mine.pob });
-      const id = sel ? sel.id : (await api<{ id: number }>('POST', 'kundali', { name: k.name.trim(), date: k.dob, time: k.tob, place: k.pob })).id; await done(); go('/kundali/' + id);
+      const { id } = await api<{ id: number }>('POST', 'kundali', { name: k.name.trim(), date: k.dob, time: k.tob, place: k.pob }); await done(); go('/kundali/' + id);
     };
-    const own = <Birth key="me" girl={girl} v={mine} ro={x => x === 'name' || x === 'dob' || d.ready} set={(x, p) => { sm(o => ({ ...o, ...x })); if (p !== undefined) smo(p); }} top={<p className="mut">{d.ready ? <>{T('Filled in from your profile.', 'आपके प्रोफ़ाइल से भरा गया।')} <A to="/edit/birth" className="lk">{T('Change', 'बदलें')}</A></> : T('Add the time and place once. They are saved in your profile.', 'समय और स्थान एक बार भरें। आपके प्रोफ़ाइल में सेव हो जाएगा।')}</p>} />;
-    const other = <Birth key="them" girl={!girl} v={them} ro={() => !!sel} set={(x, p) => { set(o => ({ ...o, ...x })); if (p !== undefined) so(p); }} top={d.pick.length > 0 && <Sel label={T('Choose a member', 'सदस्य चुनें')} v={who} set={sw} o={[['', T('Not a member, I will type', 'सदस्य नहीं, ख़ुद लिखूँगा')], ...d.pick.map((x): Opt => [x.id, `${x.name}, ${x.id}`])]} />} />;
+    const own = <Birth key="me" girl={girl} short={d.ready} v={mine} ro={x => x === 'name' || x === 'dob' || d.ready} set={(x, p) => { sm(o => ({ ...o, ...x })); if (p !== undefined) smo(p); }} top={<p className="mut">{d.ready ? <>{T('Filled in from your profile.', 'आपके प्रोफ़ाइल से भरा गया।')} <A to="/edit/birth" className="lk">{T('Change', 'बदलें')}</A></> : T('Add the time and place once. They are saved in your profile.', 'समय और स्थान एक बार भरें। आपके प्रोफ़ाइल में सेव हो जाएगा।')}</p>} />;
+    const other = <Birth key="them" girl={!girl} v={k} ro={() => false} set={(x, p) => { set(o => ({ ...o, ...x })); if (p !== undefined) so(p); }} />;
     return <div className="kform"><div className="k2">{girl ? [own, other] : [other, own]}</div><Btn cls="pri big" icon="kundali" act={match}>{T('Match kundali', 'कुंडली मिलाएँ')}</Btn>
       {(d.best.length > 0 || d.saved.length > 0) && <div className="k2">{d.best.length > 0 && <section className="box"><h3>{T('Best kundali matches', 'सबसे अच्छे मिलान')}</h3><ul className="feed">{d.best.map(c => <li key={c.id}><A to={'/kundali/' + c.id}><Face src={c.pic} s={40} /><span><b>{c.name}</b><small>{facts(c)}</small></span><em>{c.guna}/36</em></A></li>)}</ul></section>}
         {d.saved.length > 0 && <section className="box"><h3>{T('Earlier results', 'पुराने नतीजे')}</h3><ul className="feed">{d.saved.map(x => <li key={x.id} className="svs"><button type="button" onClick={() => go('/kundali/' + x.id)}><Ic n="kundali" /><span><b>{x.name}</b><small>{x.total}/36, {dstr(x.dob)}</small></span></button><Ib icon="x" label={T(`Delete ${x.name}`, `हटाएँ: ${x.name}`)} act={async () => { await api('DELETE', 'kundali/' + x.id); await done(T('Deleted', 'हटाया')); }} /></li>)}</ul></section>}</div>}</div>; }}</Ready></>;

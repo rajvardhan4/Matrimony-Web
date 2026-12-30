@@ -14,7 +14,11 @@ const ready = (m: Me) => m.who.np === null ? bad('Please fill in the date, time 
 export async function kundali(v: Viewer) {
   const m = await mine(v), saved = await all(sql`SELECT id, name, dob, np FROM kundali_saved WHERE profile_id = ${v.pid} ORDER BY id DESC LIMIT 50`);
   const best = m.who.np === null ? [] : await cards(v, m, { where: sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'} AND p.np IS NOT NULL AND p.set_horo = 1 AND NOT ${shutSql(v)}`, order: sql`guna DESC, p.id`, limit: 6 });
-  return { ready: m.who.np !== null, saved: saved.map(x => ({ id: x.id as number, name: x.name as string, dob: x.dob as string, total: m.who.np === null ? 0 : total(...pairOf(v, m.who.np, x.np)) })), best };
+  const own = (await one(sql`SELECT first, last, dob, tob, pob FROM profile WHERE id = ${v.pid}`))!;
+  /* Whom the form can fill in by itself: accepted families first, then the best points. */
+  const pick = await cards(v, m, { where: sql`p.gender = ${v.gender === 'F' ? 'M' : 'F'} AND p.np IS NOT NULL AND p.set_horo = 1 AND NOT ${shutSql(v)}`, order: sql`EXISTS (SELECT 1 FROM interest i WHERE i.lo = LEAST(p.id, ${v.pid}) AND i.hi = GREATEST(p.id, ${v.pid}) AND i.status = 'accepted') DESC, guna DESC, p.id`, limit: 60 });
+  const born = new Map((pick.length ? await all(sql`SELECT id, dob, tob, pob FROM profile WHERE id IN (${pick.map(c => idOf(c.id))})`) : []).map(x => [x.id as number, { dob: x.dob as string, tob: x.tob as string, pob: x.pob as string }]));
+  return { ready: m.who.np !== null, own: { name: `${own.first} ${own.last}`, dob: own.dob as string, tob: (own.tob || '') as string, pob: (own.pob || '') as string }, pick: pick.map(c => ({ id: c.id, name: c.name, ...born.get(idOf(c.id))! })), saved: saved.map(x => ({ id: x.id as number, name: x.name as string, dob: x.dob as string, total: m.who.np === null ? 0 : total(...pairOf(v, m.who.np, x.np)) })), best };
 }
 export async function match(v: Viewer, d: { name: string; date: string; time: string; place: string }) {
   ready(await mine(v)); await limit('kundali:' + v.pid, 60, DAY); const p = findPlace(d.place); if (!p) return bad('Please choose the place of birth from the list', 'कृपया जन्म स्थान सूची से चुनें'); if (d.date < '1930-01-01' || Date.parse(d.date) > now()) bad('Please check the date of birth', 'कृपया जन्म तिथि जाँचें');

@@ -18,3 +18,8 @@ test('visitors: ten are free, all with Premium, and a notification for each fami
   await premium(girl, false); assert.equal(ok(await girl.get('lists/visitors')).list.length, 10);
   ok(await son.put('settings', { k: 'visits', v: false })); ok(await son.get('profiles/' + girl.code)); assert.equal(ok(await girl.get('lists/visitors')).total, 12, 'who does not share visits is not counted'); ok(await girl.get('profiles/' + son.code)); assert.ok(!(ok(await son.get('notifs')).list.some((y: any) => y.kind.startsWith('view')))); assert.equal(ok(await son.get('lists/visitors')).total, 0);
 });
+test('kundali form: a member can be chosen before the own birth time is filled in', async () => {
+  const girl = await register({ name: 'Nina Lal' }), man = await register(M({ name: 'Rohit Lahoti' })); await approve(boss, girl, man); ok(await man.patch('own', { tob: '06:05', pob: 'Pune, Maharashtra, India' }));
+  const k = ok(await girl.get('kundali')), x = k.pick.find((y: any) => y.id === man.code); assert.equal(k.ready, false); assert.equal(k.own.tob, ''); assert.equal(x.tob.slice(0, 5), '06:05');
+  ok(await girl.patch('own', { tob: '10:20', pob: 'Jaipur, Rajasthan, India' })); assert.equal(ok(await girl.get('kundali')).ready, true); assert.ok(ok(await girl.get('kundali/' + man.code)).total >= 0);
+});
